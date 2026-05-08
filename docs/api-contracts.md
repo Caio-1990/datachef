@@ -1,0 +1,558 @@
+# DataChef API Contracts - EPIC 3
+
+Objetivo: definir o contrato dos endpoints consumidos pelo frontend no EPIC 3 antes da implementacao.
+
+## Convencoes gerais
+
+- Base URL: `/api`
+- Formato: JSON
+- Timezone: UTC (`ISO-8601`)
+- Autenticacao: `Authorization: Bearer <access_token>`
+- Tenant: inferido do token do usuario autenticado
+- Valores monetarios: `number` com 2 casas decimais
+- Percentuais: `number` de `0` a `100`
+
+---
+
+## 1) GET `/api/dashboard/overview`
+
+Retorna os KPIs principais da visao geral.
+
+### Query params
+
+- `start_date` (`string`, opcional, formato `YYYY-MM-DD`)
+- `end_date` (`string`, opcional, formato `YYYY-MM-DD`)
+- `source` (`string`, opcional) - um de: `ifood`, `goomer`, `food_delivery`, `acco` (canal **Accon**; slug técnico `acco`)
+- `status` (`string`, opcional) - um de: `pending`, `confirmed`, `preparing`, `dispatched`, `delivered`, `cancelled`
+
+### Response JSON (tipado)
+
+```json
+{
+  "period": {
+    "start_date": "string(date)",
+    "end_date": "string(date)"
+  },
+  "filters": {
+    "source": "string|null",
+    "status": "string|null"
+  },
+  "kpis": {
+    "gross_revenue": "number",
+    "net_revenue": "number",
+    "commission_total": "number",
+    "avg_ticket": "number",
+    "orders_count": "integer",
+    "cancellation_rate": "number"
+  },
+  "updated_at": "string(datetime)"
+}
+```
+
+### Exemplo de resposta
+
+```json
+{
+  "period": {
+    "start_date": "2026-04-01",
+    "end_date": "2026-04-30"
+  },
+  "filters": {
+    "source": null,
+    "status": null
+  },
+  "kpis": {
+    "gross_revenue": 68742.35,
+    "net_revenue": 54118.92,
+    "commission_total": 9542.11,
+    "avg_ticket": 57.88,
+    "orders_count": 1188,
+    "cancellation_rate": 8.16
+  },
+  "updated_at": "2026-04-29T19:30:12Z"
+}
+```
+
+---
+
+## 2) GET `/api/orders/summary`
+
+Retorna resumo de volume por status e serie temporal de pedidos.
+
+### Query params
+
+- `start_date` (`string`, opcional, `YYYY-MM-DD`)
+- `end_date` (`string`, opcional, `YYYY-MM-DD`)
+- `source` (`string`, opcional)
+- `group_by` (`string`, opcional) - `day` (default) ou `hour`
+
+### Response JSON (tipado)
+
+```json
+{
+  "period": {
+    "start_date": "string(date)",
+    "end_date": "string(date)"
+  },
+  "group_by": "string",
+  "filters": {
+    "source": "string|null"
+  },
+  "totals": {
+    "orders_count": "integer"
+  },
+  "status_distribution": [
+    {
+      "status": "string",
+      "orders_count": "integer",
+      "percentage": "number"
+    }
+  ],
+  "timeseries": [
+    {
+      "bucket": "string(datetime)",
+      "orders_count": "integer"
+    }
+  ]
+}
+```
+
+### Exemplo de resposta
+
+```json
+{
+  "period": {
+    "start_date": "2026-04-23",
+    "end_date": "2026-04-29"
+  },
+  "group_by": "day",
+  "filters": {
+    "source": "ifood"
+  },
+  "totals": {
+    "orders_count": 212
+  },
+  "status_distribution": [
+    {
+      "status": "delivered",
+      "orders_count": 170,
+      "percentage": 80.19
+    },
+    {
+      "status": "cancelled",
+      "orders_count": 18,
+      "percentage": 8.49
+    },
+    {
+      "status": "dispatched",
+      "orders_count": 24,
+      "percentage": 11.32
+    }
+  ],
+  "timeseries": [
+    {
+      "bucket": "2026-04-23T00:00:00Z",
+      "orders_count": 28
+    },
+    {
+      "bucket": "2026-04-24T00:00:00Z",
+      "orders_count": 31
+    }
+  ]
+}
+```
+
+---
+
+## 3) GET `/api/analytics/sales`
+
+Retorna metricas de vendas por canal e ranking de itens.
+
+### Query params
+
+- `start_date` (`string`, opcional, `YYYY-MM-DD`)
+- `end_date` (`string`, opcional, `YYYY-MM-DD`)
+- `source` (`string`, opcional) - quando enviado, filtra um canal especifico
+- `top_n` (`integer`, opcional, default `10`, max `20`)
+
+### Response JSON (tipado)
+
+```json
+{
+  "period": {
+    "start_date": "string(date)",
+    "end_date": "string(date)"
+  },
+  "filters": {
+    "source": "string|null"
+  },
+  "sales_by_source": [
+    {
+      "source": "string",
+      "gross_revenue": "number",
+      "net_revenue": "number",
+      "commission_total": "number",
+      "orders_count": "integer",
+      "avg_ticket": "number"
+    }
+  ],
+  "top_items_by_volume": [
+    {
+      "item_name": "string",
+      "quantity": "number"
+    }
+  ],
+  "top_items_by_revenue": [
+    {
+      "item_name": "string",
+      "revenue": "number"
+    }
+  ]
+}
+```
+
+### Exemplo de resposta
+
+```json
+{
+  "period": {
+    "start_date": "2026-04-01",
+    "end_date": "2026-04-29"
+  },
+  "filters": {
+    "source": null
+  },
+  "sales_by_source": [
+    {
+      "source": "ifood",
+      "gross_revenue": 28754.3,
+      "net_revenue": 21741.5,
+      "commission_total": 4888.23,
+      "orders_count": 501,
+      "avg_ticket": 57.39
+    },
+    {
+      "source": "acco",
+      "gross_revenue": 12401.75,
+      "net_revenue": 11396.89,
+      "commission_total": 371.86,
+      "orders_count": 168,
+      "avg_ticket": 73.82
+    }
+  ],
+  "top_items_by_volume": [
+    {
+      "item_name": "Combo Executivo",
+      "quantity": 194
+    },
+    {
+      "item_name": "Pizza Calabresa",
+      "quantity": 163
+    }
+  ],
+  "top_items_by_revenue": [
+    {
+      "item_name": "Pizza Margherita",
+      "revenue": 8421.6
+    },
+    {
+      "item_name": "Poke de Salmao",
+      "revenue": 6934.2
+    }
+  ]
+}
+```
+
+---
+
+## 4) GET `/api/analytics/cancellations`
+
+Retorna visao de taxa e impacto financeiro de cancelamentos.
+
+### Query params
+
+- `start_date` (`string`, opcional, `YYYY-MM-DD`)
+- `end_date` (`string`, opcional, `YYYY-MM-DD`)
+- `source` (`string`, opcional)
+- `group_by` (`string`, opcional) - `day` (default) ou `week`
+
+### Response JSON (tipado)
+
+```json
+{
+  "period": {
+    "start_date": "string(date)",
+    "end_date": "string(date)"
+  },
+  "filters": {
+    "source": "string|null"
+  },
+  "summary": {
+    "cancelled_orders": "integer",
+    "total_orders": "integer",
+    "cancellation_rate": "number",
+    "gross_lost_value": "number"
+  },
+  "timeseries": [
+    {
+      "bucket": "string(datetime)",
+      "cancelled_orders": "integer",
+      "total_orders": "integer",
+      "cancellation_rate": "number",
+      "gross_lost_value": "number"
+    }
+  ],
+  "by_source": [
+    {
+      "source": "string",
+      "cancelled_orders": "integer",
+      "cancellation_rate": "number",
+      "gross_lost_value": "number"
+    }
+  ]
+}
+```
+
+### Exemplo de resposta
+
+```json
+{
+  "period": {
+    "start_date": "2026-04-01",
+    "end_date": "2026-04-29"
+  },
+  "filters": {
+    "source": null
+  },
+  "summary": {
+    "cancelled_orders": 97,
+    "total_orders": 1188,
+    "cancellation_rate": 8.16,
+    "gross_lost_value": 5461.4
+  },
+  "timeseries": [
+    {
+      "bucket": "2026-04-01T00:00:00Z",
+      "cancelled_orders": 4,
+      "total_orders": 36,
+      "cancellation_rate": 11.11,
+      "gross_lost_value": 237.9
+    },
+    {
+      "bucket": "2026-04-02T00:00:00Z",
+      "cancelled_orders": 2,
+      "total_orders": 33,
+      "cancellation_rate": 6.06,
+      "gross_lost_value": 98.4
+    }
+  ],
+  "by_source": [
+    {
+      "source": "ifood",
+      "cancelled_orders": 43,
+      "cancellation_rate": 8.58,
+      "gross_lost_value": 2460.75
+    },
+    {
+      "source": "acco",
+      "cancelled_orders": 11,
+      "cancellation_rate": 6.55,
+      "gross_lost_value": 711.2
+    }
+  ]
+}
+```
+
+---
+
+## 5) GET `/api/analytics/performance`
+
+Retorna visao operacional por status e faixas horarias.
+
+### Query params
+
+- `start_date` (`string`, opcional, `YYYY-MM-DD`)
+- `end_date` (`string`, opcional, `YYYY-MM-DD`)
+- `source` (`string`, opcional)
+- `hour_from` (`integer`, opcional, `0..23`)
+- `hour_to` (`integer`, opcional, `0..23`)
+
+### Response JSON (tipado)
+
+```json
+{
+  "period": {
+    "start_date": "string(date)",
+    "end_date": "string(date)"
+  },
+  "filters": {
+    "source": "string|null",
+    "hour_from": "integer|null",
+    "hour_to": "integer|null"
+  },
+  "status_snapshot": [
+    {
+      "status": "string",
+      "orders_count": "integer"
+    }
+  ],
+  "hourly_distribution": [
+    {
+      "hour": "integer",
+      "orders_count": "integer"
+    }
+  ],
+  "source_mix": [
+    {
+      "source": "string",
+      "orders_count": "integer",
+      "percentage": "number"
+    }
+  ]
+}
+```
+
+### Exemplo de resposta
+
+```json
+{
+  "period": {
+    "start_date": "2026-04-23",
+    "end_date": "2026-04-29"
+  },
+  "filters": {
+    "source": null,
+    "hour_from": 10,
+    "hour_to": 22
+  },
+  "status_snapshot": [
+    {
+      "status": "delivered",
+      "orders_count": 232
+    },
+    {
+      "status": "dispatched",
+      "orders_count": 36
+    },
+    {
+      "status": "cancelled",
+      "orders_count": 23
+    }
+  ],
+  "hourly_distribution": [
+    {
+      "hour": 12,
+      "orders_count": 54
+    },
+    {
+      "hour": 13,
+      "orders_count": 47
+    },
+    {
+      "hour": 19,
+      "orders_count": 58
+    }
+  ],
+  "source_mix": [
+    {
+      "source": "ifood",
+      "orders_count": 126,
+      "percentage": 41.31
+    },
+    {
+      "source": "goomer",
+      "orders_count": 71,
+      "percentage": 23.28
+    },
+    {
+      "source": "food_delivery",
+      "orders_count": 64,
+      "percentage": 20.98
+    },
+    {
+      "source": "acco",
+      "orders_count": 44,
+      "percentage": 14.43
+    }
+  ]
+}
+```
+
+---
+
+## 6) Logistica — endpoints `/api/logistics/*`
+
+Contrato usado pela pagina **Logistica** (KPIs, ranking de motoboys, lista de entregas). Implementados no backend FastAPI; o OpenAPI em `/docs` reflete os mesmos parametros.
+
+### 6.1 GET `/api/logistics/overview`
+
+KPIs agregados (inclui entregas do dia em fuso `America/Sao_Paulo`, medias no periodo e contagem em andamento).
+
+**Query params**
+
+- `start_date` (`string`, opcional, `YYYY-MM-DD`)
+- `end_date` (`string`, opcional, `YYYY-MM-DD`)
+- `origin_source` (`string`, opcional) — filtra entregas pela origem canonica: `ifood`, `acco` (Accon), `goomer`, ou `none` (sem origem: `NULL` ou vazio). Omitir = todos os canais.
+
+### 6.2 GET `/api/logistics/couriers`
+
+Ranking por `courier_name` no periodo.
+
+**Query params**
+
+- `start_date`, `end_date` (opcionais, `YYYY-MM-DD`)
+- `origin_source` (opcional) — mesmos valores que em **6.1**.
+
+### 6.3 GET `/api/logistics/deliveries`
+
+Lista paginada de entregas.
+
+**Query params**
+
+- `start_date`, `end_date` (opcionais, `YYYY-MM-DD`)
+- `status` (`string`, opcional) — valor especial `in_progress`: retorna apenas entregas com `LOWER(status)` em `open`, `ready`, `dispatched`, `accepted`, `ongoing`; **neste caso o filtro por data de criacao e ignorado** (todas as em andamento do tenant). Outros valores: igualdade exata ao campo `status` no periodo informado.
+- `courier_name` (`string`, opcional)
+- `origin_source` (opcional) — mesmos valores que em **6.1**.
+- `page` (default `1`), `page_size` (default `20`, max `200`)
+
+---
+
+## 7) Autenticacao — endpoints `/api/auth/*`
+
+Contrato de autenticacao atualizado para reduzir exposicao do refresh token em producao.
+
+### 7.1 POST `/api/auth/login`
+
+- Request body: `email`, `password`.
+- Response body:
+  - Sempre retorna `access_token` e `token_type`.
+  - Em `ENVIRONMENT=development`, tambem retorna `refresh_token` no body para fallback local.
+- Cookie:
+  - `refresh_token` e setado como `HttpOnly`.
+  - Ambiente atual (dev): `secure=false`, `samesite=lax`, `path=/`.
+  - Producao (recomendado): `secure=true` com HTTPS e politica mais restritiva de cookie conforme dominio final.
+
+### 7.2 POST `/api/auth/refresh`
+
+- Prioridade de leitura do refresh token:
+  1. Cookie `refresh_token`.
+  2. Fallback pelo body (`refresh_token`) quando cookie nao estiver disponivel (uso em dev).
+- Response body: novo `access_token` e `token_type`.
+- Nao retorna novo `refresh_token`.
+
+### 7.3 POST `/api/auth/logout`
+
+- Revoga o refresh token quando recebido.
+- Sempre limpa o cookie `refresh_token` na resposta.
+
+### 7.4 Comportamento frontend em desenvolvimento
+
+- `credentials: "include"` habilitado nas chamadas.
+- Em dev, o frontend armazena `refresh_token` no `sessionStorage` como fallback local para portas diferentes (`localhost:8080` -> `localhost:8000`).
+- Em producao, o fluxo esperado e cookie `HttpOnly` com HTTPS no mesmo dominio/aplicacao.
+
+## Status desta especificacao
+
+- Este documento define somente contrato (referencia para frontend e integracoes).
+- Secoes **1 a 5** referem-se ao EPIC 3 (dashboard e analytics); a secao **6** documenta a API de logistica entregue na aplicacao; a secao **7** registra o contrato atual de autenticacao.
+- Para detalhes de schema JSON atualizados, use o OpenAPI gerado pela API (`/docs`).

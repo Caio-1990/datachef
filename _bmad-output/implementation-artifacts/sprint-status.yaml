@@ -1,0 +1,130 @@
+# generated: 2026-04-30T10:29:35-03:00
+# last_updated: 2026-04-30T10:29:35-03:00
+# project: DataChef
+# project_key: NOKEY
+# tracking_system: file-system
+# story_location: {project-root}/_bmad-output/implementation-artifacts
+
+# STATUS DEFINITIONS:
+# ==================
+# Epic Status:
+#   - backlog: Epic not yet started
+#   - in-progress: Epic actively being worked on
+#   - done: All stories in epic completed
+#
+# Story Status:
+#   - backlog: Story only exists in epic file
+#   - ready-for-dev: Story file created in stories folder
+#   - in-progress: Developer actively working on implementation
+#   - review: Ready for code review
+#   - done: Story completed
+#
+# Retrospective Status:
+#   - optional: Can be completed but not required
+#   - done: Retrospective has been completed
+
+generated: '2026-04-30T10:29:35-03:00'
+last_updated: '2026-05-08T17:25:00-03:00'
+project: 'DataChef'
+project_key: 'NOKEY'
+tracking_system: 'file-system'
+story_location: '{project-root}/_bmad-output/implementation-artifacts'
+
+development_status:
+  epic-1: backlog
+  1-1-provisionamento-de-tenant-e-isolamento-de-dados: backlog
+  1-2-autenticacao-jwt-com-refresh-token: done
+  1-3-rbac-por-perfil-e-permissao-de-acao: backlog
+  1-4-auditoria-e-seguranca-de-segredos: backlog
+  epic-1-retrospective: optional
+  epic-2: backlog
+  2-1-modelo-canonico-de-pedidos-e-status: backlog
+  2-2-polling-ifood-com-resiliencia: backlog
+  2-3-persistencia-financeira-ifood-para-conciliacao: backlog
+  2-4-seed-de-pedidos-simulados-multi-fonte: backlog
+  epic-2-retrospective: optional
+  epic-3: backlog
+  3-1-estrutura-de-navegacao-por-abas: backlog
+  3-2-dashboard-visao-geral-com-filtros-globais: backlog
+  3-3-snapshot-de-status-operacional: backlog
+  epic-3-retrospective: optional
+  epic-4: backlog
+  4-1-aba-pedidos: backlog
+  4-2-aba-analise-de-vendas: backlog
+  4-3-aba-cancelamentos: backlog
+  4-4-aba-performance-operacao-cozinha: backlog
+  4-5-dicionario-de-kpis-oficial-do-piloto: backlog
+  epic-4-retrospective: optional
+  epic-5: backlog
+  5-1-catalogo-de-conectores-no-tenant: backlog
+  5-2-cadastro-e-atualizacao-de-credenciais: backlog
+  5-3-teste-de-conexao-e-status-da-integracao: backlog
+  5-4-auditoria-de-mudancas-de-credenciais: backlog
+  epic-5-retrospective: optional
+  epic-6: backlog
+  6-1-conector-goomer: backlog
+  6-2-conector-food-delivery: backlog
+  6-3-conector-acco: backlog
+  epic-6-retrospective: optional
+  epic-7: backlog
+  7-1-testes-de-integracao-e-regressao-de-kpis: backlog
+  7-2-hardening-de-seguranca-e-observabilidade: backlog
+  7-3-deploy-e-handoff-do-piloto: backlog
+  epic-7-retrospective: optional
+  epic-fe-1: backlog
+  fe-1-1-estrutura-base-da-aplicacao: backlog
+  fe-1-2-navegacao-por-abas-do-produto: backlog
+  epic-fe-1-retrospective: optional
+  epic-fe-2: backlog
+  fe-2-1-cards-de-kpis-principais: backlog
+  fe-2-2-filtros-globais: backlog
+  fe-2-3-snapshot-de-status-operacional: backlog
+  epic-fe-2-retrospective: optional
+  epic-fe-3: backlog
+  fe-3-1-aba-pedidos: backlog
+  fe-3-2-aba-analise-de-vendas: backlog
+  fe-3-3-aba-cancelamentos: backlog
+  fe-3-4-aba-performance: backlog
+  epic-fe-3-retrospective: optional
+  epic-fe-4: backlog
+  fe-4-1-catalogo-de-conectores: backlog
+  fe-4-2-formulario-de-credenciais: backlog
+  fe-4-3-teste-de-conexao: backlog
+  epic-fe-4-retrospective: optional
+  epic-fe-5: backlog
+  fe-5-1-gestao-de-usuarios-do-tenant: backlog
+  fe-5-2-experiencia-baseada-em-permissao: backlog
+  epic-fe-5-retrospective: optional
+  epic-be-1: backlog
+  be-1-1-provisionamento-de-tenant: backlog
+  be-1-2-autenticacao-jwt-com-refresh: done
+  be-1-3-rbac-por-endpoint: backlog
+  be-1-4-audit-log-de-seguranca: backlog
+  epic-be-1-retrospective: optional
+  epic-be-2: backlog
+  be-2-1-modelo-canonico-de-pedidos: backlog
+  be-2-2-polling-ifood-com-scheduler: backlog
+  be-2-3-resiliencia-para-limites-e-falhas-de-api: backlog
+  be-2-4-seed-de-pedidos-simulados-multi-fonte: backlog
+  epic-be-2-retrospective: optional
+  epic-be-3: backlog
+  be-3-1-endpoint-de-visao-geral: backlog
+  be-3-2-endpoints-por-aba-analitica: backlog
+  be-3-3-dicionario-oficial-de-kpis: backlog
+  epic-be-3-retrospective: optional
+  epic-be-4: backlog
+  be-4-1-catalogo-de-conectores: backlog
+  be-4-2-gestao-segura-de-credenciais: backlog
+  be-4-3-teste-de-conexao-por-conector: backlog
+  be-4-4-saude-de-integracao-e-observabilidade: backlog
+  epic-be-4-retrospective: optional
+  epic-be-5: backlog
+  be-5-1-conector-goomer: backlog
+  be-5-2-conector-food-delivery: backlog
+  be-5-3-conector-acco: backlog
+  epic-be-5-retrospective: optional
+  epic-be-6: backlog
+  be-6-1-testes-de-integracao-e-regressao: backlog
+  be-6-2-hardening-de-seguranca: backlog
+  be-6-3-deploy-e-handoff-tecnico: backlog
+  epic-be-6-retrospective: optional
