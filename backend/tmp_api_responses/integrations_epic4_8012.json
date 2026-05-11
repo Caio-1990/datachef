@@ -1,0 +1,140 @@
+{
+  "connectors": {
+    "status_code": 200,
+    "json": {
+      "connectors": [
+        {
+          "id": "c-conn-acco-001",
+          "name": "ACCO",
+          "slug": "acco",
+          "description": "Conector para pedidos e operacao do ACCO.",
+          "is_active": true,
+          "tenant_status": "pending",
+          "activated_at": null,
+          "last_sync_at": null,
+          "last_error_at": null,
+          "last_error_message": null
+        },
+        {
+          "id": "c-conn-food-delivery-001",
+          "name": "Food Delivery",
+          "slug": "food_delivery",
+          "description": "Conector para pedidos do canal Food Delivery.",
+          "is_active": true,
+          "tenant_status": "pending",
+          "activated_at": null,
+          "last_sync_at": null,
+          "last_error_at": null,
+          "last_error_message": null
+        },
+        {
+          "id": "c-conn-goomer-001",
+          "name": "Goomer",
+          "slug": "goomer",
+          "description": "Conector para ingestao de pedidos da plataforma Goomer.",
+          "is_active": true,
+          "tenant_status": "pending",
+          "activated_at": null,
+          "last_sync_at": null,
+          "last_error_at": null,
+          "last_error_message": null
+        },
+        {
+          "id": "c-conn-ifood-001",
+          "name": "iFood",
+          "slug": "ifood",
+          "description": "Conector oficial para eventos e conciliacao iFood.",
+          "is_active": true,
+          "tenant_status": "pending",
+          "activated_at": null,
+          "last_sync_at": null,
+          "last_error_at": null,
+          "last_error_message": null
+        }
+      ]
+    }
+  },
+  "credentials_post": {
+    "status_code": 200,
+    "json": {
+      "connector_slug": "goomer",
+      "credentials": [
+        {
+          "id": "7a148945-c4fe-4c7f-9908-157c6617c31e",
+          "credential_type": "api_key",
+          "label": "Goomer API Key",
+          "masked_value": "****1234",
+          "updated_at": "2026-04-29T22:33:40.686746Z"
+        }
+      ]
+    }
+  },
+  "credentials_put": {
+    "status_code": 200,
+    "json": {
+      "connector_slug": "goomer",
+      "credentials": [
+        {
+          "id": "7a148945-c4fe-4c7f-9908-157c6617c31e",
+          "credential_type": "api_key",
+          "label": "Goomer API Key Updated",
+          "masked_value": "****5678",
+          "updated_at": "2026-04-29T22:33:41.663328Z"
+        }
+      ]
+    }
+  },
+  "test_connection": {
+    "status_code": 200,
+    "json": {
+      "connector_slug": "goomer",
+      "success": true,
+      "status": "active",
+      "tested_at": "2026-04-29T22:33:42.571064Z",
+      "message": "Conexao validada com sucesso."
+    }
+  },
+  "health": {
+    "status_code": 200,
+    "json": {
+      "integrations": [
+        {
+          "connector_slug": "acco",
+          "connector_name": "ACCO",
+          "status": "pending",
+          "last_sync_at": null,
+          "last_error_at": null,
+          "last_error_message": null,
+          "orders_last_24h": 9
+        },
+        {
+          "connector_slug": "food_delivery",
+          "connector_name": "Food Delivery",
+          "status": "pending",
+          "last_sync_at": null,
+          "last_error_at": null,
+          "last_error_message": null,
+          "orders_last_24h": 4
+        },
+        {
+          "connector_slug": "goomer",
+          "connector_name": "Goomer",
+          "status": "active",
+          "last_sync_at": "2026-04-29T22:33:42.560896Z",
+          "last_error_at": null,
+          "last_error_message": null,
+          "orders_last_24h": 7
+        },
+        {
+          "connector_slug": "ifood",
+          "connector_name": "iFood",
+          "status": "pending",
+          "last_sync_at": null,
+          "last_error_at": null,
+          "last_error_message": null,
+          "orders_last_24h": 15
+        }
+      ]
+    }
+  }
+}

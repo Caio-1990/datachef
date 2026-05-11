@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "datachef-backend"
+version = "0.1.0"
+description = "DataChef backend API for Phase 1 pilot."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi",
+  "uvicorn[standard]",
+  "alembic",
+  "python-dotenv",
+  "pydantic-settings",
+  "pydantic[email]",
+  "PyJWT",
+  "bcrypt",
+  "httpx",
+  "sqlalchemy",
+  "asyncpg",
+  "psycopg[binary]",
+  "apscheduler",
+  "cryptography",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest",
+  "httpx",
+  "ruff",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+

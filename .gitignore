@@ -6,7 +6,6 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
-
 node_modules
 dist
 dist-ssr
@@ -23,3 +22,39 @@ dist-ssr
 *.sln
 *.sw?
 .dyad/
+
+# Python
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Environment files
+.env
+backend/.env
+*.env
+
+# Database
+*.db
+*.sqlite
+
+# Dados sensíveis do cliente
+backend/app/scripts/Pedidos_Accon.csv
+
+# Build artifacts Python
+backend/dist/
+build/
+*.egg-info/
+
+# Coverage
+.coverage
+htmlcov/
+
+# Respostas temporárias de API
+backend/tmp_api_responses/
+frontend/tmp_api_responses/
+
+# Scripts de manutenção pontual
+backend/app/scripts/_etapa1_limpeza_fake_orders.sql

@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: datachef-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: datachef_dev
+      POSTGRES_PASSWORD: datachef_dev
+      POSTGRES_DB: datachef_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - datachef_postgres_dev_data:/var/lib/postgresql/data
+
+volumes:
+  datachef_postgres_dev_data:

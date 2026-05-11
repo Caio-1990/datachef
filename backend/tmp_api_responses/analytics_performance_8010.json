@@ -1,0 +1,1228 @@
+{
+  "status_code": 200,
+  "json": {
+    "period": {
+      "start_date": "2026-03-31",
+      "end_date": "2026-04-29"
+    },
+    "filters": {
+      "source": null,
+      "hour_from": null,
+      "hour_to": null
+    },
+    "status_snapshot": [
+      {
+        "status": "pending",
+        "orders_count": 1
+      },
+      {
+        "status": "preparing",
+        "orders_count": 46
+      },
+      {
+        "status": "dispatched",
+        "orders_count": 121
+      },
+      {
+        "status": "delivered",
+        "orders_count": 627
+      },
+      {
+        "status": "cancelled",
+        "orders_count": 83
+      }
+    ],
+    "hourly_distribution": [
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 6
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 16,
+        "orders_count": 3
+      },
+      {
+        "hour": 17,
+        "orders_count": 2
+      },
+      {
+        "hour": 18,
+        "orders_count": 4
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 6
+      },
+      {
+        "hour": 13,
+        "orders_count": 6
+      },
+      {
+        "hour": 14,
+        "orders_count": 2
+      },
+      {
+        "hour": 15,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 3
+      },
+      {
+        "hour": 18,
+        "orders_count": 1
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 21,
+        "orders_count": 3
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 5
+      },
+      {
+        "hour": 13,
+        "orders_count": 8
+      },
+      {
+        "hour": 14,
+        "orders_count": 3
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 4
+      },
+      {
+        "hour": 18,
+        "orders_count": 6
+      },
+      {
+        "hour": 19,
+        "orders_count": 3
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 4
+      },
+      {
+        "hour": 12,
+        "orders_count": 3
+      },
+      {
+        "hour": 13,
+        "orders_count": 5
+      },
+      {
+        "hour": 14,
+        "orders_count": 6
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 5
+      },
+      {
+        "hour": 19,
+        "orders_count": 6
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 6
+      },
+      {
+        "hour": 12,
+        "orders_count": 4
+      },
+      {
+        "hour": 13,
+        "orders_count": 2
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 3
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 3
+      },
+      {
+        "hour": 12,
+        "orders_count": 1
+      },
+      {
+        "hour": 13,
+        "orders_count": 1
+      },
+      {
+        "hour": 14,
+        "orders_count": 3
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 4
+      },
+      {
+        "hour": 18,
+        "orders_count": 3
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 2
+      },
+      {
+        "hour": 12,
+        "orders_count": 4
+      },
+      {
+        "hour": 13,
+        "orders_count": 8
+      },
+      {
+        "hour": 14,
+        "orders_count": 2
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 3
+      },
+      {
+        "hour": 18,
+        "orders_count": 6
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 2
+      },
+      {
+        "hour": 12,
+        "orders_count": 5
+      },
+      {
+        "hour": 13,
+        "orders_count": 3
+      },
+      {
+        "hour": 14,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 4
+      },
+      {
+        "hour": 18,
+        "orders_count": 4
+      },
+      {
+        "hour": 19,
+        "orders_count": 8
+      },
+      {
+        "hour": 10,
+        "orders_count": 4
+      },
+      {
+        "hour": 11,
+        "orders_count": 2
+      },
+      {
+        "hour": 12,
+        "orders_count": 7
+      },
+      {
+        "hour": 13,
+        "orders_count": 6
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 15,
+        "orders_count": 3
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 4
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 2
+      },
+      {
+        "hour": 12,
+        "orders_count": 10
+      },
+      {
+        "hour": 13,
+        "orders_count": 3
+      },
+      {
+        "hour": 14,
+        "orders_count": 3
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 18,
+        "orders_count": 2
+      },
+      {
+        "hour": 19,
+        "orders_count": 3
+      },
+      {
+        "hour": 20,
+        "orders_count": 4
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 7
+      },
+      {
+        "hour": 12,
+        "orders_count": 4
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 14,
+        "orders_count": 4
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 3
+      },
+      {
+        "hour": 19,
+        "orders_count": 7
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 5
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 17,
+        "orders_count": 2
+      },
+      {
+        "hour": 18,
+        "orders_count": 2
+      },
+      {
+        "hour": 19,
+        "orders_count": 6
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 4
+      },
+      {
+        "hour": 12,
+        "orders_count": 3
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 4
+      },
+      {
+        "hour": 19,
+        "orders_count": 5
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 5
+      },
+      {
+        "hour": 11,
+        "orders_count": 3
+      },
+      {
+        "hour": 12,
+        "orders_count": 2
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 14,
+        "orders_count": 2
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 4
+      },
+      {
+        "hour": 19,
+        "orders_count": 6
+      },
+      {
+        "hour": 20,
+        "orders_count": 4
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 5
+      },
+      {
+        "hour": 13,
+        "orders_count": 3
+      },
+      {
+        "hour": 14,
+        "orders_count": 2
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 2
+      },
+      {
+        "hour": 18,
+        "orders_count": 3
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 20,
+        "orders_count": 5
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 3
+      },
+      {
+        "hour": 13,
+        "orders_count": 7
+      },
+      {
+        "hour": 14,
+        "orders_count": 4
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 7
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 3
+      },
+      {
+        "hour": 12,
+        "orders_count": 6
+      },
+      {
+        "hour": 13,
+        "orders_count": 6
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 4
+      },
+      {
+        "hour": 18,
+        "orders_count": 3
+      },
+      {
+        "hour": 19,
+        "orders_count": 6
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 21,
+        "orders_count": 4
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 11
+      },
+      {
+        "hour": 13,
+        "orders_count": 6
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 5
+      },
+      {
+        "hour": 18,
+        "orders_count": 2
+      },
+      {
+        "hour": 19,
+        "orders_count": 1
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 3
+      },
+      {
+        "hour": 12,
+        "orders_count": 1
+      },
+      {
+        "hour": 13,
+        "orders_count": 5
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 15,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 4
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 20,
+        "orders_count": 3
+      },
+      {
+        "hour": 11,
+        "orders_count": 1
+      },
+      {
+        "hour": 12,
+        "orders_count": 4
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 15,
+        "orders_count": 2
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 6
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 10,
+        "orders_count": 4
+      },
+      {
+        "hour": 11,
+        "orders_count": 6
+      },
+      {
+        "hour": 12,
+        "orders_count": 3
+      },
+      {
+        "hour": 13,
+        "orders_count": 2
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 5
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 20,
+        "orders_count": 3
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 3
+      },
+      {
+        "hour": 12,
+        "orders_count": 6
+      },
+      {
+        "hour": 13,
+        "orders_count": 2
+      },
+      {
+        "hour": 14,
+        "orders_count": 3
+      },
+      {
+        "hour": 15,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 2
+      },
+      {
+        "hour": 19,
+        "orders_count": 6
+      },
+      {
+        "hour": 20,
+        "orders_count": 5
+      },
+      {
+        "hour": 10,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 4
+      },
+      {
+        "hour": 12,
+        "orders_count": 6
+      },
+      {
+        "hour": 13,
+        "orders_count": 5
+      },
+      {
+        "hour": 14,
+        "orders_count": 3
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 2
+      },
+      {
+        "hour": 18,
+        "orders_count": 2
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 3
+      },
+      {
+        "hour": 11,
+        "orders_count": 5
+      },
+      {
+        "hour": 12,
+        "orders_count": 7
+      },
+      {
+        "hour": 13,
+        "orders_count": 6
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 4
+      },
+      {
+        "hour": 18,
+        "orders_count": 2
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 20,
+        "orders_count": 3
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 4
+      },
+      {
+        "hour": 12,
+        "orders_count": 5
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 14,
+        "orders_count": 2
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 3
+      },
+      {
+        "hour": 19,
+        "orders_count": 3
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 3
+      },
+      {
+        "hour": 12,
+        "orders_count": 5
+      },
+      {
+        "hour": 13,
+        "orders_count": 6
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 4
+      },
+      {
+        "hour": 18,
+        "orders_count": 5
+      },
+      {
+        "hour": 19,
+        "orders_count": 2
+      },
+      {
+        "hour": 20,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 4
+      },
+      {
+        "hour": 12,
+        "orders_count": 4
+      },
+      {
+        "hour": 13,
+        "orders_count": 5
+      },
+      {
+        "hour": 14,
+        "orders_count": 3
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 4
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 10,
+        "orders_count": 1
+      },
+      {
+        "hour": 11,
+        "orders_count": 7
+      },
+      {
+        "hour": 12,
+        "orders_count": 4
+      },
+      {
+        "hour": 13,
+        "orders_count": 6
+      },
+      {
+        "hour": 14,
+        "orders_count": 1
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 1
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 20,
+        "orders_count": 2
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 3
+      },
+      {
+        "hour": 11,
+        "orders_count": 2
+      },
+      {
+        "hour": 12,
+        "orders_count": 7
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 14,
+        "orders_count": 3
+      },
+      {
+        "hour": 16,
+        "orders_count": 1
+      },
+      {
+        "hour": 17,
+        "orders_count": 1
+      },
+      {
+        "hour": 18,
+        "orders_count": 5
+      },
+      {
+        "hour": 19,
+        "orders_count": 4
+      },
+      {
+        "hour": 20,
+        "orders_count": 3
+      },
+      {
+        "hour": 21,
+        "orders_count": 1
+      },
+      {
+        "hour": 10,
+        "orders_count": 2
+      },
+      {
+        "hour": 11,
+        "orders_count": 3
+      },
+      {
+        "hour": 12,
+        "orders_count": 4
+      },
+      {
+        "hour": 13,
+        "orders_count": 4
+      },
+      {
+        "hour": 14,
+        "orders_count": 4
+      },
+      {
+        "hour": 15,
+        "orders_count": 1
+      },
+      {
+        "hour": 16,
+        "orders_count": 2
+      },
+      {
+        "hour": 17,
+        "orders_count": 3
+      },
+      {
+        "hour": 18,
+        "orders_count": 3
+      },
+      {
+        "hour": 19,
+        "orders_count": 5
+      },
+      {
+        "hour": 20,
+        "orders_count": 4
+      }
+    ],
+    "source_mix": [
+      {
+        "source": "ifood",
+        "orders_count": 387,
+        "percentage": 44.08
+      },
+      {
+        "source": "goomer",
+        "orders_count": 168,
+        "percentage": 19.13
+      },
+      {
+        "source": "food_delivery",
+        "orders_count": 171,
+        "percentage": 19.48
+      },
+      {
+        "source": "acco",
+        "orders_count": 152,
+        "percentage": 17.31
+      }
+    ]
+  }
+}

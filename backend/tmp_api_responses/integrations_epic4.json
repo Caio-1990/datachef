@@ -1,0 +1,32 @@
+{
+  "connectors": {
+    "status_code": 404,
+    "json": {
+      "detail": "Not Found"
+    }
+  },
+  "credentials_post": {
+    "status_code": 404,
+    "json": {
+      "detail": "Not Found"
+    }
+  },
+  "credentials_put": {
+    "status_code": 404,
+    "json": {
+      "detail": "Not Found"
+    }
+  },
+  "test_connection": {
+    "status_code": 404,
+    "json": {
+      "detail": "Not Found"
+    }
+  },
+  "health": {
+    "status_code": 404,
+    "json": {
+      "detail": "Not Found"
+    }
+  }
+}

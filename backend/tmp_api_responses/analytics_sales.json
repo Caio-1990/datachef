@@ -1,0 +1,130 @@
+{
+  "status_code": 200,
+  "json": {
+    "period": {
+      "start_date": "2026-03-31",
+      "end_date": "2026-04-29"
+    },
+    "filters": {
+      "source": null
+    },
+    "sales_by_source": [
+      {
+        "source": "ifood",
+        "gross_revenue": 35433.46,
+        "net_revenue": 26970.75,
+        "commission_total": 5625.39,
+        "orders_count": 387,
+        "avg_ticket": 91.56
+      },
+      {
+        "source": "goomer",
+        "gross_revenue": 15212.97,
+        "net_revenue": 11623.56,
+        "commission_total": 1917.87,
+        "orders_count": 168,
+        "avg_ticket": 90.55
+      },
+      {
+        "source": "food_delivery",
+        "gross_revenue": 14011.07,
+        "net_revenue": 10818.34,
+        "commission_total": 1950.03,
+        "orders_count": 171,
+        "avg_ticket": 81.94
+      },
+      {
+        "source": "acco",
+        "gross_revenue": 15273.6,
+        "net_revenue": 12818.03,
+        "commission_total": 397.81,
+        "orders_count": 152,
+        "avg_ticket": 100.48
+      }
+    ],
+    "top_items_by_volume": [
+      {
+        "item_name": "Suco Natural",
+        "quantity": 226.0
+      },
+      {
+        "item_name": "Poke de Salmao",
+        "quantity": 220.0
+      },
+      {
+        "item_name": "Refrigerante Lata",
+        "quantity": 219.0
+      },
+      {
+        "item_name": "Yakissoba Frango",
+        "quantity": 213.0
+      },
+      {
+        "item_name": "Combo Executivo",
+        "quantity": 208.0
+      },
+      {
+        "item_name": "Brownie de Chocolate",
+        "quantity": 207.0
+      },
+      {
+        "item_name": "Pizza Margherita",
+        "quantity": 200.0
+      },
+      {
+        "item_name": "Pizza Calabresa",
+        "quantity": 197.0
+      },
+      {
+        "item_name": "Lasanha Bolonhesa",
+        "quantity": 197.0
+      },
+      {
+        "item_name": "Batata Frita Grande",
+        "quantity": 189.0
+      }
+    ],
+    "top_items_by_revenue": [
+      {
+        "item_name": "Pizza Calabresa",
+        "revenue": 9649.78
+      },
+      {
+        "item_name": "Pizza Margherita",
+        "revenue": 9414.75
+      },
+      {
+        "item_name": "Poke de Salmao",
+        "revenue": 8665.55
+      },
+      {
+        "item_name": "Combo Executivo",
+        "revenue": 8270.06
+      },
+      {
+        "item_name": "Yakissoba Frango",
+        "revenue": 7921.88
+      },
+      {
+        "item_name": "Lasanha Bolonhesa",
+        "revenue": 7607.02
+      },
+      {
+        "item_name": "Frango Frito Crocante",
+        "revenue": 6836.85
+      },
+      {
+        "item_name": "Burger Artesanal",
+        "revenue": 6119.21
+      },
+      {
+        "item_name": "Brownie de Chocolate",
+        "revenue": 4266.08
+      },
+      {
+        "item_name": "Batata Frita Grande",
+        "revenue": 4214.22
+      }
+    ]
+  }
+}

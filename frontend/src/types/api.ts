@@ -1,0 +1,291 @@
+export type ApiSource = "all" | "ifood" | "goomer" | "food_delivery" | "accon";
+export type ApiPeriod = "today" | "7d" | "30d" | "custom";
+
+export interface DateRange {
+  startDate: string;
+  endDate: string;
+}
+
+export interface ApiFilters extends DateRange {
+  source: ApiSource;
+}
+
+export interface LogisticsDashboardKpis {
+  avg_delivery_minutes: number;
+  below_goal_count: number;
+  below_goal_pct: number;
+  above_goal_count: number;
+  above_goal_pct: number;
+  total_deliveries: number;
+  goal_minutes: number;
+}
+
+export interface DashboardOverview {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  filters: {
+    source: string | null;
+    status: string | null;
+  };
+  kpis: {
+    gross_revenue: number;
+    net_revenue: number;
+    commission_total: number;
+    avg_ticket: number;
+    orders_count: number;
+    cancellation_rate: number;
+  };
+  updated_at: string;
+}
+
+export interface OrdersSummary {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  group_by: "day" | "hour";
+  filters: {
+    source: string | null;
+  };
+  totals: {
+    orders_count: number;
+  };
+  status_distribution: Array<{
+    status: string;
+    orders_count: number;
+    percentage: number;
+  }>;
+  timeseries: Array<{
+    bucket: string;
+    orders_count: number;
+  }>;
+}
+
+export interface SalesBySource {
+  source: string;
+  gross_revenue: number;
+  net_revenue: number;
+  commission_total: number;
+  orders_count: number;
+  avg_ticket: number;
+}
+
+export interface SalesData {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  filters: {
+    source: string | null;
+  };
+  sales_by_source: SalesBySource[];
+  top_items_by_volume: Array<{
+    item_name: string;
+    quantity: number;
+    growth_pct: number | null;
+  }>;
+  top_items_by_revenue: Array<{
+    item_name: string;
+    revenue: number;
+  }>;
+}
+
+export interface RevenueByPeriodResponse {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  group_by: "day" | "week";
+  filters: {
+    source: string | null;
+  };
+  series: Array<{
+    bucket: string;
+    gross_revenue: number;
+    orders_count: number;
+  }>;
+}
+
+export interface RevenueByMonthResponse {
+  months: number;
+  filters: {
+    source: string | null;
+  };
+  series: Array<{
+    month: string;
+    gross_revenue: number;
+    is_current_month: boolean;
+  }>;
+}
+
+export interface CancellationsData {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  filters: {
+    source: string | null;
+  };
+  summary: {
+    cancelled_orders: number;
+    total_orders: number;
+    cancellation_rate: number;
+    gross_lost_value: number;
+  };
+  timeseries: Array<{
+    bucket: string;
+    cancelled_orders: number;
+    total_orders: number;
+    cancellation_rate: number;
+    gross_lost_value: number;
+  }>;
+  by_source: Array<{
+    source: string;
+    cancelled_orders: number;
+    cancellation_rate: number;
+    gross_lost_value: number;
+  }>;
+}
+
+export interface PerformanceData {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  filters: {
+    source: string | null;
+    hour_from: number | null;
+    hour_to: number | null;
+  };
+  status_snapshot: Array<{
+    status: string;
+    orders_count: number;
+  }>;
+  hourly_distribution: Array<{
+    hour: number;
+    orders_count: number;
+  }>;
+  source_mix: Array<{
+    source: string;
+    orders_count: number;
+    percentage: number;
+  }>;
+}
+
+export interface IntegrationsHealth {
+  integrations: Array<{
+    connector_slug: string;
+    connector_name: string;
+    status: string;
+    last_sync_at: string | null;
+    last_error_at: string | null;
+    last_error_message: string | null;
+    orders_last_24h: number;
+  }>;
+}
+
+export interface ConnectorsResponse {
+  connectors: Array<{
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    is_active: boolean;
+    tenant_status: string;
+    activated_at: string | null;
+    last_sync_at: string | null;
+    last_error_at: string | null;
+    last_error_message: string | null;
+  }>;
+}
+
+export interface IntegrationCredentialsPayload {
+  credential_type: "api_key" | "oauth2" | "webhook_secret";
+  value: string;
+  label: string;
+}
+
+export interface IntegrationTestResponse {
+  connector_slug: string;
+  success: boolean;
+  status: string;
+  tested_at: string;
+  message: string;
+}
+
+export interface LogisticsOverview {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  kpis: {
+    deliveries_today: number;
+    avg_total_minutes: number;
+    avg_dispatch_to_delivered_minutes: number;
+    in_progress_now: number;
+  };
+  updated_at: string;
+}
+
+export interface CourierRanking {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  couriers: Array<{
+    courier_name: string;
+    total_entregas: number;
+    total_deliveries: number;
+    in_progress: number;
+    avg_total_minutes: number | null;
+    avg_dispatch_minutes?: number | null;
+    avg_accept_minutes?: number | null;
+    avg_delivery_minutes?: number | null;
+  }>;
+}
+
+/** Canal de origem da entrega (logística); `none` = sem origem no banco. */
+export type LogisticsOriginSource = "all" | "ifood" | "accon" | "goomer" | "none";
+
+export interface LogisticsDeliveryListItem {
+  id: string;
+  foody_uid: string;
+  foody_id: string;
+  origin_source: string | null;
+  origin_external_id: string | null;
+  origin_order_id: string | null;
+  status: string;
+  courier_name: string | null;
+  courier_phone: string | null;
+  courier_type: string | null;
+  delivery_fee: number;
+  courier_fee: number;
+  payment_method: string | null;
+  customer_name: string | null;
+  customer_phone: string | null;
+  delivery_address: Record<string, unknown>;
+  collection_point: Record<string, unknown>;
+  created_at: string;
+  ready_at: string | null;
+  dispatched_at: string | null;
+  accepted_at: string | null;
+  collected_at: string | null;
+  delivered_at: string | null;
+  due_at: string | null;
+  updated_at: string;
+}
+
+export interface LogisticsDeliveriesResponse {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  pagination: {
+    page: number;
+    page_size: number;
+    total: number;
+  };
+  deliveries: LogisticsDeliveryListItem[];
+}

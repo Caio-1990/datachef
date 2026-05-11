@@ -1,0 +1,154 @@
+# Project Context - DataChef
+
+## 1. Project Overview
+
+DataChef is a SaaS control tower platform for restaurant operations, focused on unifying data from multiple order channels into a single analytical experience.
+
+The current delivery is a **Phase 1 pilot** for a partner restaurant, with a strong focus on:
+- operational and financial indicators,
+- near real-time consolidated dashboards,
+- multi-integration ingestion,
+- tenant-ready architecture for future SaaS commercialization.
+
+This phase does **not** include operational transactional screens (e.g., production queue action screen).
+
+## 2. Business Context
+
+Restaurants often operate on multiple platforms (marketplaces, POS and first-party channels). Data is fragmented, reporting is manual, and management decisions lose speed and precision.
+
+DataChef solves this by centralizing order and sales data, exposing actionable metrics by period, source and operational status.
+
+## 3. Current Pilot Scope (Phase 1)
+
+### In Scope
+- Dashboard with a general view and domain tabs.
+- Indicator-focused product (analytics-first).
+- Integrations for the partner's current ecosystem:
+  - iFood
+  - Goomer
+  - Food Delivery
+  - Accon
+- Integration health monitoring.
+- Tenant user/role management.
+- Self-service credentials per tenant integration.
+
+### Out of Scope
+- Transactional order operations in UI (status editing workflow screen).
+- CRM/fidelity.
+- Inventory.
+- Full finance suite (A/P, A/R, cash flow).
+- Native mobile app.
+- Fiscal module.
+
+## 4. Product Structure (Frontend)
+
+Main navigation planned for Phase 1:
+- Dashboard (General View)
+- Pedidos
+- Analise de Vendas
+- Cancelamentos
+- Performance
+- Logistica (delivery KPIs, courier ranking, in-progress list — read-only UI; see PRD RF-09 and `docs/api-contracts.md` section 6)
+- Integracoes
+- Usuarios e Perfis
+
+UI baseline already exists from approved mock/prototype. Improvements are allowed as long as visual identity and core UX direction are preserved.
+
+## 5. User Roles
+
+- Dev/Admin Global: platform-level administration and tenant provisioning.
+- Admin Tenant: manages team users, roles and integration credentials for own tenant.
+- Diretoria: full executive and financial visibility.
+- Gerencia: operational and sales analytics.
+- Operacional: restricted operational analytics views.
+
+## 6. Technical Direction
+
+### Stack
+- Backend/API: Python + FastAPI
+- Database: PostgreSQL
+- Analytics processing: Pandas / DuckDB
+- Frontend: React codebase (mock-approved baseline)
+- Charts: Recharts or ApexCharts
+- Scheduler: APScheduler
+- Infra: Docker Swarm + Portainer + Traefik
+- Auth: JWT + RBAC
+
+### Data Flow
+1. Polling/webhook collection from each integration.
+2. Canonical normalization layer.
+3. PostgreSQL persistence.
+4. REST endpoints for analytics consumption.
+5. Dashboard updates in near real-time cadence.
+
+## 7. Multi-Tenant Strategy
+
+The system must be tenant-ready from day one:
+- strict tenant data isolation,
+- tenant-scoped user and permission management,
+- tenant-scoped integration credentials and activation.
+
+Global admin provisions tenant access; tenant admin manages internal users and integration settings.
+
+## 8. Integrations Platform Requirement
+
+Even though Phase 1 starts with partner-specific providers, the product must support future providers through a connector architecture.
+
+Core expectations:
+- connector catalog,
+- activation/deactivation per tenant,
+- credential setup by tenant admin,
+- "test connection" workflow,
+- encrypted secrets at rest,
+- masked secrets in UI,
+- integration status tracking (active, pending, auth error, rate limit error, disconnected),
+- last sync and last error visibility,
+- audit logging for credentials/configuration changes.
+
+## 9. Canonical Data Model Baseline
+
+Order entity must include at minimum:
+- internal id,
+- tenant id,
+- external id,
+- source,
+- canonical status,
+- gross value,
+- commission value,
+- net value,
+- platform/store discount split,
+- items payload,
+- timestamps.
+
+Status/event history and sync event logs are required for traceability.
+
+## 10. KPI Priorities for Phase 1
+
+Primary KPI groups:
+- Revenue and net performance,
+- Commission impact,
+- Order volume and status distribution,
+- Cancellation behavior and impact,
+- Sales analysis (channel mix, ticket, top items, ABC when data supports),
+- Operational performance view (aggregated, non-transactional).
+
+## 11. Constraints and Dependencies
+
+- External API credentials and final docs may arrive progressively.
+- iFood is expected to be the most complex integration and likely the baseline reference for reconciliation modeling.
+- Semantic status differences across providers must be handled through mapping tables.
+- **Foody Delivery API:** limite de **100 req/min**; `load_historical_data.py` usa **paginacao** quando vem **500** pedidos (cursor pelo `date` do ultimo + 1s), **0,5 s entre paginas**, **1 s entre meses**, **60 s + retry** em **429**.
+- **Dados reais vs seed:** pedidos demo foram removidos por canal exceto `food_delivery` em `orders` antes de maio/2026 (SP); entregas Foody ativas em `deliveries`. Carga historica Food Delivery: CLI acima com janela mensal.
+
+## 12. Timeline Context
+
+Pilot target window: 20 days.
+
+Execution should prioritize:
+1. platform foundations (auth, RBAC, tenant base),
+2. iFood connector and canonical ingestion,
+3. dashboard shell + KPI views,
+4. remaining connectors,
+5. integration management UI,
+6. hardening, test and deploy.
+

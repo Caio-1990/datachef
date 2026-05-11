@@ -1,0 +1,19 @@
+{
+  "login_page": {
+    "status_code": 200
+  },
+  "login_api": {
+    "status_code": 200,
+    "token_type": "bearer"
+  },
+  "me_api": {
+    "status_code": 200,
+    "user": {
+      "id": "u-admin-001",
+      "email": "admin@datachef.dev",
+      "full_name": "Admin Global",
+      "tenant_id": "t-platform-001",
+      "role": "dev_admin_global"
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "status_code": 200,
+  "json": {
+    "period": {
+      "start_date": "2026-03-31",
+      "end_date": "2026-04-29"
+    },
+    "filters": {
+      "source": null,
+      "hour_from": null,
+      "hour_to": null
+    },
+    "status_snapshot": [
+      {
+        "status": "pending",
+        "orders_count": 1
+      },
+      {
+        "status": "preparing",
+        "orders_count": 46
+      },
+      {
+        "status": "dispatched",
+        "orders_count": 121
+      },
+      {
+        "status": "delivered",
+        "orders_count": 627
+      },
+      {
+        "status": "cancelled",
+        "orders_count": 83
+      }
+    ],
+    "hourly_distribution": [
+      {
+        "hour": 10,
+        "orders_count": 44
+      },
+      {
+        "hour": 11,
+        "orders_count": 89
+      },
+      {
+        "hour": 12,
+        "orders_count": 146
+      },
+      {
+        "hour": 13,
+        "orders_count": 137
+      },
+      {
+        "hour": 14,
+        "orders_count": 59
+      },
+      {
+        "hour": 15,
+        "orders_count": 23
+      },
+      {
+        "hour": 16,
+        "orders_count": 27
+      },
+      {
+        "hour": 17,
+        "orders_count": 57
+      },
+      {
+        "hour": 18,
+        "orders_count": 108
+      },
+      {
+        "hour": 19,
+        "orders_count": 113
+      },
+      {
+        "hour": 20,
+        "orders_count": 60
+      },
+      {
+        "hour": 21,
+        "orders_count": 15
+      }
+    ],
+    "source_mix": [
+      {
+        "source": "ifood",
+        "orders_count": 387,
+        "percentage": 44.08
+      },
+      {
+        "source": "goomer",
+        "orders_count": 168,
+        "percentage": 19.13
+      },
+      {
+        "source": "food_delivery",
+        "orders_count": 171,
+        "percentage": 19.48
+      },
+      {
+        "source": "acco",
+        "orders_count": 152,
+        "percentage": 17.31
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "login_status": 200,
+  "refresh_status": 200,
+  "me_status_after_refresh": 200,
+  "me_user": {
+    "id": "u-admin-001",
+    "email": "admin@datachef.dev",
+    "full_name": "Admin Global",
+    "tenant_id": "t-platform-001",
+    "role": "dev_admin_global"
+  }
+}

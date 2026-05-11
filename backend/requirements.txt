@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+alembic
+python-dotenv
+pydantic-settings
+pydantic[email]
+PyJWT
+bcrypt
+sqlalchemy
+asyncpg
+psycopg[binary]
+apscheduler
+cryptography
+slowapi

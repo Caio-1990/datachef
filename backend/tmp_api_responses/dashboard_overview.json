@@ -1,0 +1,22 @@
+{
+  "status_code": 200,
+  "json": {
+    "period": {
+      "start_date": "2026-03-31",
+      "end_date": "2026-04-29"
+    },
+    "filters": {
+      "source": null,
+      "status": null
+    },
+    "kpis": {
+      "gross_revenue": 79931.1,
+      "net_revenue": 62230.68,
+      "commission_total": 9891.1,
+      "avg_ticket": 91.04,
+      "orders_count": 878,
+      "cancellation_rate": 9.45
+    },
+    "updated_at": "2026-04-29T20:35:30Z"
+  }
+}
