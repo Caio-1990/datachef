@@ -6,6 +6,7 @@ pydantic-settings
 pydantic[email]
 PyJWT
 bcrypt
+httpx
 sqlalchemy
 asyncpg
 psycopg[binary]
