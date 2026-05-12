@@ -1,3 +1,4 @@
+import asyncio
 from contextlib import asynccontextmanager
 import logging
 
@@ -8,12 +9,13 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 from slowapi.util import get_remote_address
 from slowapi import _rate_limit_exceeded_handler
+from sqlalchemy import text
 
 from app.api.router import api_router
 from app.core.logging import configure_logging
 from app.core.rate_limit import limiter
 from app.core.settings import get_settings
-from app.db.session import SessionLocal
+from app.db.session import SessionLocal, engine
 from app.integrations.accon.client import AcconClient
 from app.integrations.accon.poller import AcconPollingService
 from app.integrations.food_delivery.client import FoodDeliveryClient
@@ -30,6 +32,38 @@ from app.workers.ifood_scheduler import IfoodPollingScheduler
 
 logger = logging.getLogger(__name__)
 
+_DB_READINESS_MAX_ATTEMPTS = 12
+_DB_READINESS_RETRY_SECONDS = 5
+_DB_READINESS_INITIAL_SLEEP_SECONDS = 5
+
+
+async def wait_for_database_ready() -> None:
+    """Aguarda o PostgreSQL (ex.: Railway) aceitar conexoes antes dos schedulers."""
+    await asyncio.sleep(_DB_READINESS_INITIAL_SLEEP_SECONDS)
+    last_error: Exception | None = None
+    for attempt in range(1, _DB_READINESS_MAX_ATTEMPTS + 1):
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            logger.info("PostgreSQL respondeu ao ping (tentativa %s).", attempt)
+            return
+        except Exception as exc:
+            last_error = exc
+            logger.warning(
+                "PostgreSQL indisponivel (tentativa %s/%s): %s",
+                attempt,
+                _DB_READINESS_MAX_ATTEMPTS,
+                exc,
+            )
+            if attempt < _DB_READINESS_MAX_ATTEMPTS:
+                await asyncio.sleep(_DB_READINESS_RETRY_SECONDS)
+    msg = (
+        f"PostgreSQL nao ficou disponivel apos {_DB_READINESS_MAX_ATTEMPTS} tentativas "
+        f"(espera inicial {_DB_READINESS_INITIAL_SLEEP_SECONDS}s + "
+        f"intervalo {_DB_READINESS_RETRY_SECONDS}s entre tentativas)."
+    )
+    raise RuntimeError(msg) from last_error
+
 
 def create_app() -> FastAPI:
     settings = get_settings()
@@ -39,6 +73,8 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        await wait_for_database_ready()
+
         ifood_client = IfoodClient(
             oauth_token_url=settings.ifood_oauth_token_url,
             events_url=settings.ifood_events_url,
