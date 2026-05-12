@@ -1,5 +1,6 @@
 from functools import lru_cache
 from typing import Any
+from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
 from pydantic import BaseModel, Field
 from pydantic import field_validator
@@ -11,6 +12,22 @@ class IfoodTenantConfig(BaseModel):
     client_id: str
     client_secret: str
     refresh_token: str
+
+
+# Parâmetros de query estilo libpq que o asyncpg não trata como o psycopg2;
+# o SSL em produção fica em connect_args (session.py).
+_ASYNCPG_INCOMPATIBLE_SSL_QUERY_KEYS = frozenset(
+    {
+        "sslmode",
+        "ssl",
+        "sslcert",
+        "sslkey",
+        "sslrootcert",
+        "sslcrl",
+        "sslfactory",
+        "channel_binding",
+    }
+)
 
 
 class Settings(BaseSettings):
@@ -81,7 +98,29 @@ class Settings(BaseSettings):
             return []
         return value
 
+    @property
+    def async_database_url(self) -> str:
+        url = self.database_url
+        if url.startswith("postgres://"):
+            url = url.replace("postgres://", "postgresql+asyncpg://", 1)
+        elif url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+asyncpg://", 1)
+        parsed = urlparse(url)
+        if not parsed.query:
+            return url
+        pairs = parse_qs(parsed.query, keep_blank_values=True)
+        filtered = {
+            key: values
+            for key, values in pairs.items()
+            if key.lower() not in _ASYNCPG_INCOMPATIBLE_SSL_QUERY_KEYS
+        }
+        new_query = urlencode(filtered, doseq=True)
+        return urlunparse(parsed._replace(query=new_query))
+
 
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+settings = get_settings()
