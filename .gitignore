@@ -35,6 +35,11 @@ __pycache__/
 .env
 backend/.env
 *.env
+.env.prod
+
+# Deploy / produção (não versionar — variáveis sensíveis e stack local na VPS)
+docker-compose.prod.yml
+dump_datachef.backup
 
 # Database
 *.db
