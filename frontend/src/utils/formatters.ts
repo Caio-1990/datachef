@@ -1,5 +1,6 @@
 const STATUS_LABELS: Record<string, string> = {
   pending: "Aguardando",
+  rate_limit_error: "Limite de requisições",
   preparing: "Preparando",
   dispatched: "Saiu para entrega",
   delivered: "Entregue",
@@ -75,6 +76,7 @@ const ORDER_SOURCE_LABELS: Record<string, string> = {
   ifood: "iFood",
   goomer: "Goomer",
   food_delivery: "Food Delivery",
+  saipos: "Saipos",
   accon: "Accon",
   acco: "Accon",
 };

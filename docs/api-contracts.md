@@ -22,7 +22,7 @@ Retorna os KPIs principais da visao geral.
 
 - `start_date` (`string`, opcional, formato `YYYY-MM-DD`)
 - `end_date` (`string`, opcional, formato `YYYY-MM-DD`)
-- `source` (`string`, opcional) - um de: `ifood`, `goomer`, `food_delivery`, `acco` (canal **Accon**; slug técnico `acco`)
+- `source` (`string`, opcional) - um de: `ifood`, `goomer`, `food_delivery`, `acco` (canal **Accon**; slug técnico `acco`), `saipos` (vendas presenciais ingeridas só pelo POS; pedidos de marketplace costumam aparecer como `ifood` / `accon` / `goomer` quando deduplicados)
 - `status` (`string`, opcional) - um de: `pending`, `confirmed`, `preparing`, `dispatched`, `delivered`, `cancelled`
 
 ### Response JSON (tipado)
@@ -551,8 +551,22 @@ Contrato de autenticacao atualizado para reduzir exposicao do refresh token em p
 - Em dev, o frontend armazena `refresh_token` no `sessionStorage` como fallback local para portas diferentes (`localhost:8080` -> `localhost:8000`).
 - Em producao, o fluxo esperado e cookie `HttpOnly` com HTTPS no mesmo dominio/aplicacao.
 
+## 8) Integrações — Saipos e jobs agendados
+
+### 8.1 POST `/api/integrations/saipos/sync`
+
+- **Autenticação:** Bearer do usuário do tenant (mesmo padrão dos demais endpoints autenticados).
+- **Resposta:** `202 Accepted` com corpo JSON `{ "message": "..." }` quando o serviço de polling está disponível.
+- **Erro:** `503` se o `SaiposPollingService` não foi registrado no estado da aplicação (ex.: falha de bootstrap).
+- **Efeito:** executa um ciclo de sincronização (`run_polling_cycle`) na hora — janela de vendas recentes conforme implementação do poller.
+
+### 8.2 Scheduler (backend)
+
+- O worker `SaiposPollingScheduler` agenda `run_polling_cycle` em **cron 08:30 UTC** (equivalente a **05:30** no fuso padrão de Brasília, UTC−3).
+- Pode ser desabilitado com `SAIPOS_POLLING_ENABLED=false`.
+
 ## Status desta especificacao
 
 - Este documento define somente contrato (referencia para frontend e integracoes).
-- Secoes **1 a 5** referem-se ao EPIC 3 (dashboard e analytics); a secao **6** documenta a API de logistica entregue na aplicacao; a secao **7** registra o contrato atual de autenticacao.
+- Secoes **1 a 5** referem-se ao EPIC 3 (dashboard e analytics); a secao **6** documenta a API de logistica entregue na aplicacao; a secao **7** registra o contrato atual de autenticacao; a secao **8** resume integracao Saipos e sync manual.
 - Para detalhes de schema JSON atualizados, use o OpenAPI gerado pela API (`/docs`).

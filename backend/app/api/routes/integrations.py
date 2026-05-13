@@ -15,6 +15,7 @@ from app.schemas.integration import (
     IntegrationTestResponse,
 )
 from app.integrations.food_delivery.poller import FoodDeliveryPollingService
+from app.integrations.saipos.poller import SaiposPollingService
 from app.services.ifood_polling_service import IfoodPollingService
 from app.services.integration_service import IntegrationService
 
@@ -53,6 +54,23 @@ async def sync_food_delivery_now(
         )
     await polling_service.run_polling_cycle()
     return JSONResponse(status_code=202, content={"message": "Sincronizacao Food Delivery executada."})
+
+
+@router.post("/saipos/sync")
+@limiter.limit("30/minute", key_func=token_or_ip_key)
+async def sync_saipos_now(
+    request: Request,
+    response: Response,
+    _: User = Depends(get_current_user),
+) -> JSONResponse:
+    polling_service: SaiposPollingService | None = getattr(request.app.state, "saipos_polling_service", None)
+    if polling_service is None:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Servico de polling Saipos nao inicializado."},
+        )
+    await polling_service.run_polling_cycle()
+    return JSONResponse(status_code=202, content={"message": "Sincronizacao Saipos executada."})
 
 
 @router.get("/connectors", response_model=ConnectorListResponse)

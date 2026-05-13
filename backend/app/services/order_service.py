@@ -251,3 +251,81 @@ class OrderService:
         raise ValueError(
             "A tabela orders nao aceita source=food_delivery. Use DeliveryService.upsert_foody_delivery (tabela deliveries)."
         )
+
+    async def upsert_from_saipos(
+        self,
+        *,
+        tenant_id: str,
+        target_source: OrderSource,
+        external_id: str,
+        cancelled: bool,
+        gross_value: Decimal,
+        store_discount: Decimal,
+        items: list[dict[str, Any]],
+        created_at: datetime,
+        updated_at: datetime,
+        source_event: dict[str, Any] | None = None,
+    ) -> OrderORM:
+        """Roteia para iFood/Accon/Goomer (mesmo external_id que outros conectores) ou SAIPOS (presencial)."""
+        status_str = "CANCELLED" if cancelled else "CONCLUDED"
+        commission_value = Decimal("0")
+        platform_discount = Decimal("0")
+        event_time = updated_at if updated_at.tzinfo else updated_at.replace(tzinfo=UTC)
+        order_time = created_at if created_at.tzinfo else created_at.replace(tzinfo=UTC)
+
+        if target_source == OrderSource.IFOOD:
+            return await self.upsert_ifood_order(
+                tenant_id=tenant_id,
+                external_id=external_id,
+                ifood_status=status_str,
+                gross_value=gross_value,
+                commission_value=commission_value,
+                platform_discount=platform_discount,
+                store_discount=store_discount,
+                items=items,
+                source_event=source_event,
+                changed_at=event_time,
+                order_date=order_time,
+            )
+        if target_source == OrderSource.ACCON:
+            return await self.upsert_accon_order(
+                tenant_id=tenant_id,
+                external_id=external_id,
+                open_delivery_status=status_str,
+                gross_value=gross_value,
+                commission_value=commission_value,
+                platform_discount=platform_discount,
+                store_discount=store_discount,
+                items=items,
+                source_event=source_event,
+                changed_at=event_time,
+                order_date=order_time,
+            )
+        if target_source == OrderSource.GOOMER:
+            return await self.upsert_goomer_order(
+                tenant_id=tenant_id,
+                external_id=external_id,
+                open_delivery_status=status_str,
+                gross_value=gross_value,
+                commission_value=commission_value,
+                platform_discount=platform_discount,
+                store_discount=store_discount,
+                items=items,
+                source_event=source_event,
+                changed_at=event_time,
+                order_date=order_time,
+            )
+        return await self._upsert_open_delivery_order(
+            source=OrderSource.SAIPOS,
+            tenant_id=tenant_id,
+            external_id=external_id,
+            open_delivery_status=status_str,
+            gross_value=gross_value,
+            commission_value=commission_value,
+            platform_discount=platform_discount,
+            store_discount=store_discount,
+            items=items,
+            source_event=source_event,
+            changed_at=event_time,
+            order_date=order_time,
+        )

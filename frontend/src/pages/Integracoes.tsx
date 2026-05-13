@@ -103,15 +103,17 @@ export default function IntegracoesPage() {
     }
     const isOpenDeliveryConnector = selectedConnectorSlug === "acco" || selectedConnectorSlug === "goomer";
     const isFoodDelivery = selectedConnectorSlug === "food_delivery";
+    const isSaipos = selectedConnectorSlug === "saipos";
+    const isTokenOnlyConnector = isFoodDelivery || isSaipos;
     if (isOpenDeliveryConnector) {
       if (!odClientId.trim() || !odClientSecret.trim() || !odMerchantId.trim()) {
         showError("Preencha Client ID, Client Secret e Merchant ID.");
         return;
       }
-    } else if (isFoodDelivery && !credentialValue.trim()) {
-      showError("Preencha o Foody Token para salvar.");
+    } else if (isTokenOnlyConnector && !credentialValue.trim()) {
+      showError(isSaipos ? "Preencha o token JWT Saipos para salvar." : "Preencha o Foody Token para salvar.");
       return;
-    } else if (!isFoodDelivery && (!credentialValue.trim() || !credentialLabel.trim())) {
+    } else if (!isTokenOnlyConnector && (!credentialValue.trim() || !credentialLabel.trim())) {
       showError("Preencha label e API Key para salvar.");
       return;
     }
@@ -158,7 +160,12 @@ export default function IntegracoesPage() {
             {
               credential_type: "api_key",
               value: credentialValue.trim(),
-              label: isFoodDelivery ? "Foody Token" : credentialLabel.trim(),
+              label:
+                selectedConnectorSlug === "food_delivery"
+                  ? "Foody Token"
+                  : selectedConnectorSlug === "saipos"
+                    ? "Saipos JWT"
+                    : credentialLabel.trim(),
             },
           ];
 
@@ -263,7 +270,9 @@ export default function IntegracoesPage() {
                   ? `${selectedConnectorName || "Goomer"} — credenciais OAuth2 (Open Delivery).`
                   : selectedConnectorSlug === "food_delivery"
                     ? `${selectedConnectorName || "Food Delivery"} — informe apenas o token da Foody Delivery API.`
-                  : `${selectedConnectorName || "Conector"} — informe a API Key para integração.`}
+                    : selectedConnectorSlug === "saipos"
+                      ? `${selectedConnectorName || "Saipos"} — informe o token JWT da API Saipos (data.saipos.io).`
+                      : `${selectedConnectorName || "Conector"} — informe a API Key para integração.`}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -320,10 +329,10 @@ export default function IntegracoesPage() {
                     />
                   </div>
                 </>
-              ) : selectedConnectorSlug === "food_delivery" ? (
+              ) : selectedConnectorSlug === "food_delivery" || selectedConnectorSlug === "saipos" ? (
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-slate-700" htmlFor="credential-value">
-                    Token de API
+                    {selectedConnectorSlug === "saipos" ? "Token JWT" : "Token de API"}
                   </label>
                   <Input
                     id="credential-value"
@@ -331,7 +340,7 @@ export default function IntegracoesPage() {
                     autoComplete="new-password"
                     value={credentialValue}
                     onChange={(event) => setCredentialValue(event.target.value)}
-                    placeholder="Foody Token"
+                    placeholder={selectedConnectorSlug === "saipos" ? "Saipos JWT" : "Foody Token"}
                   />
                 </div>
               ) : (

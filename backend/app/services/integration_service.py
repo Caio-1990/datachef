@@ -12,6 +12,8 @@ from app.integrations.accon.client import AcconClient
 from app.integrations.accon.constants import ACCON_LABEL_CLIENT_ID, ACCON_LABEL_CLIENT_SECRET, ACCON_LABEL_MERCHANT_ID
 from app.integrations.food_delivery.client import FoodDeliveryApiError, FoodDeliveryClient
 from app.integrations.food_delivery.constants import FOODY_LABEL_TOKEN
+from app.integrations.saipos.client import SaiposApiError, SaiposClient
+from app.integrations.saipos.constants import SAIPOS_LABEL_JWT
 from app.integrations.goomer.client import GoomerClient
 from app.integrations.goomer.constants import (
     GOOMER_LABEL_CLIENT_ID,
@@ -143,6 +145,8 @@ class IntegrationService:
                 await self._test_goomer_credentials(credentials=credentials)
             elif connector.slug == ConnectorSlug.FOOD_DELIVERY.value:
                 await self._test_food_delivery_credentials(credentials=credentials)
+            elif connector.slug == ConnectorSlug.SAIPOS.value:
+                await self._test_saipos_credentials(credentials=credentials)
             await self.repository.set_tenant_connector_status(
                 tenant_connector=tenant_connector,
                 status=TenantConnectorStatus.ACTIVE,
@@ -156,19 +160,23 @@ class IntegrationService:
                 "tested_at": datetime.now(UTC),
                 "message": "Conexao validada com sucesso.",
             }
-        except (IfoodApiError, OpenDeliveryApiError, FoodDeliveryApiError) as exc:
+        except (IfoodApiError, OpenDeliveryApiError, FoodDeliveryApiError, SaiposApiError) as exc:
+            if isinstance(exc, SaiposApiError) and exc.status_code == 429:
+                connector_status = TenantConnectorStatus.RATE_LIMIT_ERROR
+            else:
+                connector_status = TenantConnectorStatus.AUTH_ERROR
             await self.repository.set_tenant_connector_status(
                 tenant_connector=tenant_connector,
-                status=TenantConnectorStatus.AUTH_ERROR,
+                status=connector_status,
                 error_message=str(exc),
             )
             await self.session.commit()
             return {
                 "connector_slug": connector.slug,
                 "success": False,
-                "status": TenantConnectorStatus.AUTH_ERROR.value,
+                "status": connector_status.value,
                 "tested_at": datetime.now(UTC),
-                "message": f"Falha de autenticacao: {exc}",
+                "message": f"Falha na validacao da conexao: {exc}",
             }
 
     async def _test_ifood_credentials(self, *, credentials: list[IntegrationCredentialORM]) -> None:
@@ -248,6 +256,40 @@ class IntegrationService:
                 if value:
                     return value
         return None
+
+    def _resolve_saipos_token(self, *, credentials: list[IntegrationCredentialORM]) -> str | None:
+        by_label = {credential.label: self._decrypt(credential.encrypted_value) for credential in credentials}
+        token = by_label.get(SAIPOS_LABEL_JWT)
+        if token:
+            return token.strip()
+        for credential in credentials:
+            if credential.credential_type == IntegrationCredentialType.API_KEY:
+                value = self._decrypt(credential.encrypted_value)
+                if value:
+                    return value.strip()
+        return None
+
+    async def _test_saipos_credentials(self, *, credentials: list[IntegrationCredentialORM]) -> None:
+        token = self._resolve_saipos_token(credentials=credentials)
+        if not token:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Saipos exige credencial do tipo api_key (label Saipos JWT).",
+            )
+        client = SaiposClient(
+            base_url=self.settings.saipos_api_base_url,
+            timeout_seconds=self.settings.saipos_request_timeout_seconds,
+        )
+        end_date = datetime.now(UTC)
+        start_date = end_date - timedelta(hours=1)
+        await client.get_sales(
+            token=token,
+            date_column="updated_at",
+            start=start_date,
+            end=end_date,
+            limit=1,
+            offset=0,
+        )
 
     async def _test_goomer_credentials(self, *, credentials: list[IntegrationCredentialORM]) -> None:
         by_label = {credential.label: self._decrypt(credential.encrypted_value) for credential in credentials}

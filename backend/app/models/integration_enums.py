@@ -6,6 +6,7 @@ class ConnectorSlug(StrEnum):
     GOOMER = "goomer"
     FOOD_DELIVERY = "food_delivery"
     ACCON = "acco"
+    SAIPOS = "saipos"
 
 
 class TenantConnectorStatus(StrEnum):

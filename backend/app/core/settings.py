@@ -78,6 +78,19 @@ class Settings(BaseSettings):
     food_delivery_api_base_url: str = "https://app.foodydelivery.com"
     food_delivery_request_timeout_seconds: int = 20
 
+    saipos_polling_enabled: bool = Field(
+        default=True,
+        description="Habilita o scheduler de sincronizacao com a API Saipos",
+    )
+    saipos_api_base_url: str = Field(
+        default="https://data.saipos.io/v1",
+        description="Base URL da API Saipos",
+    )
+    saipos_request_timeout_seconds: int = Field(
+        default=30,
+        description="Timeout em segundos para requisicoes a API Saipos",
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

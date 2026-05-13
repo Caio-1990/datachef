@@ -22,12 +22,15 @@ from app.integrations.food_delivery.client import FoodDeliveryClient
 from app.integrations.food_delivery.poller import FoodDeliveryPollingService
 from app.integrations.goomer.client import GoomerClient
 from app.integrations.goomer.poller import GoomerPollingService
+from app.integrations.saipos.client import SaiposClient
+from app.integrations.saipos.poller import SaiposPollingService
 from app.integrations.ifood_client import IfoodClient
 from app.middleware.correlation import CorrelationIdMiddleware
 from app.services.ifood_polling_service import IfoodPollingService
 from app.workers.accon_scheduler import AcconPollingScheduler
 from app.workers.food_delivery_scheduler import FoodDeliveryPollingScheduler
 from app.workers.goomer_scheduler import GoomerPollingScheduler
+from app.workers.saipos_scheduler import SaiposPollingScheduler
 from app.workers.ifood_scheduler import IfoodPollingScheduler
 
 logger = logging.getLogger(__name__)
@@ -148,9 +151,28 @@ def create_app() -> FastAPI:
         accon_scheduler.start()
         goomer_scheduler.start()
         food_delivery_scheduler.start()
+
+        # Saipos
+        saipos_client = SaiposClient(
+            base_url=settings.saipos_api_base_url,
+            timeout_seconds=settings.saipos_request_timeout_seconds,
+        )
+        saipos_polling_service = SaiposPollingService(
+            session_factory=SessionLocal,
+            settings=settings,
+            client=saipos_client,
+        )
+        saipos_scheduler = SaiposPollingScheduler(
+            polling_service=saipos_polling_service,
+            settings=settings,
+        )
+        app.state.saipos_polling_service = saipos_polling_service
+        app.state.saipos_scheduler = saipos_scheduler
+        saipos_scheduler.start()
         try:
             yield
         finally:
+            saipos_scheduler.shutdown()
             food_delivery_scheduler.shutdown()
             goomer_scheduler.shutdown()
             accon_scheduler.shutdown()

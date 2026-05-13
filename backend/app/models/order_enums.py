@@ -6,6 +6,7 @@ class OrderSource(StrEnum):
     GOOMER = "goomer"
     FOOD_DELIVERY = "food_delivery"
     ACCON = "accon"
+    SAIPOS = "saipos"
     PDV = "pdv"
 
 

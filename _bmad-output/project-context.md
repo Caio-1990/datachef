@@ -28,6 +28,7 @@ DataChef solves this by centralizing order and sales data, exposing actionable m
   - Goomer
   - Food Delivery
   - Accon
+  - Saipos (POS — vendas e itens via API `data.saipos.io`; scheduler diário ~05:30 BRT / 08:30 UTC; credencial JWT na tela Integrações)
 - Integration health monitoring.
 - Tenant user/role management.
 - Self-service credentials per tenant integration.
