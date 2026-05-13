@@ -43,6 +43,9 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const REFRESH_STORAGE_KEY = "refresh_token";
 const isDev = import.meta.env.DEV;
 
+/** Sempre envia cookies (HttpOnly refresh em producao; mesma origem ou CORS com credentials). */
+const CREDENTIALS: RequestCredentials = "include";
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
@@ -70,11 +73,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const response = await fetch("/api/auth/refresh", {
           method: "POST",
-          credentials: "include",
           headers: refreshToken ? { "Content-Type": "application/json" } : undefined,
           body: refreshToken ? JSON.stringify({ refresh_token: refreshToken }) : undefined,
+          mode: "cors",
+          credentials: CREDENTIALS,
         });
         if (!response.ok) {
+          try {
+            await response.text();
+          } catch {
+            // ignora corpo de erro
+          }
           return null;
         }
         const payload = (await response.json()) as LoginPayload;
@@ -102,7 +111,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         headers.set("Content-Type", "application/json");
       }
 
-      const response = await fetch(path, { ...init, headers, credentials: "include" });
+      const response = await fetch(path, {
+        ...init,
+        headers,
+        mode: init?.mode ?? "cors",
+        credentials: CREDENTIALS,
+      });
       if (response.status === 401 && !skipAuth && retryOn401) {
         const refreshedToken = await refreshAccessToken();
         if (!refreshedToken) {
@@ -137,23 +151,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [accessToken, clearAuth, refreshAccessToken],
   );
 
-  const fetchCurrentUser = useCallback(
-    async (token: string): Promise<AuthUser> =>
-      apiRequest<AuthUser>("/api/auth/me", undefined, {
-        retryOn401: false,
-        accessTokenOverride: token,
-      }),
-    [apiRequest],
-  );
+  const apiRequestRef = useRef(apiRequest);
+  apiRequestRef.current = apiRequest;
+
+  const fetchCurrentUser = useCallback(async (token: string): Promise<AuthUser> => {
+    return apiRequestRef.current<AuthUser>("/api/auth/me", undefined, {
+      retryOn401: false,
+      accessTokenOverride: token,
+    });
+  }, []);
 
   const bootstrap = useCallback(async () => {
     setGlobalError(null);
     setIsAppLoading(true);
     try {
-      let tokenToUse = accessToken;
-      if (!tokenToUse) {
-        tokenToUse = await refreshAccessToken();
-      }
+      const tokenToUse = await refreshAccessToken();
       if (!tokenToUse) {
         clearAuth();
         return;
@@ -165,7 +177,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setIsAppLoading(false);
     }
-  }, [accessToken, clearAuth, fetchCurrentUser, refreshAccessToken]);
+  }, [clearAuth, fetchCurrentUser, refreshAccessToken]);
 
   useEffect(() => {
     void bootstrap();
