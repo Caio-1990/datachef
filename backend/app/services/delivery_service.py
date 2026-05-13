@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reporting_timezone import REPORT_TZ, resolve_analytics_period, today_local_date
 from app.integrations.food_delivery.notes_parser import parse_origin_from_notes
 from app.models.delivery import DeliveryORM
 from app.repositories.delivery_repository import DeliveryRepository
@@ -140,8 +141,8 @@ class DeliveryService:
         origin_source: str | None = None,
     ) -> dict[str, Any]:
         resolved_start, resolved_end, start_dt, end_dt = self._resolve_period(start_date, end_date)
-        today = datetime.now(UTC).date()
-        today_start = datetime.combine(today, time.min, tzinfo=UTC)
+        today = today_local_date()
+        today_start = datetime.combine(today, time.min, tzinfo=REPORT_TZ).astimezone(UTC)
         today_end = today_start + timedelta(days=1)
         origin_mode, origin_value = normalize_logistics_origin_filter(origin_source)
         raw = await self.repository.get_logistics_overview(
@@ -270,12 +271,7 @@ class DeliveryService:
 
     @staticmethod
     def _resolve_period(start_date: date | None, end_date: date | None) -> tuple[date, date, datetime, datetime]:
-        today = datetime.now(UTC).date()
-        resolved_end = end_date or today
-        resolved_start = start_date or (resolved_end - timedelta(days=29))
-        start_dt = datetime.combine(resolved_start, time.min, tzinfo=UTC)
-        end_dt = datetime.combine(resolved_end + timedelta(days=1), time.min, tzinfo=UTC)
-        return resolved_start, resolved_end, start_dt, end_dt
+        return resolve_analytics_period(start_date, end_date)
 
     @staticmethod
     def _build_payload_data(

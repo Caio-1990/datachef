@@ -111,7 +111,7 @@ export default function IntegracoesPage() {
     } else if (isFoodDelivery && !credentialValue.trim()) {
       showError("Preencha o Foody Token para salvar.");
       return;
-    } else if (!credentialValue.trim() || !credentialLabel.trim()) {
+    } else if (!isFoodDelivery && (!credentialValue.trim() || !credentialLabel.trim())) {
       showError("Preencha label e API Key para salvar.");
       return;
     }

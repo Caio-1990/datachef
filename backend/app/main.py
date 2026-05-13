@@ -68,7 +68,8 @@ async def wait_for_database_ready() -> None:
 def create_app() -> FastAPI:
     settings = get_settings()
     configure_logging()
-    if "*" in settings.allowed_origins:
+    cors_origins = [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
+    if "*" in cors_origins:
         raise ValueError("CORS allow_origins nao pode conter '*' quando allow_credentials=True.")
 
     @asynccontextmanager
@@ -167,7 +168,7 @@ def create_app() -> FastAPI:
     app.add_middleware(CorrelationIdMiddleware)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.allowed_origins,
+        allow_origins=cors_origins,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

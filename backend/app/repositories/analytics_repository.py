@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import and_, case, extract, func, literal_column, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reporting_timezone import REPORT_TZ_NAME
 from app.models.order import OrderORM
 from app.models.order_enums import OrderSource
 from app.models.order_item import OrderItemORM
@@ -34,9 +35,9 @@ class AnalyticsRepository:
         if status is not None:
             filters.append(OrderORM.status == status)
         if hour_from is not None:
-            filters.append(extract("hour", OrderORM.created_at) >= float(hour_from))
+            filters.append(extract("hour", func.timezone(REPORT_TZ_NAME, OrderORM.created_at)) >= float(hour_from))
         if hour_to is not None:
-            filters.append(extract("hour", OrderORM.created_at) <= float(hour_to))
+            filters.append(extract("hour", func.timezone(REPORT_TZ_NAME, OrderORM.created_at)) <= float(hour_to))
         return filters
 
     @classmethod
@@ -131,7 +132,7 @@ class AnalyticsRepository:
     ) -> list[tuple[datetime, int]]:
         bucket = "hour" if group_by == "hour" else "day"
         filters = self._filters(tenant_id=tenant_id, start_dt=start_dt, end_dt=end_dt, source=source)
-        bucket_expr = func.date_trunc(bucket, OrderORM.created_at).label("bucket")
+        bucket_expr = func.date_trunc(bucket, OrderORM.created_at, REPORT_TZ_NAME).label("bucket")
         stmt = (
             select(
                 bucket_expr,
@@ -273,7 +274,7 @@ class AnalyticsRepository:
             end_dt=end_dt,
             source=source,
         )
-        bucket_expr = func.date_trunc(bucket_unit, OrderORM.created_at).label("bucket")
+        bucket_expr = func.date_trunc(bucket_unit, OrderORM.created_at, REPORT_TZ_NAME).label("bucket")
         stmt = (
             select(
                 bucket_expr,
@@ -301,7 +302,7 @@ class AnalyticsRepository:
             end_dt=range_end_exclusive,
             source=source,
         )
-        bucket_expr = func.date_trunc("month", OrderORM.created_at).label("bucket")
+        bucket_expr = func.date_trunc("month", OrderORM.created_at, REPORT_TZ_NAME).label("bucket")
         stmt = (
             select(
                 bucket_expr,
@@ -344,7 +345,7 @@ class AnalyticsRepository:
     ) -> list[tuple]:
         bucket = "week" if group_by == "week" else "day"
         filters = self._filters(tenant_id=tenant_id, start_dt=start_dt, end_dt=end_dt, source=source)
-        bucket_expr = func.date_trunc(bucket, OrderORM.created_at).label("bucket")
+        bucket_expr = func.date_trunc(bucket, OrderORM.created_at, REPORT_TZ_NAME).label("bucket")
         stmt = (
             select(
                 bucket_expr,
@@ -430,20 +431,21 @@ class AnalyticsRepository:
             "tenant_id": tenant_id,
             "start_dt": start_dt,
             "end_dt": end_dt,
+            "report_tz": REPORT_TZ_NAME,
         }
         if source is not None:
             where_parts.append("source = :source")
             params["source"] = source
         if hour_from is not None:
-            where_parts.append("EXTRACT(HOUR FROM created_at) >= :hour_from")
+            where_parts.append("EXTRACT(HOUR FROM timezone(:report_tz, created_at)) >= :hour_from")
             params["hour_from"] = hour_from
         if hour_to is not None:
-            where_parts.append("EXTRACT(HOUR FROM created_at) <= :hour_to")
+            where_parts.append("EXTRACT(HOUR FROM timezone(:report_tz, created_at)) <= :hour_to")
             params["hour_to"] = hour_to
 
         stmt = text(
             f"""
-            SELECT EXTRACT(HOUR FROM created_at)::int AS hour, COUNT(id) AS orders_count
+            SELECT EXTRACT(HOUR FROM timezone(:report_tz, created_at))::int AS hour, COUNT(id) AS orders_count
             FROM orders
             WHERE {' AND '.join(where_parts)}
             GROUP BY hour

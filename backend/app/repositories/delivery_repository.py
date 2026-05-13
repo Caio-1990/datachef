@@ -7,6 +7,7 @@ from typing import Any
 from sqlalchemy import and_, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reporting_timezone import REPORT_TZ_NAME
 from app.models.delivery import DeliveryORM
 from app.models.order import OrderORM
 
@@ -148,6 +149,7 @@ class DeliveryRepository:
             "end_dt": end_dt,
             "origin_mode": origin_mode,
             "origin_value": origin_value or "",
+            "report_tz": REPORT_TZ_NAME,
         }
         total_today = await self.session.execute(
             text(
@@ -155,8 +157,8 @@ class DeliveryRepository:
                 SELECT COUNT(id) AS deliveries_today
                 FROM deliveries
                 WHERE tenant_id = :tenant_id
-                  AND ((created_at AT TIME ZONE 'America/Sao_Paulo')::date =
-                       (CURRENT_TIMESTAMP AT TIME ZONE 'America/Sao_Paulo')::date)
+                  AND ((created_at AT TIME ZONE :report_tz)::date =
+                       (CURRENT_TIMESTAMP AT TIME ZONE :report_tz)::date)
                   {_LOGISTICS_ORIGIN_SQL}
                 """
             ),

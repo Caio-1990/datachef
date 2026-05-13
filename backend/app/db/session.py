@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from app.core.settings import settings
 
 connect_args: dict[str, str | bool] = {}
-if settings.environment == "production":
+if settings.database_ssl:
     connect_args = {"ssl": "require"}
 
 engine = create_async_engine(

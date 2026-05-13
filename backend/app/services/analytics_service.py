@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.reporting_timezone import REPORT_TZ, resolve_analytics_period, today_local_date
 from app.repositories.analytics_repository import AnalyticsRepository
 
 
@@ -46,12 +47,7 @@ class AnalyticsService:
 
     @staticmethod
     def resolve_period(start_date: date | None, end_date: date | None) -> tuple[date, date, datetime, datetime]:
-        today = datetime.now(UTC).date()
-        resolved_end = end_date or today
-        resolved_start = start_date or (resolved_end - timedelta(days=29))
-        start_dt = datetime.combine(resolved_start, time.min, tzinfo=UTC)
-        end_dt = datetime.combine(resolved_end + timedelta(days=1), time.min, tzinfo=UTC)
-        return resolved_start, resolved_end, start_dt, end_dt
+        return resolve_analytics_period(start_date, end_date)
 
     async def get_dashboard_overview(
         self,
@@ -168,12 +164,12 @@ class AnalyticsService:
         months: int,
     ) -> dict:
         months_n = max(1, min(months, 36))
-        today = datetime.now(UTC).date()
+        today = today_local_date()
         y, m = today.year, today.month
         oy, om = self._subtract_months(y, m, months_n - 1)
-        range_start = datetime(oy, om, 1, tzinfo=UTC)
+        range_start = datetime.combine(date(oy, om, 1), time.min, tzinfo=REPORT_TZ).astimezone(UTC)
         ny, nm = self._add_months(y, m, 1)
-        range_end_exclusive = datetime(ny, nm, 1, tzinfo=UTC)
+        range_end_exclusive = datetime.combine(date(ny, nm, 1), time.min, tzinfo=REPORT_TZ).astimezone(UTC)
         rows = await self.repository.get_revenue_per_calendar_month(
             tenant_id=tenant_id,
             source=source,
@@ -182,7 +178,7 @@ class AnalyticsService:
         )
         revenue_by_ym: dict[tuple[int, int], float] = {}
         for bucket, gross in rows:
-            bd = bucket.astimezone(UTC) if bucket.tzinfo else bucket.replace(tzinfo=UTC)
+            bd = bucket.astimezone(REPORT_TZ) if bucket.tzinfo else bucket.replace(tzinfo=UTC).astimezone(REPORT_TZ)
             revenue_by_ym[(bd.year, bd.month)] = float(gross)
 
         series: list[dict] = []

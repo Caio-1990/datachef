@@ -15,7 +15,7 @@ class IfoodTenantConfig(BaseModel):
 
 
 # Parâmetros de query estilo libpq que o asyncpg não trata como o psycopg2;
-# o SSL em produção fica em connect_args (session.py).
+# SSL opcional via database_ssl -> connect_args em session.py.
 _ASYNCPG_INCOMPATIBLE_SSL_QUERY_KEYS = frozenset(
     {
         "sslmode",
@@ -36,8 +36,9 @@ class Settings(BaseSettings):
     environment: str = "development"
     app_debug: bool = True
     api_prefix: str = "/api"
-    allowed_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173", "http://localhost:8080"])
+    allowed_origins: str = "http://localhost:5173,http://localhost:8080"
     database_url: str = "postgresql+asyncpg://datachef_dev:datachef_dev@localhost:5432/datachef_dev"
+    database_ssl: bool = False
 
     jwt_secret_key: str = "9f3b7a6c1d2e4f5a8b0c7d9e1f2a3b4c6d8e0f1a2b3c4d5e"
     jwt_algorithm: str = "HS256"
