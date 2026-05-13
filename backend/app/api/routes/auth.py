@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.core.rate_limit import limiter
 from app.core.security import decode_token
-from app.core.settings import get_settings
+from app.core.settings import Settings, get_settings
 from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.auth import AuthUserResponse, LoginRequest, TokenResponse
@@ -17,6 +17,17 @@ from app.services.auth_service import (
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+
+def _refresh_cookie_secure(request: Request, settings: Settings) -> bool:
+    """True em HTTPS (inclui proxy com X-Forwarded-Proto) ou ambiente marcado como producao."""
+    env = (settings.environment or settings.app_env or "").lower()
+    if env in ("production", "prod"):
+        return True
+    forwarded = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
+    if forwarded == "https":
+        return True
+    return request.url.scheme == "https"
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -38,11 +49,12 @@ async def login(
     )
     access_token, refresh_token = issue_tokens(user)
     settings = get_settings()
+    cookie_secure = _refresh_cookie_secure(request, settings)
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
         httponly=True,
-        secure=False,  # True em producao com HTTPS
+        secure=cookie_secure,
         samesite="lax",
         max_age=7 * 24 * 60 * 60,
         path="/",
@@ -110,15 +122,15 @@ async def refresh(
 
 @router.post("/logout")
 async def logout(
+    request: Request,
     response: Response,
     refresh_token: str | None = Cookie(default=None),
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
-    request: Request = None,
 ) -> dict[str, str]:
     audit_service = AuditService(session)
-    ip = request.client.host if request and request.client else None
-    user_agent = request.headers.get("user-agent") if request else None
+    ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
     if refresh_token:
         token_payload = await logout_refresh_token(
             session,
@@ -137,7 +149,15 @@ async def logout(
             detail={"jti": token_payload.get("jti")},
         )
         await session.commit()
-    response.delete_cookie(key="refresh_token", path="/", samesite="lax")
+    settings = get_settings()
+    cookie_secure = _refresh_cookie_secure(request, settings)
+    response.delete_cookie(
+        key="refresh_token",
+        path="/",
+        samesite="lax",
+        httponly=True,
+        secure=cookie_secure,
+    )
     return {"message": "Logout realizado com sucesso."}
 
 
