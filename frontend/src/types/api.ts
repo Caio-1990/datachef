@@ -149,6 +149,13 @@ export interface CancellationsData {
   }>;
 }
 
+export interface TableHeatmapRow {
+  table_number: number;
+  order_count: number;
+  total_revenue: number;
+  avg_ticket: number;
+}
+
 export interface PerformanceData {
   period: {
     start_date: string;

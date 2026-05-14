@@ -480,6 +480,34 @@ Retorna visao operacional por status e faixas horarias.
 
 ---
 
+## 5.1) GET `/api/analytics/table-heatmap`
+
+Agrega pedidos **Saipos** (`source = saipos`) com `table_number` preenchido, para mapa de calor do salão. Periodo interpretado no fuso de relatorios (`America/Sao_Paulo`), como os demais endpoints de analytics. `tenant_id` vem do token (nao e query param).
+
+### Query params
+
+- `start_date` (`string`, opcional, `YYYY-MM-DD`)
+- `end_date` (`string`, opcional, `YYYY-MM-DD`)
+
+### Response JSON
+
+Array de objetos:
+
+```json
+[
+  {
+    "table_number": "integer",
+    "order_count": "integer",
+    "total_revenue": "number",
+    "avg_ticket": "number"
+  }
+]
+```
+
+Pedidos com `status = cancelled` sao excluidos. Linhas ordenadas por `order_count` descendente.
+
+---
+
 ## 6) Logistica — endpoints `/api/logistics/*`
 
 Contrato usado pela pagina **Logistica** (KPIs, ranking de motoboys, lista de entregas). Implementados no backend FastAPI; o OpenAPI em `/docs` reflete os mesmos parametros.

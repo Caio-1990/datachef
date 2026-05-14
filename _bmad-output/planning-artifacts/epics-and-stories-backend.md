@@ -133,6 +133,16 @@ Criterios de aceite:
 - Validacao cruzada com amostra de dados do piloto.
 - Formula oficial executada na camada de servico do backend.
 
+### BE-Story 3.4 - Mapa de calor por mesa (Saipos salão)
+**Como** gerencia  
+**Quero** agregar pedidos presenciais Saipos por numero de mesa no periodo  
+**Para** visualizar intensidade de uso do salão no frontend.
+
+Criterios de aceite:
+- Colunas `table_number` e `table_notes` em `orders` (migracao Alembic + SQL de referencia em `backend/migrations/`).
+- Ingestao Saipos preenche mesa a partir de `notes` quando o padrao `Referência Mesa: N` existir.
+- `GET /api/analytics/table-heatmap` retorna por mesa: contagem, receita liquida somada e ticket medio; filtro por periodo em fuso de relatorios; `tenant_id` inferido do token; apenas `source = saipos` e pedidos nao cancelados.
+
 ---
 
 ## BE-EPIC 4 - Plataforma de Integracoes por Tenant
@@ -222,6 +232,15 @@ Criterios de aceite:
 - `GET /api/logistics/overview` e `GET /api/logistics/couriers` aceitam `start_date`, `end_date` e query opcional `origin_source` com valores suportados: `ifood`, `acco`, `goomer`, `none` (entregas sem origem no banco); omitir o parametro equivale a todos os canais.
 - `GET /api/logistics/deliveries` aceita os mesmos filtros de data e `origin_source`; aceita `status=in_progress` retornando apenas entregas cujo status esta no conjunto **em andamento** definido no backend; nesse modo a listagem **nao** restringe por janela `created_at` (visao atual de todas as em andamento do tenant).
 - Contrato HTTP documentado na secao **6** de `docs/api-contracts.md`; schemas expostos no OpenAPI da API.
+
+### BE-Story 5.5 - Conector Saipos (canais parceiros e mesa)
+**Como** sistema  
+**Quero** classificar vendas Saipos por parceiro (iFood, Accon, Goomer/Abrahão) e extrair metadados de mesa  
+**Para** deduplicar canais e alimentar analytics de salão.
+
+Criterios de aceite:
+- Mapeamento flexivel de `desc_store_partner` (incl. variantes Goomer/Abrahão e i-food).
+- Funcao `identify_channel` testavel; `resolve_saipos_channel` mantem contrato `SaiposChannel` para ingestao.
 
 ---
 

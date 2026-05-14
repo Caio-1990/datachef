@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from decimal import Decimal
 from typing import Any
 
@@ -64,6 +65,25 @@ def extract_net_value(sale: dict) -> Decimal:
             except Exception:
                 continue
     return extract_gross_value(sale)
+
+
+def extract_table_number(notes: str | None) -> int | None:
+    """Extrai número da mesa de notes como 'Referência Mesa: 19'."""
+    if not notes:
+        return None
+    match = re.search(r"Referência Mesa:\s*(\d+)", notes, re.IGNORECASE)
+    return int(match.group(1)) if match else None
+
+
+def map_saipos_to_order(sale: dict) -> dict[str, Any]:
+    """Fragmento canônico com rastreamento de mesa (notes Saipos)."""
+    notes = sale.get("notes", "")
+    if not isinstance(notes, str):
+        notes = str(notes) if notes is not None else ""
+    return {
+        "table_number": extract_table_number(notes),
+        "table_notes": notes if notes and "Mesa" in notes else None,
+    }
 
 
 def extract_store_discount(sale: dict) -> Decimal:

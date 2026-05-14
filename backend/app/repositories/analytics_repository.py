@@ -480,3 +480,31 @@ class AnalyticsRepository:
             .order_by(OrderORM.source.asc())
         )
         return (await self.session.execute(stmt)).all()
+
+    async def get_table_heatmap(
+        self,
+        *,
+        tenant_id: str,
+        start_dt: datetime,
+        end_dt: datetime,
+    ) -> list[tuple[int, int, object, object]]:
+        stmt = (
+            select(
+                OrderORM.table_number,
+                func.count(OrderORM.id).label("order_count"),
+                func.coalesce(func.sum(OrderORM.net_value), 0).label("total_revenue"),
+                func.coalesce(func.avg(OrderORM.net_value), 0).label("avg_ticket"),
+            )
+            .where(
+                OrderORM.tenant_id == tenant_id,
+                OrderORM.source == OrderSource.SAIPOS,
+                OrderORM.table_number.is_not(None),
+                OrderORM.created_at >= start_dt,
+                OrderORM.created_at < end_dt,
+                OrderORM.status != "cancelled",
+            )
+            .group_by(OrderORM.table_number)
+            .order_by(func.count(OrderORM.id).desc())
+        )
+        rows = (await self.session.execute(stmt)).all()
+        return [(int(row.table_number), int(row.order_count), row.total_revenue, row.avg_ticket) for row in rows]

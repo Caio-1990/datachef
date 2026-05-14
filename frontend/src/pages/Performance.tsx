@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { TableHeatmap } from "@/components/analytics/TableHeatmap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
-import type { PerformanceData } from "@/types/api";
+import type { PerformanceData, TableHeatmapRow } from "@/types/api";
 import { Bike, CheckCircle, ChefHat, Clock, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -78,6 +79,8 @@ export default function PerformancePage() {
   const { dateRange, source } = useFilters();
   const api = useApiService();
   const [data, setData] = useState<PerformanceData | null>(null);
+  const [tableHeatmapData, setTableHeatmapData] = useState<TableHeatmapRow[]>([]);
+  const [tableHeatmapLoading, setTableHeatmapLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
@@ -90,6 +93,28 @@ export default function PerformancePage() {
       mounted = false;
     };
   }, [api, dateRange.endDate, dateRange.startDate, source]);
+
+  useEffect(() => {
+    let mounted = true;
+    const run = async () => {
+      setTableHeatmapLoading(true);
+      try {
+        const rows = await api.fetchAnalyticsTableHeatmap({
+          startDate: dateRange.startDate,
+          endDate: dateRange.endDate,
+        });
+        if (mounted) setTableHeatmapData(rows);
+      } catch {
+        if (mounted) setTableHeatmapData([]);
+      } finally {
+        if (mounted) setTableHeatmapLoading(false);
+      }
+    };
+    void run();
+    return () => {
+      mounted = false;
+    };
+  }, [api, dateRange.endDate, dateRange.startDate]);
 
   const statusCounts = useMemo(() => buildStatusCounts(data?.status_snapshot ?? []), [data?.status_snapshot]);
   const hours = useMemo(() => {
@@ -159,6 +184,14 @@ export default function PerformancePage() {
               </div>
             );
           })}
+        </CardContent>
+      </Card>
+      <Card className="border-none shadow-sm">
+        <CardHeader>
+          <CardTitle>Salão — ocupação por mesa</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TableHeatmap data={tableHeatmapData} loading={tableHeatmapLoading} />
         </CardContent>
       </Card>
     </div>

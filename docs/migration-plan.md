@@ -122,6 +122,8 @@ Objetivo: definir a ordem de criacao das tabelas com base em dependencias de cha
   - `discount_platform_value NUMERIC(12,2) NOT NULL DEFAULT 0`
   - `discount_store_value NUMERIC(12,2) NOT NULL DEFAULT 0`
   - `customer JSONB NULL`
+  - `table_number INTEGER NULL` — mesa do salão (ex.: Saipos `notes` com `Referência Mesa: N`)
+  - `table_notes TEXT NULL` — observações de mesa quando houver menção a mesa
   - `created_at TIMESTAMPTZ NOT NULL`
   - `updated_at TIMESTAMPTZ NOT NULL`
 - **Constraints recomendadas:**
@@ -130,6 +132,8 @@ Objetivo: definir a ordem de criacao das tabelas com base em dependencias de cha
   - `INDEX ix_orders_tenant_id_created_at (tenant_id, created_at)`
   - `INDEX ix_orders_tenant_id_source (tenant_id, source)`
   - `INDEX ix_orders_tenant_id_status (tenant_id, status)`
+  - `INDEX idx_orders_table_number (table_number) WHERE table_number IS NOT NULL`
+  - `INDEX idx_orders_table_analytics (tenant_id, table_number, created_at) WHERE table_number IS NOT NULL`
 
 ## 8) `order_items`
 

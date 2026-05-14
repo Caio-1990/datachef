@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from app.integrations.saipos.channel_mapper import resolve_saipos_channel
+from app.integrations.saipos.channel_mapper import identify_channel, resolve_saipos_channel
 from app.integrations.saipos.mapper import generate_external_id
 from app.integrations.saipos.utils import flatten_saipos_sales_items_rows, format_saipos_query_datetime, parse_saipos_datetime
 
@@ -27,7 +27,15 @@ def test_channel_goomer() -> None:
     assert resolve_saipos_channel(sale=sale) == "goomer"
 
 
-def test_channel_presencial_sale_type_empty_partner() -> None:
+def test_channel_goomer_abrahao_variants() -> None:
+    for desc in ("Mesa Abrahão", "Parceiro abraao", "GOOMER delivery"):
+        sale = {"id_sale": 40, "partner_sale": {"desc_store_partner": desc}}
+        assert resolve_saipos_channel(sale=sale) == "goomer"
+
+
+def test_identify_channel_delivery_proprio() -> None:
+    sale = {"id_sale": 41, "id_sale_type": 1, "partner_sale": {}}
+    assert identify_channel(sale=sale) == "saipos_delivery_proprio"
     sale = {"id_sale": 5, "id_sale_type": 3, "partner_sale": {}}
     assert resolve_saipos_channel(sale=sale) == "saipos"
 

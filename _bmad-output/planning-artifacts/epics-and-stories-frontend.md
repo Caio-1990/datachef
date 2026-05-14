@@ -115,6 +115,7 @@ Criterios de aceite:
 - Distribuicao por status operacional.
 - Tempos medios entre etapas quando houver timestamps.
 - Recorte por horario e canal.
+- Mapa de calor por mesa do salão quando houver `table_number` em pedidos Saipos (via `GET /api/analytics/table-heatmap`).
 
 ---
 

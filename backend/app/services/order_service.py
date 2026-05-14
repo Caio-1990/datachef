@@ -30,6 +30,8 @@ class OrderService:
         source_event: dict[str, Any] | None = None,
         changed_at: datetime | None = None,
         order_date: datetime | None = None,
+        table_number: int | None = None,
+        table_notes: str | None = None,
     ) -> OrderORM:
         status = map_ifood_status_to_canonical(ifood_status)
         net_value = gross_value - commission_value - platform_discount - store_discount
@@ -55,6 +57,8 @@ class OrderService:
                 store_discount=store_discount,
                 items=items,
                 created_at=created_time,
+                table_number=table_number,
+                table_notes=table_notes,
             )
             await self.repository.replace_order_items(order_id=order.id, items=items)
             await self.repository.append_status_history(
@@ -77,6 +81,8 @@ class OrderService:
             platform_discount=platform_discount,
             store_discount=store_discount,
             items=items,
+            table_number=table_number,
+            table_notes=table_notes,
         )
         await self.repository.replace_order_items(order_id=order.id, items=items)
 
@@ -107,6 +113,8 @@ class OrderService:
         source_event: dict[str, Any] | None = None,
         changed_at: datetime | None = None,
         order_date: datetime | None = None,
+        table_number: int | None = None,
+        table_notes: str | None = None,
     ) -> OrderORM:
         if source == OrderSource.FOOD_DELIVERY:
             raise ValueError(
@@ -136,6 +144,8 @@ class OrderService:
                 store_discount=store_discount,
                 items=items,
                 created_at=created_time,
+                table_number=table_number,
+                table_notes=table_notes,
             )
             await self.repository.replace_order_items(order_id=order.id, items=items)
             await self.repository.append_status_history(
@@ -158,6 +168,8 @@ class OrderService:
             platform_discount=platform_discount,
             store_discount=store_discount,
             items=items,
+            table_number=table_number,
+            table_notes=table_notes,
         )
         await self.repository.replace_order_items(order_id=order.id, items=items)
 
@@ -187,6 +199,8 @@ class OrderService:
         source_event: dict[str, Any] | None = None,
         changed_at: datetime | None = None,
         order_date: datetime | None = None,
+        table_number: int | None = None,
+        table_notes: str | None = None,
     ) -> OrderORM:
         return await self._upsert_open_delivery_order(
             source=OrderSource.ACCON,
@@ -201,6 +215,8 @@ class OrderService:
             source_event=source_event,
             changed_at=changed_at,
             order_date=order_date,
+            table_number=table_number,
+            table_notes=table_notes,
         )
 
     async def upsert_goomer_order(
@@ -217,6 +233,8 @@ class OrderService:
         source_event: dict[str, Any] | None = None,
         changed_at: datetime | None = None,
         order_date: datetime | None = None,
+        table_number: int | None = None,
+        table_notes: str | None = None,
     ) -> OrderORM:
         return await self._upsert_open_delivery_order(
             source=OrderSource.GOOMER,
@@ -231,6 +249,8 @@ class OrderService:
             source_event=source_event,
             changed_at=changed_at,
             order_date=order_date,
+            table_number=table_number,
+            table_notes=table_notes,
         )
 
     async def upsert_food_delivery_order(
@@ -265,6 +285,8 @@ class OrderService:
         created_at: datetime,
         updated_at: datetime,
         source_event: dict[str, Any] | None = None,
+        table_number: int | None = None,
+        table_notes: str | None = None,
     ) -> OrderORM:
         """Roteia para iFood/Accon/Goomer (mesmo external_id que outros conectores) ou SAIPOS (presencial)."""
         status_str = "CANCELLED" if cancelled else "CONCLUDED"
@@ -286,6 +308,8 @@ class OrderService:
                 source_event=source_event,
                 changed_at=event_time,
                 order_date=order_time,
+                table_number=table_number,
+                table_notes=table_notes,
             )
         if target_source == OrderSource.ACCON:
             return await self.upsert_accon_order(
@@ -300,6 +324,8 @@ class OrderService:
                 source_event=source_event,
                 changed_at=event_time,
                 order_date=order_time,
+                table_number=table_number,
+                table_notes=table_notes,
             )
         if target_source == OrderSource.GOOMER:
             return await self.upsert_goomer_order(
@@ -314,6 +340,8 @@ class OrderService:
                 source_event=source_event,
                 changed_at=event_time,
                 order_date=order_time,
+                table_number=table_number,
+                table_notes=table_notes,
             )
         return await self._upsert_open_delivery_order(
             source=OrderSource.SAIPOS,
@@ -328,4 +356,6 @@ class OrderService:
             source_event=source_event,
             changed_at=event_time,
             order_date=order_time,
+            table_number=table_number,
+            table_notes=table_notes,
         )

@@ -16,6 +16,7 @@ from app.integrations.saipos.mapper import (
     extract_store_discount,
     generate_external_id,
     map_saipos_items_for_sale,
+    map_saipos_to_order,
     order_source_for_channel,
     sale_cancelled,
 )
@@ -115,6 +116,7 @@ class SaiposPollingService:
                 mapped_items = map_saipos_items_for_sale(sale_id=sid if sid is not None else "", items=items)
                 created_at = parse_saipos_datetime(sale.get("created_at"))
                 updated_at = parse_saipos_datetime(sale.get("updated_at"))
+                table_meta = map_saipos_to_order(sale)
 
                 async with self.session_factory() as session:
                     order_service = OrderService(session)
@@ -129,6 +131,8 @@ class SaiposPollingService:
                         created_at=created_at,
                         updated_at=updated_at,
                         source_event={"saipos_sale": sale, "saipos_items": mapped_items},
+                        table_number=table_meta.get("table_number"),
+                        table_notes=table_meta.get("table_notes"),
                     )
                 processed += 1
 

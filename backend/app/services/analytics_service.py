@@ -386,3 +386,22 @@ class AnalyticsService:
                 for row in source_mix
             ],
         }
+
+    async def get_table_heatmap(
+        self,
+        *,
+        tenant_id: str,
+        start_date: date | None,
+        end_date: date | None,
+    ) -> list[dict[str, float | int]]:
+        _, _, start_dt, end_dt = self.resolve_period(start_date, end_date)
+        rows = await self.repository.get_table_heatmap(tenant_id=tenant_id, start_dt=start_dt, end_dt=end_dt)
+        return [
+            {
+                "table_number": int(tn),
+                "order_count": int(oc),
+                "total_revenue": _to_float(tr),
+                "avg_ticket": _to_float(at),
+            }
+            for tn, oc, tr, at in rows
+        ]

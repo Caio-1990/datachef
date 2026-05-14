@@ -1,4 +1,4 @@
-from sqlalchemy import DateTime, Enum, ForeignKey, Numeric, String, text
+from sqlalchemy import DateTime, Enum, ForeignKey, Integer, Numeric, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,5 +34,7 @@ class OrderORM(Base):
     platform_discount = mapped_column(Numeric(12, 2), nullable=False, server_default=text("0"))
     store_discount = mapped_column(Numeric(12, 2), nullable=False, server_default=text("0"))
     items = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    table_number = mapped_column(Integer, nullable=True)
+    table_notes = mapped_column(Text, nullable=True)
     created_at = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))

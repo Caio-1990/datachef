@@ -18,6 +18,7 @@ import type {
   RevenueByMonthResponse,
   RevenueByPeriodResponse,
   SalesData,
+  TableHeatmapRow,
 } from "@/types/api";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
@@ -81,6 +82,13 @@ export function createApiService(apiRequest: ServiceRequest) {
     fetchAnalyticsPerformance(filters: ApiFilters) {
       const query = buildAnalyticsQuery(filters);
       return apiRequest<PerformanceData>(`/api/analytics/performance?${query}`);
+    },
+    fetchAnalyticsTableHeatmap(filters: Pick<ApiFilters, "startDate" | "endDate">) {
+      const query = new URLSearchParams({
+        start_date: filters.startDate,
+        end_date: filters.endDate,
+      });
+      return apiRequest<TableHeatmapRow[]>(`/api/analytics/table-heatmap?${query.toString()}`);
     },
     fetchLogisticsDashboardKpis(filters: Pick<ApiFilters, "startDate" | "endDate">) {
       const query = new URLSearchParams({

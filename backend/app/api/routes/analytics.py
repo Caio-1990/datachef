@@ -156,6 +156,23 @@ async def analytics_cancellations(
     return CancellationsAnalyticsResponse(**payload)
 
 
+@router.get("/analytics/table-heatmap")
+@limiter.limit("60/minute", key_func=token_or_ip_key)
+async def analytics_table_heatmap(
+    request: Request,
+    response: Response,
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    session: AsyncSession = Depends(get_db_session),
+    user: User = Depends(require_permission(Permission.DASHBOARD_VIEW)),
+) -> list[dict[str, float | int]]:
+    """
+    Dados agregados por mesa (pedidos Saipos presencial com `table_number`) para mapa de calor do salão.
+    """
+    service = AnalyticsService(session)
+    return await service.get_table_heatmap(tenant_id=user.tenant_id, start_date=start_date, end_date=end_date)
+
+
 @router.get("/analytics/performance", response_model=PerformanceAnalyticsResponse)
 @limiter.limit("60/minute", key_func=token_or_ip_key)
 async def analytics_performance(

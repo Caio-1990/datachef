@@ -45,6 +45,8 @@ class OrderRepository:
         store_discount: Decimal,
         items: list[dict[str, Any]],
         created_at: datetime | None = None,
+        table_number: int | None = None,
+        table_notes: str | None = None,
     ) -> OrderORM:
         order = OrderORM(
             id=str(uuid.uuid4()),
@@ -59,6 +61,8 @@ class OrderRepository:
             store_discount=store_discount,
             items=items,
             created_at=created_at or datetime.now(UTC),
+            table_number=table_number,
+            table_notes=table_notes,
         )
         self.session.add(order)
         await self.session.flush()
@@ -76,6 +80,8 @@ class OrderRepository:
         platform_discount: Decimal,
         store_discount: Decimal,
         items: list[dict[str, Any]],
+        table_number: int | None = None,
+        table_notes: str | None = None,
     ) -> OrderORM:
         order.status = status
         order.gross_value = gross_value
@@ -84,6 +90,8 @@ class OrderRepository:
         order.platform_discount = platform_discount
         order.store_discount = store_discount
         order.items = items
+        order.table_number = table_number
+        order.table_notes = table_notes
         await self.session.flush()
         await self.session.refresh(order)
         return order
