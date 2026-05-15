@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -9,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from app.core.settings import Settings
 from app.integrations.saipos.client import DateColumnFilter, SaiposApiError, SaiposClient
-from app.integrations.saipos.constants import SAIPOS_LABEL_JWT
+from app.integrations.saipos.constants import SAIPOS_LABEL_JWT, normalize_saipos_jwt
 from app.integrations.saipos.channel_mapper import identify_channel
 from app.integrations.saipos.mapper import (
     extract_gross_value,
@@ -19,6 +20,7 @@ from app.integrations.saipos.mapper import (
     map_saipos_to_order,
     order_source_for_channel,
     sale_cancelled,
+    saipos_sale_to_pipeline_statuses,
 )
 from app.integrations.saipos.utils import flatten_saipos_sales_items_rows, parse_saipos_datetime
 from app.models.integration_enums import ConnectorSlug, IntegrationCredentialType, TenantConnectorStatus
@@ -45,29 +47,76 @@ class SaiposPollingService:
         self.session_factory = session_factory
         self.settings = settings
         self.client = client
+        self._sync_lock = asyncio.Lock()
+
+    async def run_full_import(self) -> None:
+        """Sincronização longa: histórico por ``shift_date`` (até N dias em janelas de 15) + refresh ``updated_at`` recente."""
+        if not self.settings.saipos_polling_enabled:
+            logger.debug("Import Saipos desabilitado por configuracao.")
+            return
+        async with self._sync_lock:
+            async with self.session_factory() as session:
+                repository = IntegrationRepository(session)
+                tenant_ids = await repository.list_tenant_ids_for_connector_slug(connector_slug=ConnectorSlug.SAIPOS.value)
+            if not tenant_ids:
+                logger.debug("Import Saipos sem tenants com credenciais.")
+                return
+
+            total_days = int(self.settings.saipos_historical_days)
+            chunk_days = 15
+            iterations = max(1, (total_days + chunk_days - 1) // chunk_days)
+            end_cursor = datetime.now(UTC)
+            for i in range(iterations):
+                start_cursor = end_cursor - timedelta(days=chunk_days)
+                logger.info(
+                    "Saipos historico chunk %s/%s shift_date [%s .. %s]",
+                    i + 1,
+                    iterations,
+                    start_cursor.isoformat(),
+                    end_cursor.isoformat(),
+                )
+                for tenant_id in tenant_ids:
+                    await self._sync_tenant(
+                        tenant_id,
+                        start_utc=start_cursor,
+                        end_utc=end_cursor,
+                        date_column="shift_date",
+                    )
+                end_cursor = start_cursor
+
+            end_utc = datetime.now(UTC)
+            start_recent = end_utc - timedelta(days=2)
+            for tenant_id in tenant_ids:
+                await self._sync_tenant(
+                    tenant_id,
+                    start_utc=start_recent,
+                    end_utc=end_utc,
+                    date_column="updated_at",
+                )
 
     async def run_polling_cycle(self) -> None:
         if not self.settings.saipos_polling_enabled:
             logger.debug("Polling Saipos desabilitado por configuracao.")
             return
 
-        async with self.session_factory() as session:
-            repository = IntegrationRepository(session)
-            tenant_ids = await repository.list_tenant_ids_for_connector_slug(connector_slug=ConnectorSlug.SAIPOS.value)
+        async with self._sync_lock:
+            async with self.session_factory() as session:
+                repository = IntegrationRepository(session)
+                tenant_ids = await repository.list_tenant_ids_for_connector_slug(connector_slug=ConnectorSlug.SAIPOS.value)
 
-        if not tenant_ids:
-            logger.debug("Polling Saipos sem tenants com credenciais.")
-            return
+            if not tenant_ids:
+                logger.debug("Polling Saipos sem tenants com credenciais.")
+                return
 
-        end_utc = datetime.now(UTC)
-        start_utc = end_utc - timedelta(days=15)
-        for tenant_id in tenant_ids:
-            await self._sync_tenant(
-                tenant_id,
-                start_utc=start_utc,
-                end_utc=end_utc,
-                date_column="updated_at",
-            )
+            end_utc = datetime.now(UTC)
+            start_utc = end_utc - timedelta(days=15)
+            for tenant_id in tenant_ids:
+                await self._sync_tenant(
+                    tenant_id,
+                    start_utc=start_utc,
+                    end_utc=end_utc,
+                    date_column="updated_at",
+                )
 
     async def run_daily_window(
         self,
@@ -79,11 +128,12 @@ class SaiposPollingService:
         """Janela explícita (ex.: job 05:30 BRT)."""
         if not self.settings.saipos_polling_enabled:
             return
-        async with self.session_factory() as session:
-            repository = IntegrationRepository(session)
-            tenant_ids = await repository.list_tenant_ids_for_connector_slug(connector_slug=ConnectorSlug.SAIPOS.value)
-        for tenant_id in tenant_ids:
-            await self._sync_tenant(tenant_id, start_utc=start_utc, end_utc=end_utc, date_column=date_column)
+        async with self._sync_lock:
+            async with self.session_factory() as session:
+                repository = IntegrationRepository(session)
+                tenant_ids = await repository.list_tenant_ids_for_connector_slug(connector_slug=ConnectorSlug.SAIPOS.value)
+            for tenant_id in tenant_ids:
+                await self._sync_tenant(tenant_id, start_utc=start_utc, end_utc=end_utc, date_column=date_column)
 
     async def _sync_tenant(
         self,
@@ -120,6 +170,8 @@ class SaiposPollingService:
                 updated_at = parse_saipos_datetime(sale.get("updated_at"))
                 table_meta = map_saipos_to_order(sale)
 
+                ifood_st, od_st = saipos_sale_to_pipeline_statuses(sale)
+
                 async with self.session_factory() as session:
                     order_service = OrderService(session)
                     await order_service.upsert_from_saipos(
@@ -135,6 +187,8 @@ class SaiposPollingService:
                         source_event={"saipos_sale": sale, "saipos_items": mapped_items},
                         table_number=table_meta.get("table_number"),
                         table_notes=table_meta.get("table_notes"),
+                        ifood_status=ifood_st,
+                        open_delivery_status=od_st,
                     )
                 processed += 1
 
@@ -176,12 +230,12 @@ class SaiposPollingService:
             by_label = {row.label: integration._decrypt(row.encrypted_value) for row in rows}
             token = by_label.get(SAIPOS_LABEL_JWT)
             if token:
-                return token.strip()
+                return normalize_saipos_jwt(token)
             for row in rows:
                 if row.credential_type == IntegrationCredentialType.API_KEY:
                     v = integration._decrypt(row.encrypted_value)
                     if v:
-                        return v.strip()
+                        return normalize_saipos_jwt(v)
             raise SaiposApiError(400, "Credencial Saipos JWT nao configurada.")
 
     async def _mark_connector_active(self, *, tenant_id: str) -> None:

@@ -20,6 +20,11 @@ def test_identify_ifood_from_desc_partner_sale() -> None:
     assert identify_channel(sale) == "ifood"
 
 
+def test_identify_ifood_when_desc_partner_empty_but_store_has_ifood() -> None:
+    sale = {"id_sale": 55, "partner_sale": {"desc_partner_sale": "", "desc_store_partner": "Loja iFood X"}}
+    assert identify_channel(sale) == "ifood"
+
+
 def test_identify_ifood_fallback_desc_store_partner() -> None:
     sale = {"id_sale": 1, "partner_sale": {"desc_store_partner": "Loja iFood X", "cod_sale1": "abc"}}
     assert identify_channel(sale) == "ifood"

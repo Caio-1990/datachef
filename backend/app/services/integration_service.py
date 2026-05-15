@@ -13,7 +13,7 @@ from app.integrations.accon.constants import ACCON_LABEL_CLIENT_ID, ACCON_LABEL_
 from app.integrations.food_delivery.client import FoodDeliveryApiError, FoodDeliveryClient
 from app.integrations.food_delivery.constants import FOODY_LABEL_TOKEN
 from app.integrations.saipos.client import SaiposApiError, SaiposClient
-from app.integrations.saipos.constants import SAIPOS_LABEL_JWT
+from app.integrations.saipos.constants import SAIPOS_LABEL_JWT, normalize_saipos_jwt
 from app.integrations.goomer.client import GoomerClient
 from app.integrations.goomer.constants import (
     GOOMER_LABEL_CLIENT_ID,
@@ -92,7 +92,12 @@ class IntegrationService:
         for credential in credentials:
             raw_type = credential["credential_type"]
             credential_type = IntegrationCredentialType(raw_type)
-            encrypted_value = self._encrypt(credential["value"])
+            raw_val = credential["value"]
+            if connector.slug == ConnectorSlug.SAIPOS.value and (
+                credential.get("label") == SAIPOS_LABEL_JWT or credential_type == IntegrationCredentialType.API_KEY
+            ):
+                raw_val = normalize_saipos_jwt(raw_val)
+            encrypted_value = self._encrypt(raw_val)
             await self.repository.upsert_credential(
                 tenant_id=tenant_id,
                 connector_id=connector.id,
@@ -263,12 +268,12 @@ class IntegrationService:
         by_label = {credential.label: self._decrypt(credential.encrypted_value) for credential in credentials}
         token = by_label.get(SAIPOS_LABEL_JWT)
         if token:
-            return token.strip()
+            return normalize_saipos_jwt(token)
         for credential in credentials:
             if credential.credential_type == IntegrationCredentialType.API_KEY:
                 value = self._decrypt(credential.encrypted_value)
                 if value:
-                    return value.strip()
+                    return normalize_saipos_jwt(value)
         return None
 
     async def _test_saipos_credentials(self, *, credentials: list[IntegrationCredentialORM]) -> None:

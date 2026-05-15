@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from decimal import Decimal
 from typing import Any
 
@@ -143,3 +144,67 @@ def sale_cancelled(sale: dict) -> bool:
     if isinstance(c, bool):
         return c
     return False
+
+
+def _fold_ascii(s: str) -> str:
+    nfd = unicodedata.normalize("NFD", s)
+    return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+
+
+def _stringify_status_fragment(value: object) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, dict):
+        for key in ("desc", "name", "value", "label", "nm_status", "description"):
+            inner = value.get(key)
+            if isinstance(inner, str) and inner.strip():
+                return inner.strip()
+        return ""
+    return str(value).strip()
+
+
+def saipos_sale_to_pipeline_statuses(sale: dict) -> tuple[str, str]:
+    """
+    Deriva status para os mapeadores iFood e Open Delivery a partir do payload Saipos.
+
+    Retorna (status_ifood, status_open_delivery) em strings aceitas por
+    ``map_ifood_status_to_canonical`` e ``map_open_delivery_status_to_canonical``.
+    """
+    if sale_cancelled(sale):
+        return "CANCELLED", "CANCELLED"
+
+    texts: list[str] = []
+    for key in (
+        "desc_status_sale",
+        "desc_status",
+        "status_sale",
+        "nm_status_sale",
+        "nm_status",
+        "status_description",
+        "sale_status_desc",
+        "status",
+    ):
+        fragment = _stringify_status_fragment(sale.get(key))
+        if fragment:
+            texts.append(fragment)
+    u = _fold_ascii(" ".join(texts).upper())
+
+    def has(*needles: str) -> bool:
+        return any(n in u for n in needles)
+
+    if has("CANCEL", "CANCELAD"):
+        return "CANCELLED", "CANCELLED"
+    if has("ENTREG", "CONCLU", "FINALIZ", "ENCERR", "PAGO", "FATUR"):
+        return "CONCLUDED", "CONCLUDED"
+    if has("DESPACH", "ROTA", "A CAMINHO", "VIAGEM", "DELIVERY EM ROTA", "SAIU"):
+        return "DISPATCHED", "DISPATCHED"
+    if has("PREPAR", "COZIN", "PRODU", "MONTAG", "EM PREPARO"):
+        return "STARTED", "PREPARING"
+    if has("PRONTO", "READY", "RETIRADA", "PICKUP", "BALCAO"):
+        return "READY_TO_PICKUP", "READY_FOR_PICKUP"
+    if has("CONFIRM", "ACEITO", "APROV"):
+        return "CONFIRMED", "CONFIRMED"
+    if has("NOVO", "PEND", "RECEB", "ABERTO", "CRIAD"):
+        return "PLACED", "CREATED"
+
+    return "CONCLUDED", "CONCLUDED"

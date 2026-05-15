@@ -287,9 +287,16 @@ class OrderService:
         source_event: dict[str, Any] | None = None,
         table_number: int | None = None,
         table_notes: str | None = None,
+        ifood_status: str | None = None,
+        open_delivery_status: str | None = None,
     ) -> OrderORM:
         """Roteia para iFood/Goomer (Open Delivery) ou OUTROS; Accon só pela API direta (não via Saipos)."""
-        status_str = "CANCELLED" if cancelled else "CONCLUDED"
+        if cancelled:
+            ifood_eff = "CANCELLED"
+            od_eff = "CANCELLED"
+        else:
+            ifood_eff = ifood_status or "CONCLUDED"
+            od_eff = open_delivery_status or "CONCLUDED"
         commission_value = Decimal("0")
         platform_discount = Decimal("0")
         event_time = updated_at if updated_at.tzinfo else updated_at.replace(tzinfo=UTC)
@@ -299,7 +306,7 @@ class OrderService:
             return await self.upsert_ifood_order(
                 tenant_id=tenant_id,
                 external_id=external_id,
-                ifood_status=status_str,
+                ifood_status=ifood_eff,
                 gross_value=gross_value,
                 commission_value=commission_value,
                 platform_discount=platform_discount,
@@ -315,7 +322,7 @@ class OrderService:
             return await self.upsert_accon_order(
                 tenant_id=tenant_id,
                 external_id=external_id,
-                open_delivery_status=status_str,
+                open_delivery_status=od_eff,
                 gross_value=gross_value,
                 commission_value=commission_value,
                 platform_discount=platform_discount,
@@ -331,7 +338,7 @@ class OrderService:
             return await self.upsert_goomer_order(
                 tenant_id=tenant_id,
                 external_id=external_id,
-                open_delivery_status=status_str,
+                open_delivery_status=od_eff,
                 gross_value=gross_value,
                 commission_value=commission_value,
                 platform_discount=platform_discount,
@@ -347,7 +354,7 @@ class OrderService:
             source=OrderSource.OUTROS,
             tenant_id=tenant_id,
             external_id=external_id,
-            open_delivery_status=status_str,
+            open_delivery_status=od_eff,
             gross_value=gross_value,
             commission_value=commission_value,
             platform_discount=platform_discount,

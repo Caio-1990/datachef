@@ -94,6 +94,12 @@ class Settings(BaseSettings):
         default=30,
         description="Timeout em segundos para requisicoes a API Saipos",
     )
+    saipos_historical_days: int = Field(
+        default=180,
+        ge=15,
+        le=365,
+        description="Dias de historico a buscar na sincronizacao manual (API limita 15 dias por requisicao; aplicamos janelas encadeadas).",
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",

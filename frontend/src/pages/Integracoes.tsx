@@ -370,7 +370,7 @@ export default function IntegracoesPage() {
                     autoComplete="new-password"
                     value={credentialValue}
                     onChange={(event) => setCredentialValue(event.target.value)}
-                    placeholder={selectedConnectorSlug === "saipos" ? "Saipos JWT" : "Foody Token"}
+                    placeholder={selectedConnectorSlug === "saipos" ? "Cole o JWT (pode incluir Bearer; quebras de linha sao removidas)" : "Foody Token"}
                   />
                 </div>
               ) : (

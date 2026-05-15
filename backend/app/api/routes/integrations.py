@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,6 +61,7 @@ async def sync_food_delivery_now(
 async def sync_saipos_now(
     request: Request,
     response: Response,
+    background_tasks: BackgroundTasks,
     _: User = Depends(get_current_user),
 ) -> JSONResponse:
     polling_service: SaiposPollingService | None = getattr(request.app.state, "saipos_polling_service", None)
@@ -69,8 +70,13 @@ async def sync_saipos_now(
             status_code=503,
             content={"detail": "Servico de polling Saipos nao inicializado."},
         )
-    await polling_service.run_polling_cycle()
-    return JSONResponse(status_code=202, content={"message": "Sincronizacao Saipos executada."})
+    background_tasks.add_task(polling_service.run_full_import)
+    return JSONResponse(
+        status_code=202,
+        content={
+            "message": "Sincronizacao Saipos enfileirada (historico por turno em janelas de 15 dias + atualizacao recente). Pode levar varios minutos; dados aparecem nos canais iFood, Goomer e Outros.",
+        },
+    )
 
 
 @router.get("/connectors", response_model=ConnectorListResponse)

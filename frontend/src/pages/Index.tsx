@@ -84,7 +84,6 @@ const Index = () => {
                 <SelectItem value="food_delivery">Food Delivery</SelectItem>
                 <SelectItem value="accon">Accon</SelectItem>
                 <SelectItem value="outros">Outros</SelectItem>
-                <SelectItem value="saipos">Saipos (legado)</SelectItem>
               </SelectContent>
             </Select>
           </div>

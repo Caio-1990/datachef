@@ -2,12 +2,18 @@
 
 Saipos alimenta apenas iFood, Goomer (incl. Abrahão) e bucket ``outros``.
 Vendas Accon vindas do Saipos são ignoradas (API direta Accon).
-Campo principal: ``partner_sale.desc_partner_sale`` (fallback ``desc_store_partner``).
+
+- ``desc_partner_sale`` não vazio: define o canal (evita ``desc_store_partner`` genérico
+  tipo "Loja iFood" conflitar com Goomer no mesmo registro).
+- ``desc_partner_sale`` vazio: usa todos os textos do bloco ``partner_sale`` (ex.: canal
+  só em ``desc_store_partner``).
+- Detecção de Accon usa o texto combinado do parceiro.
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from typing import Literal
 
 SaiposChannel = Literal["ifood", "goomer", "outros"]
@@ -26,31 +32,58 @@ def _norm_text(value: object) -> str:
     return s
 
 
-def _partner_sale_desc_normalized(sale: dict) -> str:
+def _fold_ascii(s: str) -> str:
+    """Remove acentos para casar 'Abrahão' / 'Abrahao' de forma robusta."""
+    nfd = unicodedata.normalize("NFD", s)
+    return "".join(ch for ch in nfd if unicodedata.category(ch) != "Mn")
+
+
+def _partner_sale_combined_normalized(sale: dict) -> str:
+    partner = sale.get("partner_sale")
+    parts: list[str] = []
+    if isinstance(partner, dict):
+        for key in (
+            "desc_partner_sale",
+            "desc_store_partner",
+            "nm_partner",
+            "desc_partner",
+            "nm_store_partner",
+        ):
+            raw = partner.get(key)
+            if raw is not None and str(raw).strip():
+                parts.append(str(raw))
+    return _fold_ascii(_norm_text(" ".join(parts)))
+
+
+def _desc_partner_sale_primary_normalized(sale: dict) -> str:
     partner = sale.get("partner_sale")
     if not isinstance(partner, dict):
         return ""
     raw = partner.get("desc_partner_sale")
     if raw is None or str(raw).strip() == "":
-        raw = partner.get("desc_store_partner")
-    return _norm_text(raw)
+        return ""
+    return _fold_ascii(_norm_text(raw))
 
 
 def identify_channel(sale: dict) -> SaiposChannel | None:
     """
     Retorna canal canônico para persistir em ``orders.source``, ou ``None`` para ignorar a venda.
 
-    - Accon/Acco no texto do parceiro → ``None`` (não importar; já existe API Accon).
-    - Sem descrição de parceiro → ``outros``.
-    - Substrings em ``PARTNER_MAPPING`` para ifood / goomer (Abrahão → goomer).
-    - Demais textos → ``outros``.
+    - Accon/Acco no texto combinado do parceiro → ``None``.
+    - Sem texto de parceiro → ``outros``.
+    - Com ``desc_partner_sale`` preenchido: classifica só por esse campo (exceto Accon acima).
+    - Sem ``desc_partner_sale``: classifica pelo texto combinado de ``partner_sale``.
     """
-    d = _partner_sale_desc_normalized(sale)
-    if not d:
+    combined = _partner_sale_combined_normalized(sale)
+    if not combined:
         return "outros"
-    if "accon" in d or "acco" in d:
+    if "accon" in combined or "acco" in combined:
         return None
+
+    primary = _desc_partner_sale_primary_normalized(sale)
+    bag = primary if primary else combined
+
     for channel, keywords in PARTNER_MAPPING.items():
-        if any(kw in d for kw in keywords):
+        if any(_fold_ascii(_norm_text(kw)) in bag for kw in keywords):
             return channel
     return "outros"

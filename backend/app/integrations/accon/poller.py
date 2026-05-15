@@ -1,11 +1,8 @@
 from __future__ import annotations
-
 import logging
 from datetime import UTC, datetime
 from decimal import Decimal
-
 from sqlalchemy.ext.asyncio import async_sessionmaker
-
 from app.core.settings import Settings
 from app.integrations.accon.client import AcconApiError, AcconClient
 from app.integrations.accon.constants import ACCON_LABEL_CLIENT_ID, ACCON_LABEL_CLIENT_SECRET, ACCON_LABEL_MERCHANT_ID
@@ -67,11 +64,14 @@ class AcconPollingService:
                 connector = await integration.repository.get_connector_by_slug(ConnectorSlug.ACCON.value)
                 if connector is None:
                     raise AcconApiError(404, "Conector Accon nao encontrado.")
+
                 await integration.repository.ensure_tenant_connector_records(tenant_id=tenant_id, connectors=[connector])
+
                 rows = await integration.repository.list_credentials_for_connector(
                     tenant_id=tenant_id,
                     connector_id=connector.id,
                 )
+
                 by_label: dict[str, str] = {}
                 for row in rows:
                     by_label[row.label] = integration._decrypt(row.encrypted_value)
@@ -79,6 +79,7 @@ class AcconPollingService:
                 client_id = by_label.get(ACCON_LABEL_CLIENT_ID)
                 client_secret = by_label.get(ACCON_LABEL_CLIENT_SECRET)
                 merchant_id = by_label.get(ACCON_LABEL_MERCHANT_ID)
+
                 if not client_id or not client_secret or not merchant_id:
                     raise AcconApiError(400, "Credenciais Accon incompletas (Client ID, Client Secret, Merchant ID).")
 
@@ -88,18 +89,21 @@ class AcconPollingService:
                 client_secret=client_secret,
                 merchant_id=merchant_id,
             )
+
             events = await session_od.poll_events()
-            event_ids: list[str] = []
+            event_ids: set[str] = set()  # Usar set para evitar duplicados
             changed_at = datetime.now(UTC)
 
             for event in events:
                 eid = extract_event_id(event)
-                if eid:
-                    event_ids.append(eid)
+                if eid and isinstance(eid, str) and eid.strip():
+                    event_ids.add(eid.strip())  # Adiciona ao set (remove duplicados automaticamente)
+
                 order_id = extract_order_id_from_event(event)
                 if not order_id:
                     logger.warning("Evento Accon ignorado sem order id tenant=%s", tenant_id)
                     continue
+
                 order_payload = await session_od.get_order(order_id)
                 resolved = extract_accon_order_external_id(order_payload)
                 external_id = str(resolved or order_id)
@@ -142,7 +146,8 @@ class AcconPollingService:
                         )
                     await session.commit()
 
-            await session_od.acknowledge_events(event_ids)
+            if event_ids:
+                await session_od.acknowledge_events(list(event_ids))
 
             await self._record_sync_log(
                 tenant_id=tenant_id,
@@ -151,6 +156,7 @@ class AcconPollingService:
                 orders_processed=processed,
             )
             logger.info("Polling Accon concluido tenant=%s eventos=%s processados=%s", tenant_id, len(events), processed)
+
         except Exception as exc:
             await self._record_sync_log(
                 tenant_id=tenant_id,
