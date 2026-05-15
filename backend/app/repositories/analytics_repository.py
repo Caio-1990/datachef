@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import and_, case, extract, func, literal_column, select, text
+from sqlalchemy import and_, case, extract, func, literal_column, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.reporting_timezone import REPORT_TZ_NAME
@@ -497,8 +497,10 @@ class AnalyticsRepository:
             )
             .where(
                 OrderORM.tenant_id == tenant_id,
-                OrderORM.source == OrderSource.SAIPOS,
-                OrderORM.table_number.is_not(None),
+                or_(
+                    and_(OrderORM.source == OrderSource.GOOMER, OrderORM.table_number.is_not(None)),
+                    and_(OrderORM.source == OrderSource.SAIPOS, OrderORM.table_number.is_not(None)),
+                ),
                 OrderORM.created_at >= start_dt,
                 OrderORM.created_at < end_dt,
                 OrderORM.status != "cancelled",

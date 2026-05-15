@@ -76,7 +76,8 @@ const ORDER_SOURCE_LABELS: Record<string, string> = {
   ifood: "iFood",
   goomer: "Goomer",
   food_delivery: "Food Delivery",
-  saipos: "Saipos",
+  saipos: "Saipos (legado)",
+  outros: "Outros",
   accon: "Accon",
   acco: "Accon",
 };

@@ -50,15 +50,18 @@ async def login(
     access_token, refresh_token = issue_tokens(user)
     settings = get_settings()
     cookie_secure = _refresh_cookie_secure(request, settings)
-    response.set_cookie(
-        key="refresh_token",
-        value=refresh_token,
-        httponly=True,
-        secure=cookie_secure,
-        samesite="lax",
-        max_age=7 * 24 * 60 * 60,
-        path="/",
-    )
+    cookie_kwargs: dict = {
+        "key": "refresh_token",
+        "value": refresh_token,
+        "httponly": True,
+        "secure": cookie_secure,
+        "samesite": "lax",
+        "max_age": 7 * 24 * 60 * 60,
+        "path": "/",
+    }
+    if (settings.refresh_token_cookie_domain or "").strip():
+        cookie_kwargs["domain"] = settings.refresh_token_cookie_domain.strip()
+    response.set_cookie(**cookie_kwargs)
     response_data: dict[str, str] = {"access_token": access_token, "token_type": "bearer"}
     if settings.environment == "development":
         response_data["refresh_token"] = refresh_token
@@ -151,13 +154,16 @@ async def logout(
         await session.commit()
     settings = get_settings()
     cookie_secure = _refresh_cookie_secure(request, settings)
-    response.delete_cookie(
-        key="refresh_token",
-        path="/",
-        samesite="lax",
-        httponly=True,
-        secure=cookie_secure,
-    )
+    del_kwargs: dict = {
+        "key": "refresh_token",
+        "path": "/",
+        "samesite": "lax",
+        "httponly": True,
+        "secure": cookie_secure,
+    }
+    if (settings.refresh_token_cookie_domain or "").strip():
+        del_kwargs["domain"] = settings.refresh_token_cookie_domain.strip()
+    response.delete_cookie(**del_kwargs)
     return {"message": "Logout realizado com sucesso."}
 
 

@@ -41,6 +41,7 @@ export default function IntegracoesPage() {
   const [odMerchantId, setOdMerchantId] = useState("");
   const [isSavingCredentials, setIsSavingCredentials] = useState(false);
   const [isTestingBySlug, setIsTestingBySlug] = useState<Record<string, boolean>>({});
+  const [isSaiposSyncing, setIsSaiposSyncing] = useState(false);
   const [credentialsSavedBySlug, setCredentialsSavedBySlug] = useState<Record<string, boolean>>({});
   const [testResultBySlug, setTestResultBySlug] = useState<Record<string, TestResultState>>({});
 
@@ -207,6 +208,19 @@ export default function IntegracoesPage() {
     }
   };
 
+  const handleSaiposSyncNow = async () => {
+    setIsSaiposSyncing(true);
+    try {
+      const res = await api.syncSaiposNow();
+      showSuccess(res.message ?? "Sincronização Saipos agendada em segundo plano.");
+      await loadIntegrations();
+    } catch (error) {
+      showError(error instanceof Error ? error.message : "Falha ao sincronizar Saipos.");
+    } finally {
+      setIsSaiposSyncing(false);
+    }
+  };
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">Integracoes</h1>
@@ -220,6 +234,12 @@ export default function IntegracoesPage() {
             <CardContent className="space-y-2 text-sm text-slate-600">
               <p>Ultima sincronizacao: {formatDateTime(item.lastSync)}</p>
               <p>Pedidos ultimas 24h: {item.ordersLast24h}</p>
+              {item.slug === "saipos" ? (
+                <p className="text-xs text-slate-500">
+                  A coleta automática roda uma vez ao dia (~05h30 BRT). Use &quot;Sincronizar agora&quot; para puxar as
+                  últimas 48h na hora.
+                </p>
+              ) : null}
               <div className="pt-3 flex flex-wrap gap-2">
                 <Button
                   variant="outline"
@@ -228,6 +248,16 @@ export default function IntegracoesPage() {
                 >
                   Configurar
                 </Button>
+                {item.slug === "saipos" ? (
+                  <Button
+                    variant="secondary"
+                    className="border-slate-200 bg-white"
+                    onClick={() => void handleSaiposSyncNow()}
+                    disabled={isSaiposSyncing}
+                  >
+                    {isSaiposSyncing ? "Sincronizando..." : "Sincronizar agora"}
+                  </Button>
+                ) : null}
                 {credentialsSavedBySlug[item.slug] || item.status !== "pending" ? (
                   <Button
                     className="bg-orange-500 hover:bg-orange-600 text-white"

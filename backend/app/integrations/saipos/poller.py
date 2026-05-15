@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.core.settings import Settings
 from app.integrations.saipos.client import DateColumnFilter, SaiposApiError, SaiposClient
 from app.integrations.saipos.constants import SAIPOS_LABEL_JWT
-from app.integrations.saipos.channel_mapper import resolve_saipos_channel
+from app.integrations.saipos.channel_mapper import identify_channel
 from app.integrations.saipos.mapper import (
     extract_gross_value,
     extract_store_discount,
@@ -60,7 +60,7 @@ class SaiposPollingService:
             return
 
         end_utc = datetime.now(UTC)
-        start_utc = end_utc - timedelta(hours=48)
+        start_utc = end_utc - timedelta(days=15)
         for tenant_id in tenant_ids:
             await self._sync_tenant(
                 tenant_id,
@@ -106,7 +106,9 @@ class SaiposPollingService:
             items = flatten_saipos_sales_items_rows(items_raw)
 
             for sale in sales:
-                channel = resolve_saipos_channel(sale=sale)
+                channel = identify_channel(sale)
+                if channel is None:
+                    continue
                 ext = generate_external_id(sale, channel)
                 src = order_source_for_channel(channel)
                 gross = extract_gross_value(sale)

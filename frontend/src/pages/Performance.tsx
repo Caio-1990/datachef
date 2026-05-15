@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { TableHeatmap } from "@/components/analytics/TableHeatmap";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useAuth } from "@/contexts/AuthContext";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { PerformanceData, TableHeatmapRow } from "@/types/api";
@@ -77,12 +78,16 @@ function intensityColor(ratio: number): string {
 
 export default function PerformancePage() {
   const { dateRange, source } = useFilters();
+  const { accessToken } = useAuth();
   const api = useApiService();
   const [data, setData] = useState<PerformanceData | null>(null);
   const [tableHeatmapData, setTableHeatmapData] = useState<TableHeatmapRow[]>([]);
   const [tableHeatmapLoading, setTableHeatmapLoading] = useState(true);
 
   useEffect(() => {
+    if (!accessToken) {
+      return;
+    }
     let mounted = true;
     const run = async () => {
       const response = await api.fetchAnalyticsPerformance({ startDate: dateRange.startDate, endDate: dateRange.endDate, source });
@@ -92,9 +97,13 @@ export default function PerformancePage() {
     return () => {
       mounted = false;
     };
-  }, [api, dateRange.endDate, dateRange.startDate, source]);
+  }, [accessToken, api, dateRange.endDate, dateRange.startDate, source]);
 
   useEffect(() => {
+    if (!accessToken) {
+      setTableHeatmapLoading(false);
+      return;
+    }
     let mounted = true;
     const run = async () => {
       setTableHeatmapLoading(true);
@@ -114,7 +123,7 @@ export default function PerformancePage() {
     return () => {
       mounted = false;
     };
-  }, [api, dateRange.endDate, dateRange.startDate]);
+  }, [accessToken, api, dateRange.endDate, dateRange.startDate]);
 
   const statusCounts = useMemo(() => buildStatusCounts(data?.status_snapshot ?? []), [data?.status_snapshot]);
   const hours = useMemo(() => {

@@ -1,10 +1,14 @@
+import logging
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
+from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.reporting_timezone import REPORT_TZ, resolve_analytics_period, today_local_date
 from app.repositories.analytics_repository import AnalyticsRepository
+
+logger = logging.getLogger(__name__)
 
 
 def _to_float(value: Decimal | float | int) -> float:
@@ -395,7 +399,16 @@ class AnalyticsService:
         end_date: date | None,
     ) -> list[dict[str, float | int]]:
         _, _, start_dt, end_dt = self.resolve_period(start_date, end_date)
-        rows = await self.repository.get_table_heatmap(tenant_id=tenant_id, start_dt=start_dt, end_dt=end_dt)
+        try:
+            rows = await self.repository.get_table_heatmap(tenant_id=tenant_id, start_dt=start_dt, end_dt=end_dt)
+        except ProgrammingError as exc:
+            # Ex.: colunas `table_number` / `table_notes` ainda não criadas (Alembic 20260514_01).
+            detail = str(getattr(exc, "orig", None) or exc)
+            logger.warning(
+                "get_table_heatmap: consulta falhou (aplique `alembic upgrade head` se faltar migration de mesas): %s",
+                detail,
+            )
+            return []
         return [
             {
                 "table_number": int(tn),

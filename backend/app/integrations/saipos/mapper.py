@@ -21,21 +21,19 @@ def generate_external_id(sale: dict, channel: SaiposChannel) -> str:
 
     if channel == "ifood" and partner_id:
         return f"ifood_{partner_id}"
-    if channel == "accon" and partner_id:
-        return f"accon_{partner_id}"
     if channel == "goomer" and partner_id:
         return f"goomer_{partner_id}"
-    return f"saipos_{saipos_id or 'unknown'}"
+    if channel == "outros":
+        return f"outros_{saipos_id or 'unknown'}"
+    return f"goomer_{saipos_id or 'unknown'}"
 
 
 def order_source_for_channel(channel: SaiposChannel) -> OrderSource:
     if channel == "ifood":
         return OrderSource.IFOOD
-    if channel == "accon":
-        return OrderSource.ACCON
     if channel == "goomer":
         return OrderSource.GOOMER
-    return OrderSource.SAIPOS
+    return OrderSource.OUTROS
 
 
 def _totals_dict(sale: dict) -> dict[str, Any]:

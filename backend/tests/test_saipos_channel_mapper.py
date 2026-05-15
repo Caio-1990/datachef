@@ -1,50 +1,58 @@
-"""Testes do mapeamento de canal Saipos (anti-duplicacao)."""
+"""Testes do mapeamento de canal Saipos (fonte ERP → orders.source)."""
 
-import logging
 from datetime import UTC, datetime
 
-import pytest
-
-from app.integrations.saipos.channel_mapper import identify_channel, resolve_saipos_channel
+from app.integrations.saipos.channel_mapper import identify_channel
 from app.integrations.saipos.mapper import generate_external_id
 from app.integrations.saipos.utils import flatten_saipos_sales_items_rows, format_saipos_query_datetime, parse_saipos_datetime
 
 
-def test_channel_ifood_from_partner_desc() -> None:
+def test_identify_desc_partner_sale_takes_precedence_over_desc_store() -> None:
+    sale = {
+        "id_sale": 1,
+        "partner_sale": {"desc_partner_sale": "Goomer", "desc_store_partner": "iFood Loja X"},
+    }
+    assert identify_channel(sale) == "goomer"
+
+
+def test_identify_ifood_from_desc_partner_sale() -> None:
+    sale = {"id_sale": 123, "partner_sale": {"desc_partner_sale": "iFood"}}
+    assert identify_channel(sale) == "ifood"
+
+
+def test_identify_ifood_fallback_desc_store_partner() -> None:
     sale = {"id_sale": 1, "partner_sale": {"desc_store_partner": "Loja iFood X", "cod_sale1": "abc"}}
-    assert resolve_saipos_channel(sale=sale) == "ifood"
+    assert identify_channel(sale) == "ifood"
 
 
-def test_channel_accon_variants() -> None:
-    sale_accon = {"id_sale": 2, "partner_sale": {"desc_store_partner": "Parceiro Accon", "cod_sale1": "x"}}
-    assert resolve_saipos_channel(sale=sale_accon) == "accon"
-    sale_acco = {"id_sale": 3, "partner_sale": {"desc_store_partner": "ACCO delivery"}}
-    assert resolve_saipos_channel(sale=sale_acco) == "accon"
+def test_identify_accon_returns_none() -> None:
+    sale_accon = {"id_sale": 999, "partner_sale": {"desc_partner_sale": "Accon"}}
+    assert identify_channel(sale_accon) is None
+    sale_acco = {"id_sale": 3, "partner_sale": {"desc_partner_sale": "ACCO delivery"}}
+    assert identify_channel(sale_acco) is None
 
 
-def test_channel_goomer() -> None:
-    sale = {"id_sale": 4, "partner_sale": {"desc_store_partner": "GOOMER Mesa"}}
-    assert resolve_saipos_channel(sale=sale) == "goomer"
+def test_identify_goomer() -> None:
+    sale = {"id_sale": 456, "partner_sale": {"desc_partner_sale": "Goomer"}}
+    assert identify_channel(sale) == "goomer"
 
 
-def test_channel_goomer_abrahao_variants() -> None:
-    for desc in ("Mesa Abrahão", "Parceiro abraao", "GOOMER delivery"):
-        sale = {"id_sale": 40, "partner_sale": {"desc_store_partner": desc}}
-        assert resolve_saipos_channel(sale=sale) == "goomer"
+def test_identify_abrahao_variants_map_to_goomer() -> None:
+    for desc in ("Abrahão", "Parceiro abraao", "GOOMER Mesa", "Abrahao"):
+        sale = {"id_sale": 789, "partner_sale": {"desc_partner_sale": desc}}
+        assert identify_channel(sale) == "goomer"
 
 
-def test_identify_channel_delivery_proprio() -> None:
-    sale = {"id_sale": 41, "id_sale_type": 1, "partner_sale": {}}
-    assert identify_channel(sale=sale) == "saipos_delivery_proprio"
-    sale = {"id_sale": 5, "id_sale_type": 3, "partner_sale": {}}
-    assert resolve_saipos_channel(sale=sale) == "saipos"
+def test_identify_empty_partner_desc_is_outros() -> None:
+    sale = {"id_sale": 111, "partner_sale": {"desc_partner_sale": ""}}
+    assert identify_channel(sale) == "outros"
+    sale2 = {"id_sale": 41, "id_sale_type": 1, "partner_sale": {}}
+    assert identify_channel(sale2) == "outros"
 
 
-def test_channel_unknown_partner_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
-    caplog.set_level(logging.WARNING)
-    sale = {"id_sale": 99, "partner_sale": {"desc_store_partner": "Uber Eats"}}
-    assert resolve_saipos_channel(sale=sale) == "saipos"
-    assert any("desc_store_partner nao reconhecido" in r.message for r in caplog.records)
+def test_identify_unknown_partner_is_outros() -> None:
+    sale = {"id_sale": 99, "partner_sale": {"desc_partner_sale": "Uber Eats"}}
+    assert identify_channel(sale) == "outros"
 
 
 def test_generate_external_id_ifood_with_partner_id() -> None:
@@ -52,9 +60,9 @@ def test_generate_external_id_ifood_with_partner_id() -> None:
     assert generate_external_id(sale, "ifood") == "ifood_P42"
 
 
-def test_generate_external_id_presencial_fallback() -> None:
+def test_generate_external_id_outros() -> None:
     sale = {"id_sale": 777}
-    assert generate_external_id(sale, "saipos") == "saipos_777"
+    assert generate_external_id(sale, "outros") == "outros_777"
 
 
 def test_format_saipos_query_datetime_utc_to_br() -> None:

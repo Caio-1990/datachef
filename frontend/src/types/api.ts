@@ -1,4 +1,4 @@
-export type ApiSource = "all" | "ifood" | "goomer" | "food_delivery" | "accon" | "saipos";
+export type ApiSource = "all" | "ifood" | "goomer" | "food_delivery" | "accon" | "saipos" | "outros";
 export type ApiPeriod = "today" | "7d" | "30d" | "custom";
 
 export interface DateRange {

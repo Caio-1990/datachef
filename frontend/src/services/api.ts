@@ -160,6 +160,11 @@ export function createApiService(apiRequest: ServiceRequest) {
         method: "POST",
       });
     },
+    syncSaiposNow() {
+      return apiRequest<{ message: string }>("/api/integrations/saipos/sync", {
+        method: "POST",
+      });
+    },
   };
 }
 

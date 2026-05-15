@@ -35,6 +35,7 @@ Backend service for DataChef Phase 1 pilot.
 | `SAIPOS_POLLING_ENABLED` | `true` / `false` — liga ou desliga o job agendado |
 | `SAIPOS_API_BASE_URL` | Base da API (padrão `https://data.saipos.io/v1`) |
 | `SAIPOS_REQUEST_TIMEOUT_SECONDS` | Timeout HTTP em segundos (padrão `30`) |
+| `REFRESH_TOKEN_COOKIE_DOMAIN` | Opcional (ex.: `.flowbee.com.br`). Define `Domain` do cookie `refresh_token` quando o front e a API não compartilham exatamente o mesmo host; evita `POST /api/auth/refresh` 401 por cookie ausente. |
 
 Credencial por tenant: conector `saipos`, tipo `api_key`, label **Saipos JWT**. Sincronização manual: `POST /api/integrations/saipos/sync` (202).
 1. Add app settings module (`app/core/settings.py`) and load `.env`.

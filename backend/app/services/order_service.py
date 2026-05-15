@@ -288,7 +288,7 @@ class OrderService:
         table_number: int | None = None,
         table_notes: str | None = None,
     ) -> OrderORM:
-        """Roteia para iFood/Accon/Goomer (mesmo external_id que outros conectores) ou SAIPOS (presencial)."""
+        """Roteia para iFood/Goomer (Open Delivery) ou OUTROS; Accon só pela API direta (não via Saipos)."""
         status_str = "CANCELLED" if cancelled else "CONCLUDED"
         commission_value = Decimal("0")
         platform_discount = Decimal("0")
@@ -344,7 +344,7 @@ class OrderService:
                 table_notes=table_notes,
             )
         return await self._upsert_open_delivery_order(
-            source=OrderSource.SAIPOS,
+            source=OrderSource.OUTROS,
             tenant_id=tenant_id,
             external_id=external_id,
             open_delivery_status=status_str,

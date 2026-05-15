@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 15
     jwt_refresh_token_expire_days: int = 7
+    refresh_token_cookie_domain: str | None = Field(
+        default=None,
+        description="Domain opcional do cookie refresh (ex.: .flowbee.com.br) quando front e API nao compartilham o mesmo host.",
+    )
     ifood_polling_enabled: bool = True
     ifood_polling_interval_seconds: int = 45
     ifood_polling_window_seconds: int = 60

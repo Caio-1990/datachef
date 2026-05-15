@@ -24,7 +24,9 @@ from app.integrations.ifood_client import IfoodApiError, IfoodClient
 from app.integrations.open_delivery.base_client import ClientCredentialsOpenDeliverySession, OpenDeliveryApiError
 from app.models.integration_credential import IntegrationCredentialORM
 from app.models.integration_enums import ConnectorSlug, IntegrationCredentialType, TenantConnectorStatus
+from app.models.order_enums import OrderSource
 from app.repositories.integration_repository import IntegrationRepository
+from app.repositories.integration_sync_log_repository import IntegrationSyncLogRepository
 
 
 class IntegrationService:
@@ -328,6 +330,24 @@ class IntegrationService:
         rows = await self.repository.list_connectors_with_state(tenant_id=tenant_id)
         orders_last_24h_by_source = await self.repository.get_orders_count_last_24h_by_source(tenant_id=tenant_id)
 
+        sync_repo = IntegrationSyncLogRepository(self.session)
+        since_24h = datetime.now(UTC) - timedelta(hours=24)
+        saipos_sync_volume = await sync_repo.sum_orders_processed_since(
+            tenant_id=tenant_id,
+            source=OrderSource.SAIPOS,
+            since=since_24h,
+        )
+
+        def orders_24h_for_slug(slug: str) -> int:
+            # Pedidos em `orders.source` usam OrderSource (ex.: accon), nao o slug do conector (acco).
+            if slug == ConnectorSlug.ACCON.value:
+                return int(orders_last_24h_by_source.get("accon", 0)) + int(orders_last_24h_by_source.get("acco", 0))
+            if slug == ConnectorSlug.SAIPOS.value:
+                legacy_saipos = int(orders_last_24h_by_source.get("saipos", 0))
+                outros = int(orders_last_24h_by_source.get("outros", 0))
+                return max(legacy_saipos, outros, int(saipos_sync_volume))
+            return int(orders_last_24h_by_source.get(slug, 0))
+
         payload: list[dict[str, Any]] = []
         for row in rows:
             state = row.tenant_connector
@@ -341,7 +361,7 @@ class IntegrationService:
                     "last_sync_at": state.last_sync_at,
                     "last_error_at": state.last_error_at,
                     "last_error_message": state.last_error_message,
-                    "orders_last_24h": orders_last_24h_by_source.get(str(row.connector.slug), 0),
+                    "orders_last_24h": orders_24h_for_slug(str(row.connector.slug)),
                 }
             )
         return payload
