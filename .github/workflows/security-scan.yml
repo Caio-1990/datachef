@@ -1,0 +1,114 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-security:
+    name: Python Dependencies Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Run pip-audit
+        run: |
+          cd backend
+          pip-audit --requirement requirements.txt --format json --output audit-results.json || true
+
+      - name: Display results
+        run: |
+          cd backend
+          if [ -f audit-results.json ]; then
+            echo "Vulnerabilities report:"
+            cat audit-results.json
+            pip-audit --requirement requirements.txt --vulnerability-service osv
+          else
+            echo "No vulnerabilities file generated"
+          fi
+
+      - name: Upload audit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-security-audit
+          path: backend/audit-results.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  node-security:
+    name: Node.js Dependencies Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install dependencies
+        run: |
+          cd frontend
+          npm ci
+
+      - name: Run npm audit
+        run: |
+          cd frontend
+          npm audit --json > audit-results.json || true
+
+      - name: Display results
+        run: |
+          cd frontend
+          if [ -f audit-results.json ]; then
+            echo "Vulnerabilities report:"
+            cat audit-results.json | jq '.vulnerabilities // empty'
+            npm audit --audit-level=high
+          else
+            echo "No vulnerabilities detected"
+          fi
+
+      - name: Upload audit results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: node-security-audit
+          path: frontend/audit-results.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+  summary:
+    name: Security Summary
+    runs-on: ubuntu-latest
+    needs: [python-security, node-security]
+    if: always()
+
+    steps:
+      - name: Summary
+        run: |
+          echo "## Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "- Python dependencies scan completed" >> $GITHUB_STEP_SUMMARY
+          echo "- Node.js dependencies scan completed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check the job logs and artifacts for detailed results." >> $GITHUB_STEP_SUMMARY

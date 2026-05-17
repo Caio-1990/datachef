@@ -57,6 +57,9 @@ build/
 .coverage
 htmlcov/
 
+# CI security scan artifacts (gerados localmente ou no Actions)
+**/audit-results.json
+
 # Respostas temporárias de API
 backend/tmp_api_responses/
 frontend/tmp_api_responses/
