@@ -18,14 +18,14 @@ Registro cronológico de implementações e correções de segurança.
 #### ✅ Cookie de Autenticação Seguro
 - **PR:** #XX
 - **Commit:** `def456`
-- **Arquivos:** `backend/app/api/endpoints/auth.py`
+- **Arquivos:** `backend/app/api/routes/auth.py`
 - **Descrição:** Configurado refresh token com HttpOnly, Secure e SameSite=strict
 - **Impacto:** Proteção contra XSS e CSRF
 
 #### ✅ Proteção contra Brute Force
 - **PR:** #XX
 - **Commit:** `ghi789`
-- **Arquivos:** `backend/app/services/login_lockout_service.py`, `backend/app/api/endpoints/auth.py`
+- **Arquivos:** `backend/app/services/login_lockout_service.py`, `backend/app/api/routes/auth.py`
 - **Descrição:** Implementado lockout progressivo (5 falhas = 5min, 10 falhas = 30min)
 - **Impacto:** Proteção contra ataques de força bruta em login
 

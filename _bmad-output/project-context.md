@@ -31,7 +31,7 @@ DataChef solves this by centralizing order and sales data, exposing actionable m
   - Saipos (POS — vendas e itens via API `data.saipos.io`; scheduler diário ~05:30 BRT / 08:30 UTC; credencial JWT na tela Integrações)
 - Integration health monitoring.
 - Tenant user/role management.
-- Self-service credentials per tenant integration.
+- Integration credentials managed by Dev/Admin Global (Fase 1); self-service by Tenant Admin planned post-pilot.
 
 ### Out of Scope
 - Transactional order operations in UI (status editing workflow screen).
@@ -50,18 +50,18 @@ Main navigation planned for Phase 1:
 - Cancelamentos
 - Performance
 - Logistica (delivery KPIs, courier ranking, in-progress list — read-only UI; see PRD RF-09 and `docs/api-contracts.md` section 6)
-- Integracoes
-- Usuarios e Perfis
+- Integracoes (Dev/Admin Global only)
+- Configuracoes (usuarios; Tenants tab global only)
 
 UI baseline already exists from approved mock/prototype. Improvements are allowed as long as visual identity and core UX direction are preserved.
 
 ## 5. User Roles
 
-- Dev/Admin Global: platform-level administration and tenant provisioning.
-- Admin Tenant: manages team users, roles and integration credentials for own tenant.
+- Dev/Admin Global: platform-level administration, tenant provisioning (`POST /api/tenants`), and integration credentials (Integrações UI + API).
+- Admin Tenant: manages team users and roles in **Configurações** (Diretoria, Gerência, Operacional); does **not** configure integration credentials in Phase 1.
 - Diretoria: full executive and financial visibility.
 - Gerencia: operational and sales analytics.
-- Operacional: restricted operational analytics views.
+- Operacional: restricted operational analytics views (includes dashboard read).
 
 ## 6. Technical Direction
 
@@ -89,7 +89,7 @@ The system must be tenant-ready from day one:
 - tenant-scoped user and permission management,
 - tenant-scoped integration credentials and activation.
 
-Global admin provisions tenant access; tenant admin manages internal users and integration settings.
+Global admin provisions tenant + initial Admin via Configurações → Tenants; tenant admin manages internal users only. Integration credentials and connector activation are operated by Dev/Admin Global in Phase 1 (self-service by Tenant Admin is post-pilot).
 
 ## 8. Integrations Platform Requirement
 
@@ -97,8 +97,8 @@ Even though Phase 1 starts with partner-specific providers, the product must sup
 
 Core expectations:
 - connector catalog,
-- activation/deactivation per tenant,
-- credential setup by tenant admin,
+- activation/deactivation per tenant (by Dev/Admin Global in Phase 1),
+- credential setup by Dev/Admin Global (`Permission.SYSTEM_ADMIN` on `/api/integrations/*`),
 - "test connection" workflow,
 - encrypted secrets at rest,
 - masked secrets in UI,
@@ -146,10 +146,12 @@ Primary KPI groups:
 Pilot target window: 20 days.
 
 Execution should prioritize:
-1. platform foundations (auth, RBAC, tenant base),
+1. platform foundations (auth, RBAC, tenant provisioning, Configurações),
 2. iFood connector and canonical ingestion,
 3. dashboard shell + KPI views,
-4. remaining connectors,
-5. integration management UI,
-6. hardening, test and deploy.
+4. remaining connectors (incl. Saipos),
+5. integration management UI (global admin only),
+6. security hardening (headers, lockout, dependency scan) and deploy.
+
+Reporting timezone for analytics date filters: `America/Sao_Paulo` (BRT).
 

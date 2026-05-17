@@ -14,11 +14,12 @@ Fora deste documento:
 
 ### BE-Story 1.1 - Provisionamento de tenant
 **Como** Dev/Admin Global  
-**Quero** provisionar tenants com isolamento  
-**Para** suportar multiplos clientes com seguranca.
+**Quero** provisionar tenant e administrador inicial  
+**Para** suportar multiplos clientes com seguranca (J1).
 
 Criterios de aceite:
-- Tenant criado com identificador unico.
+- `POST /api/tenants` e `POST /api/tenants/provision` criam tenant + admin (`admin_email`, `admin_password`, `admin_name`).
+- `GET /api/tenants` lista tenants (permissao `TENANT_CREATE` / global).
 - Isolamento de dados garantido por tenant.
 - Acesso cruzado entre tenants bloqueado.
 
@@ -51,6 +52,27 @@ Criterios de aceite:
 - Login, troca de permissao e mudanca de credenciais auditados.
 - Logs guardam usuario, tenant, acao e timestamp.
 - Segredos nao sao persistidos em texto claro.
+
+### BE-Story 1.5 - APIs de usuarios do tenant
+**Como** Admin Tenant  
+**Quero** CRUD de usuarios internos via API  
+**Para** alimentar Configuracoes (J2).
+
+Criterios de aceite:
+- `GET/POST/PATCH /api/users` com `USER_MANAGE` e escopo `tenant_id` do token.
+- `GET /api/users/roles` retorna definicoes de perfil permitidas ao solicitante.
+- Roles criaveis: diretoria, gerencia, operacional (admin_tenant apenas no provisionamento).
+
+### BE-Story 1.6 - Hardening de auth e headers
+**Como** equipe tecnica  
+**Quero** reforcar auth e superficie HTTP  
+**Para** atender baseline de seguranca do piloto.
+
+Criterios de aceite:
+- Middleware de security headers em todas as respostas.
+- Refresh cookie: `HttpOnly`, `Secure` fora de localhost, `SameSite=strict`, `path=/api/auth/refresh`.
+- `login_lockout_service`: 5 falhas → 5 min; 10 falhas → 30 min.
+- Documentacao em `SECURITY.md` e changelog em `.github/SECURITY_CHANGELOG.md`.
 
 ---
 
@@ -133,6 +155,25 @@ Criterios de aceite:
 - Validacao cruzada com amostra de dados do piloto.
 - Formula oficial executada na camada de servico do backend.
 
+### BE-Story 3.5 - Distribuicao de pedidos por dia da semana
+**Como** frontend (aba Pedidos)  
+**Quero** agregacao de volume por dia da semana no fuso de relatorios  
+**Para** exibir grafico semanal.
+
+Criterios de aceite:
+- Resposta de analytics de pedidos inclui `weekday_distribution` (ISO 1=seg … 7=dom).
+- Agregacao usa `America/Sao_Paulo` na extracao de data do `created_at`.
+- Respeita filtros de periodo e canal do endpoint de pedidos.
+
+### BE-Story 3.6 - Crescimento de top produtos vs periodo anterior
+**Como** frontend (dashboard)  
+**Quero** `growth_pct` por item na receita (e quantidade quando aplicavel)  
+**Para** coluna Cresc. na UI.
+
+Criterios de aceite:
+- Periodo anterior calculado em calendario BRT com mesma duracao do filtro atual.
+- `growth_pct` null ou tratado quando base anterior for zero.
+
 ### BE-Story 3.4 - Mapa de calor por mesa (Saipos salão)
 **Como** gerencia  
 **Quero** agregar pedidos presenciais Saipos por numero de mesa no periodo  
@@ -145,30 +186,30 @@ Criterios de aceite:
 
 ---
 
-## BE-EPIC 4 - Plataforma de Integracoes por Tenant
+## BE-EPIC 4 - Plataforma de Integracoes (Operacao Global — Fase 1)
 
 ### BE-Story 4.1 - Catalogo de conectores
-**Como** sistema  
+**Como** Dev/Admin Global  
 **Quero** manter conectores registrados com metadados  
 **Para** permitir ativacao por tenant de forma padronizada.
 
 Criterios de aceite:
 - Cadastro de provedores suportados no sistema.
 - Estado de ativacao por tenant persistido.
-- API para listagem de conectores por tenant.
+- Rotas `/api/integrations/*` exigem `Permission.SYSTEM_ADMIN`.
 
 ### BE-Story 4.2 - Gestao segura de credenciais
-**Como** Admin Tenant  
+**Como** Dev/Admin Global  
 **Quero** salvar credenciais de integracao com seguranca  
 **Para** operar sem exposicao de segredos.
 
 Criterios de aceite:
 - Credenciais criptografadas em repouso.
 - Segredos nao retornam completos na API.
-- Controle de acesso garante escopo por tenant.
+- Escopo por tenant na persistencia; apenas global altera via API.
 
 ### BE-Story 4.3 - Teste de conexao por conector
-**Como** Admin Tenant  
+**Como** Dev/Admin Global  
 **Quero** validar credenciais antes de ativar  
 **Para** reduzir erro operacional.
 
@@ -268,6 +309,9 @@ Criterios de aceite:
   - analytics: 60 req/min por token (fallback por IP);
   - integracoes: 30 req/min por token (fallback por IP);
   - limite global: 200 req/min por IP.
+- Security headers HTTP (BE-Story 1.6).
+- Lockout de login e cookie refresh com SameSite strict em producao.
+- CI `security-scan.yml` (pip-audit + npm audit) bloqueia HIGH/CRITICAL.
 - CORS restrito por configuracao (`ALLOWED_ORIGINS`) sem wildcard em producao.
 - Excecoes nao tratadas retornam payload padrao sem stack trace:
   - `{ "error": "internal_server_error", "correlation_id": "..." }`
@@ -289,12 +333,11 @@ Criterios de aceite:
 ## Priorizacao Backend
 
 P0:
-- BE-1.1, BE-1.2, BE-1.3
-- BE-1.4
+- BE-1.1, BE-1.2, BE-1.3, BE-1.4, BE-1.5, BE-1.6
 - BE-2.1, BE-2.2, BE-2.3, BE-2.4
-- BE-3.1, BE-3.2, BE-3.3
-- BE-4.1
-- BE-4.2, BE-4.3, BE-4.4
+- BE-3.1, BE-3.2, BE-3.3, BE-3.4, BE-3.5, BE-3.6
+- BE-4.1, BE-4.2, BE-4.3, BE-4.4
+- BE-5.4, BE-5.5
 - BE-6.1, BE-6.2, BE-6.3
 
 P1:

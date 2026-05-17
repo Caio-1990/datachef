@@ -557,8 +557,9 @@ Contrato de autenticacao atualizado para reduzir exposicao do refresh token em p
   - Em `ENVIRONMENT=development`, tambem retorna `refresh_token` no body para fallback local.
 - Cookie:
   - `refresh_token` e setado como `HttpOnly`.
-  - Ambiente atual (dev): `secure=false`, `samesite=lax`, `path=/`.
-  - Producao (recomendado): `secure=true` com HTTPS e politica mais restritiva de cookie conforme dominio final.
+  - **Desenvolvimento** (`localhost` / `127.0.0.1`): `secure=false`, `samesite=strict`, `path=/api/auth/refresh`.
+  - **Producao**: `secure=true`, `samesite=strict`, `path=/api/auth/refresh`; opcional `REFRESH_TOKEN_COOKIE_DOMAIN` quando front e API compartilham dominio pai.
+- Lockout de login: apos 5 falhas, bloqueio 5 min; apos 10 falhas, 30 min (estado em memoria do processo).
 
 ### 7.2 POST `/api/auth/refresh`
 
@@ -593,8 +594,66 @@ Contrato de autenticacao atualizado para reduzir exposicao do refresh token em p
 - O worker `SaiposPollingScheduler` agenda `run_polling_cycle` em **cron 08:30 UTC** (equivalente a **05:30** no fuso padrão de Brasília, UTC−3).
 - Pode ser desabilitado com `SAIPOS_POLLING_ENABLED=false`.
 
+## 9) Tenants — endpoints `/api/tenants` (Dev/Admin Global)
+
+Requer permissao de provisionamento global (`TENANT_CREATE` / equivalente no RBAC).
+
+### 9.1 GET `/api/tenants`
+
+- **Resposta:** `{ "tenants": [ { "id", "name", "slug", "is_active", "created_at", "updated_at" } ] }`
+
+### 9.2 POST `/api/tenants`
+
+Cria tenant e usuario **Administrador** inicial.
+
+**Body (JSON):**
+
+| Campo | Tipo | Obrigatorio |
+|-------|------|-------------|
+| `name` | string | sim |
+| `slug` | string (regex `^[a-z0-9-]+$`) | sim |
+| `admin_email` | email | sim |
+| `admin_password` | string (min 8) | sim |
+| `admin_name` | string | sim (alias aceito: `admin_full_name`) |
+
+**Resposta:** `201` — objeto tenant (`TenantResponse`).
+
+### 9.3 POST `/api/tenants/provision`
+
+Alias legado com resposta estendida: `{ "tenant", "admin_user_id", "admin_email" }`.
+
+---
+
+## 10) Usuarios — endpoints `/api/users` (Admin Tenant)
+
+Requer `USER_MANAGE`. Escopo sempre do `tenant_id` do token (exceto fluxos globais de tenant).
+
+### 10.1 GET `/api/users`
+
+- **Resposta:** `{ "users": [ { "id", "tenant_id", "email", "full_name", "role", "is_active", "created_at", "updated_at" } ] }`
+
+### 10.2 POST `/api/users`
+
+**Body:** `email`, `full_name`, `password` (min 8), `role` — um de: `diretoria`, `gerencia`, `operacional`, `admin_tenant` (uso restrito; admin inicial vem do provisionamento).
+
+### 10.3 PATCH `/api/users/{user_id}`
+
+**Body parcial:** `full_name`, `role`, `is_active`, `password` (opcional).
+
+### 10.4 GET `/api/users/roles`
+
+- **Resposta:** `{ "roles": [ { "code", "name", "permissions": [...] } ] }` — perfis que o solicitante pode atribuir.
+
+---
+
+## 11) Integracoes — autorizacao
+
+Todos os endpoints em `/api/integrations/*` (exceto comportamento documentado em **8**) exigem **Dev/Admin Global** (`SYSTEM_ADMIN` no backend). Admin Tenant **nao** configura credenciais na Fase 1.
+
+---
+
 ## Status desta especificacao
 
 - Este documento define somente contrato (referencia para frontend e integracoes).
-- Secoes **1 a 5** referem-se ao EPIC 3 (dashboard e analytics); a secao **6** documenta a API de logistica entregue na aplicacao; a secao **7** registra o contrato atual de autenticacao; a secao **8** resume integracao Saipos e sync manual.
+- Secoes **1 a 5**: dashboard e analytics; **6**: logistica; **7**: autenticacao; **8**: Saipos/sync; **9**: tenants; **10**: usuarios; **11**: politica de integracoes.
 - Para detalhes de schema JSON atualizados, use o OpenAPI gerado pela API (`/docs`).

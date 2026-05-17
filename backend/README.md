@@ -37,8 +37,14 @@ Backend service for DataChef Phase 1 pilot.
 | `SAIPOS_REQUEST_TIMEOUT_SECONDS` | Timeout HTTP em segundos (padrão `30`) |
 | `REFRESH_TOKEN_COOKIE_DOMAIN` | Opcional (ex.: `.flowbee.com.br`). Define `Domain` do cookie `refresh_token` quando o front e a API não compartilham exatamente o mesmo host; evita `POST /api/auth/refresh` 401 por cookie ausente. |
 
-Credencial por tenant: conector `saipos`, tipo `api_key`, label **Saipos JWT**. Sincronização manual: `POST /api/integrations/saipos/sync` (202).
-1. Add app settings module (`app/core/settings.py`) and load `.env`.
-2. Implement auth + RBAC foundation.
-3. Implement canonical order model and repository layer.
-4. Create first analytics endpoint contracts for dashboard.
+Credencial por tenant: conector `saipos`, tipo `api_key`, label **Saipos JWT**. Sincronização manual: `POST /api/integrations/saipos/sync` (202). Credenciais e rotas de integração exigem perfil global (`SYSTEM_ADMIN`).
+
+## APIs de plataforma (piloto)
+
+| Área | Rotas | Quem |
+|------|-------|------|
+| Tenants | `GET/POST /api/tenants`, `POST /api/tenants/provision` | Dev/Admin Global |
+| Usuários | `GET/POST/PATCH /api/users`, `GET /api/users/roles` | Admin Tenant (`USER_MANAGE`) |
+| Integrações | `/api/integrations/*` | Dev/Admin Global |
+
+Contratos detalhados: `docs/api-contracts.md` (seções 7–11). Segurança: `SECURITY.md` na raiz do repositório.

@@ -29,7 +29,7 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 ---
 
 #### 2. Cookie de Autenticação Seguro
-**Implementação:** `backend/app/api/endpoints/auth.py`  
+**Implementação:** `backend/app/api/routes/auth.py`  
 **Deploy:** Maio 2026  
 **Proteção contra:**
 - XSS (cookie não acessível via JavaScript)

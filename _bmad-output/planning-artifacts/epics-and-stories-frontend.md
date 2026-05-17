@@ -4,6 +4,8 @@
 
 Este backlog contem apenas entregas de interface, experiencia do usuario e consumo de APIs para analytics da Fase 1.
 
+Alinhamento: `prd.md` (CS-01 a CS-06, jornadas J1-J5).
+
 Fora deste documento:
 - implementacao de conectores,
 - persistencia,
@@ -26,13 +28,15 @@ Criterios de aceite:
 
 ### FE-Story 1.2 - Navegacao por abas do produto
 **Como** usuario autenticado  
-**Quero** navegar por Dashboard, Pedidos, Analise de Vendas, Cancelamentos, Performance, Integracoes e Usuarios  
+**Quero** navegar por Dashboard, Pedidos, Analise de Vendas, Cancelamentos, Performance, Logistica e Configuracoes  
 **Para** acessar cada dominio funcional rapidamente.
 
 Criterios de aceite:
-- Rotas das abas implementadas.
+- Rotas das abas implementadas; **Integracoes** apenas para Dev/Admin Global.
+- **Configuracoes** (`/configuracoes`) com abas Usuarios, Perfis e Tenants (Tenants so global).
+- Legado `/usuarios` redireciona para Configuracoes.
 - Destaque de rota ativa funcionando.
-- Controle de acesso por perfil refletido na exibicao de menu.
+- Controle de acesso por perfil refletido no menu.
 
 ---
 
@@ -41,10 +45,11 @@ Criterios de aceite:
 ### FE-Story 2.1 - Cards de KPIs principais
 **Como** diretoria/gerencia  
 **Quero** ver KPIs principais no topo do dashboard  
-**Para** ter leitura executiva imediata.
+**Para** ter leitura executiva imediata (CS-01).
 
 Criterios de aceite:
 - Exibe faturamento bruto, liquido, comissao, ticket medio, volume e cancelamento.
+- Primeira linha de cards com paleta/cores alinhadas a Logistica.
 - Formato numerico padronizado (moeda, percentual, inteiros).
 - Estado vazio e estado de erro previstos.
 
@@ -55,6 +60,7 @@ Criterios de aceite:
 
 Criterios de aceite:
 - Filtros: hoje, 7 dias, 30 dias, personalizado.
+- Datas enviadas a API em fuso de relatorios (`America/Sao_Paulo` via `reportingDates.ts`).
 - Filtro por canal aplicado em todos os widgets da tela.
 - Persistencia de filtro durante navegacao entre abas.
 
@@ -72,6 +78,15 @@ Decisao tecnica:
 - Para a Fase 1, usar polling REST (nao WebSocket) para reduzir complexidade operacional.
 - Reavaliar WebSocket na Fase 2 caso a frequencia/volume exija push em tempo real.
 
+### FE-Story 2.4 - Top produtos com crescimento
+**Como** diretoria/gerencia  
+**Quero** ver coluna de crescimento na tabela de top produtos  
+**Para** comparar com o periodo anterior equivalente em calendario.
+
+Criterios de aceite:
+- Coluna **Cresc.** exibe `growth_pct` de receita (ou quantidade conforme coluna).
+- Tratamento de divisao por zero / sem periodo anterior (ex.: `—` ou 0%).
+
 ---
 
 ## FE-EPIC 3 - Abas Analiticas
@@ -84,6 +99,7 @@ Decisao tecnica:
 Criterios de aceite:
 - Grafico de volume temporal.
 - Distribuicao por status.
+- Grafico **pedidos por dia da semana** (`weekday_distribution` da API de pedidos).
 - Filtros globais aplicados na aba.
 
 ### FE-Story 3.2 - Aba Analise de Vendas
@@ -115,34 +131,44 @@ Criterios de aceite:
 - Distribuicao por status operacional.
 - Tempos medios entre etapas quando houver timestamps.
 - Recorte por horario e canal.
-- Mapa de calor por mesa do salão quando houver `table_number` em pedidos Saipos (via `GET /api/analytics/table-heatmap`).
+- Mapa de calor por mesa do salao quando houver `table_number` em pedidos Saipos (via `GET /api/analytics/table-heatmap`).
+
+### FE-Story 3.5 - Aba Logistica
+**Como** gerencia  
+**Quero** KPIs e entregas em andamento  
+**Para** acompanhar delivery sem alterar registros (RF-09).
+
+Criterios de aceite:
+- Cards de KPI com estilo visual consistente com Dashboard.
+- Ranking de motoboys e lista com filtro `status=in_progress`.
+- Contrato conforme `docs/api-contracts.md` secao 6.
 
 ---
 
-## FE-EPIC 4 - Modulo Integracoes (UI Self-service)
+## FE-EPIC 4 - Modulo Integracoes (UI — Dev/Admin Global)
 
 ### FE-Story 4.1 - Catalogo de conectores
-**Como** Admin Tenant  
-**Quero** visualizar provedores disponiveis e seus estados  
-**Para** administrar integracoes do meu restaurante.
+**Como** Dev/Admin Global  
+**Quero** visualizar provedores, credenciais e saude por tenant  
+**Para** operar integracoes do piloto (J1).
 
 Criterios de aceite:
+- Pagina Integracoes inacessivel a outros perfis (rota + item de menu).
 - Lista de conectores renderiza nome, status e ultima sincronizacao.
 - Estado visual padronizado (ativa, pendente, erro_auth, erro_rate_limit, desconectada).
-- Acao de visualizar detalhes por conector.
 
 ### FE-Story 4.2 - Formulario de credenciais
-**Como** Admin Tenant  
+**Como** Dev/Admin Global  
 **Quero** cadastrar/editar credenciais por conector  
-**Para** habilitar coleta de dados de forma autonoma.
+**Para** habilitar coleta de dados do tenant.
 
 Criterios de aceite:
-- Formulario suporta API key, client id/secret, token e webhook secret.
+- Formulario suporta API key, client id/secret, token e webhook secret (incl. Saipos JWT).
 - Campos sensiveis mascarados.
 - Feedback de sucesso/erro claro ao salvar.
 
 ### FE-Story 4.3 - Teste de conexao
-**Como** Admin Tenant  
+**Como** Dev/Admin Global  
 **Quero** testar credenciais antes de ativar  
 **Para** evitar integracao quebrada.
 
@@ -153,27 +179,46 @@ Criterios de aceite:
 
 ---
 
-## FE-EPIC 5 - Usuarios e Permissoes (UI)
+## FE-EPIC 5 - Configuracoes (Tenants, Usuarios e Perfis)
 
 ### FE-Story 5.1 - Gestao de usuarios do tenant
 **Como** Admin Tenant  
-**Quero** cadastrar e editar usuarios  
-**Para** controlar acesso da equipe.
+**Quero** cadastrar e editar usuarios internos  
+**Para** controlar acesso da equipe (J2).
 
 Criterios de aceite:
-- Criacao, edicao e inativacao de usuario pela interface.
-- Associacao de perfil no cadastro.
-- Lista de usuarios com busca/filtro simples.
+- Aba Usuarios em Configuracoes: criacao, edicao e inativacao.
+- Perfis permitidos: Diretoria, Gerencia, Operacional (nao criar outro Admin Tenant).
+- Lista com busca/filtro simples.
 
-### FE-Story 5.2 - Experiencia baseada em permissao
+### FE-Story 5.2 - Provisionamento de tenants (global)
+**Como** Dev/Admin Global  
+**Quero** criar tenant e administrador inicial na mesma acao  
+**Para** onboarding de novo restaurante (J1).
+
+Criterios de aceite:
+- Aba Tenants com formulario nome, slug, e-mail/senha/nome do admin.
+- Chamada `POST /api/tenants` (ou provision) com feedback de sucesso/erro.
+- Listagem de tenants existentes.
+
+### FE-Story 5.3 - Experiencia baseada em permissao
 **Como** usuario com perfil especifico  
 **Quero** ver apenas telas e acoes permitidas  
-**Para** operar sem exposicao indevida de dados.
+**Para** operar sem exposicao indevida de dados (J3-J5).
 
 Criterios de aceite:
-- Itens de menu bloqueados nao aparecem (ou ficam desabilitados conforme padrao definido).
+- Itens de menu ocultos ou bloqueados conforme RBAC.
 - Rotas sem permissao redirecionam com mensagem apropriada.
-- Dados sensiveis respeitam perfil ao renderizar.
+- Operacional com acesso de leitura ao dashboard quando permitido.
+
+### FE-Story 5.4 - Aba Perfis (informativa)
+**Como** Admin Tenant  
+**Quero** consultar permissoes por perfil  
+**Para** entender o que cada papel pode fazer.
+
+Criterios de aceite:
+- Aba Perfis lista roles retornados por `GET /api/users/roles`.
+- Somente leitura na Fase 1 (sem edicao de matriz de permissoes).
 
 ---
 
@@ -181,12 +226,10 @@ Criterios de aceite:
 
 P0:
 - FE-1.1, FE-1.2
-- FE-2.1, FE-2.2, FE-2.3
-- FE-3.1, FE-3.2, FE-3.3, FE-3.4
-- FE-4.2, FE-4.3
-- FE-5.2
+- FE-2.1, FE-2.2, FE-2.3, FE-2.4
+- FE-3.1, FE-3.2, FE-3.3, FE-3.4, FE-3.5
+- FE-4.1, FE-4.2, FE-4.3
+- FE-5.1, FE-5.2, FE-5.3
 
 P1:
-- FE-4.1
-- FE-5.1
-
+- FE-5.4

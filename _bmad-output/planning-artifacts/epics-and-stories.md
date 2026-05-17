@@ -8,16 +8,20 @@ Para organizar a execucao por disciplina, este backlog foi desdobrado em:
 
 Use este documento como visao consolidada e os dois arquivos acima como fonte principal de planejamento detalhado.
 
+**Fonte de verdade de produto:** `prd.md` (revisado maio/2026). Rastreio:
+- **CS-01 a CS-06** — criterios de sucesso do piloto
+- **J1 a J5** — jornadas (provisionamento global, gestao de equipe, consulta analitica)
+
 ---
 
 ## Visao de Priorizacao
 
 Ordem de execucao orientada para reduzir risco:
-1. Fundacao de plataforma (auth, RBAC, tenant, observabilidade)
-2. Integracao iFood e modelo canonico
+1. Fundacao de plataforma (auth, RBAC, tenant, Configuracoes, seguranca)
+2. Integracao iFood e modelo canonico (+ Saipos no piloto)
 3. Estrutura de frontend e dashboard geral
-4. Abas analiticas e KPIs
-5. Plataforma de integracoes self-service por tenant
+4. Abas analiticas e KPIs (incl. Logistica RF-09)
+5. Plataforma de integracoes operada pelo **Dev/Admin Global** (nao self-service do Admin Tenant na Fase 1)
 6. Integracoes adicionais (Goomer, Food Delivery, ACCO)
 7. Hardening, testes e entrega
 
@@ -33,13 +37,15 @@ Objetivo: estabelecer base segura e escalavel para o piloto.
 
 ### Story 1.1 - Provisionamento de tenant e isolamento de dados
 **Como** Dev/Admin Global  
-**Quero** criar e provisionar tenants  
-**Para** isolar dados por cliente e permitir escala SaaS.
+**Quero** criar tenant e usuario Administrador inicial  
+**Para** isolar dados por cliente e permitir escala SaaS (J1).
 
 Criterios de aceite:
-- Tenant e criado com identificador unico.
+- `POST /api/tenants` cria tenant (nome, slug) e admin (`admin_email`, `admin_password`, `admin_name`).
+- `GET /api/tenants` lista tenants (somente permissao global).
 - Dados de usuarios e operacao ficam isolados por tenant.
 - Acesso cruzado entre tenants e bloqueado.
+- UI: Configuracoes → aba Tenants (Dev Global).
 
 ### Story 1.2 - Autenticacao JWT com refresh token
 **Como** usuario autenticado  
@@ -70,6 +76,28 @@ Criterios de aceite:
 - Audit log registra login, alteracao de permissao e alteracao de credenciais.
 - Segredos nao ficam hardcoded no codigo.
 - Segredos sao carregados por variavel de ambiente/Docker Secrets.
+
+### Story 1.5 - Configuracoes (usuarios e perfis por tenant)
+**Como** Admin Tenant  
+**Quero** cadastrar e editar usuarios internos (Diretoria, Gerencia, Operacional)  
+**Para** controlar acesso da equipe (J2).
+
+Criterios de aceite:
+- APIs `GET/POST/PATCH /api/users` e `GET /api/users/roles` com `USER_MANAGE`.
+- UI Configuracoes → aba Usuarios com criacao, edicao e inativacao.
+- Admin Tenant nao cria outro Admin Tenant nem acessa aba Tenants.
+
+### Story 1.6 - Hardening de autenticacao e CI de seguranca
+**Como** equipe de engenharia  
+**Quero** reforcar superficie de ataque em auth e dependencias  
+**Para** reduzir risco no piloto.
+
+Criterios de aceite:
+- Headers HTTP de seguranca (`middleware/security.py`).
+- Cookie refresh: `HttpOnly`, `Secure` (fora de localhost), `SameSite=strict`, `path=/api/auth/refresh`.
+- Lockout progressivo de login (5 falhas / 5 min; 10 falhas / 30 min).
+- Workflow `security-scan.yml` (pip-audit + npm audit) bloqueia HIGH/CRITICAL.
+- Documentado em `SECURITY.md`.
 
 ---
 
@@ -126,12 +154,13 @@ Objetivo: transformar o mock aprovado em produto navegavel conectado.
 
 ### Story 3.1 - Estrutura de navegacao por abas
 **Como** usuario do sistema  
-**Quero** navegar por Dashboard, Pedidos, Analise de Vendas, Cancelamentos e Performance  
+**Quero** navegar por Dashboard, Pedidos, Analise de Vendas, Cancelamentos, Performance, Logistica e Configuracoes  
 **Para** consumir indicadores por dominio de forma clara.
 
 Criterios de aceite:
-- Menu principal contem abas definidas no PRD.
-- Estado de aba ativa e consistente.
+- Menu principal conforme PRD; **Integracoes** visivel apenas para Dev/Admin Global.
+- **Configuracoes** substitui legado "Usuarios e Perfis"; `/usuarios` redireciona.
+- Estado de aba ativa e consistente; RBAC refletido no menu.
 - Layout respeita identidade visual aprovada.
 
 ### Story 3.2 - Dashboard Visao Geral com filtros globais
@@ -140,8 +169,10 @@ Criterios de aceite:
 **Para** ter panorama rapido da operacao.
 
 Criterios de aceite:
-- Filtros: hoje, 7 dias, 30 dias e periodo customizado.
+- Filtros: hoje, 7 dias, 30 dias e periodo customizado (fuso `America/Sao_Paulo`).
 - KPIs minimos: faturamento bruto, liquido, comissao, ticket medio, volume, cancelamento.
+- Cards da primeira linha com codigo visual alinhado a Logistica (CS-01).
+- Top produtos com coluna **Cresc.** (% receita vs periodo anterior em calendario BRT).
 - Falhas de carregamento exibem estado de erro amigavel.
 
 ### Story 3.3 - Snapshot de status operacional
@@ -168,6 +199,7 @@ Objetivo: consolidar leitura operacional/financeira por dominio.
 Criterios de aceite:
 - Grafico de volume por tempo.
 - Distribuicao por status.
+- Grafico **pedidos por dia da semana** (ISO 1=seg … 7=dom), estilo Performance por hora.
 - Filtros por periodo e canal aplicados.
 
 ### Story 4.2 - Aba Analise de Vendas
@@ -212,38 +244,38 @@ Criterios de aceite:
 
 ---
 
-## EPIC 5 - Modulo de Integracoes (Self-service por Tenant)
+## EPIC 5 - Modulo de Integracoes (Operacao Global — Fase 1)
 
-Objetivo: permitir que cada cliente configure suas proprias chaves por provedor.
+Objetivo: permitir que o **Dev/Admin Global** configure credenciais e saude por tenant (RF-07, RF-08). Self-service pelo Admin Tenant fica para pos-piloto.
 
-### Story 5.1 - Catalogo de conectores no tenant
-**Como** Admin Tenant  
-**Quero** ver conectores disponiveis  
-**Para** ativar apenas os provedores usados pelo meu restaurante.
+### Story 5.1 - Catalogo de conectores (global)
+**Como** Dev/Admin Global  
+**Quero** ver conectores e estado por tenant  
+**Para** ativar provedores do restaurante apos provisionamento (J1 passo 3).
 
 Criterios de aceite:
-- Tela lista conectores suportados.
+- Tela Integracoes acessivel apenas a `dev_admin_global` (menu + rota).
+- API `/api/integrations/*` exige `SYSTEM_ADMIN`.
 - Estado de ativacao por conector visivel.
-- Apenas Admin Tenant pode alterar configuracao.
 
-### Story 5.2 - Cadastro e atualizacao de credenciais
-**Como** Admin Tenant  
-**Quero** cadastrar credenciais por conector  
-**Para** habilitar a coleta de dados da minha operacao.
+### Story 5.2 - Cadastro e atualizacao de credenciais (global)
+**Como** Dev/Admin Global  
+**Quero** cadastrar credenciais por conector e tenant  
+**Para** habilitar coleta de dados do piloto.
 
 Criterios de aceite:
-- Suporta tipos de credencial definidos no PRD.
+- Suporta tipos de credencial definidos no PRD (incl. Saipos JWT).
 - Campos sensiveis mascarados na UI.
-- Credenciais armazenadas de forma segura.
+- Credenciais criptografadas em repouso; segredo nao retorna completo na API.
 
 ### Story 5.3 - Teste de conexao e status da integracao
-**Como** Admin Tenant  
+**Como** Dev/Admin Global  
 **Quero** validar conexao antes de ativar  
 **Para** evitar integracoes quebradas em producao.
 
 Criterios de aceite:
 - Acao de "Testar conexao" retorna resultado claro.
-- Status padronizados exibidos (ativa, pendente, erro_auth, erro_rate_limit, desconectada).
+- Status padronizados (ativa, pendente, erro_auth, erro_rate_limit, desconectada).
 - Ultima sincronizacao e ultimo erro visiveis.
 
 ### Story 5.4 - Auditoria de mudancas de credenciais
@@ -292,6 +324,25 @@ Criterios de aceite:
 - Pedidos consolidados no mesmo modelo canonico.
 - Canal ACCO disponivel em filtros e comparativos.
 
+### Story 6.4 - Conector Saipos (POS)
+**Como** sistema  
+**Quero** ingerir vendas Saipos com canal e mesa  
+**Para** alimentar analytics de salao e deduplicar parceiros.
+
+Criterios de aceite:
+- Polling agendado e sync manual (`POST /api/integrations/saipos/sync`).
+- Mapeamento de parceiros (iFood, Accon, Goomer) e `table_number` quando aplicavel.
+- Dados visiveis em Performance (heatmap) e filtros por fonte.
+
+### Story 6.5 - Logistica (API + UI somente leitura)
+**Como** gerencia  
+**Quero** KPIs e lista de entregas  
+**Para** acompanhar operacao de delivery (RF-09).
+
+Criterios de aceite:
+- Endpoints documentados em `docs/api-contracts.md` secao 6.
+- UI Logistica com cards coloridos e filtros alinhados ao dashboard.
+
 ---
 
 ## EPIC 7 - Hardening, Testes e Entrega
@@ -315,7 +366,8 @@ Criterios de aceite:
 
 Criterios de aceite:
 - HTTPS ativo e validado.
-- Rate limiting ativo.
+- Rate limiting ativo (auth, analytics, integracoes, global).
+- Headers de seguranca, lockout de login e scan de dependencias (Story 1.6).
 - Logs estruturados com correlacao por requisicao/integracao.
 - CORS restrito por lista de origens permitidas (`ALLOWED_ORIGINS`).
 - Handler global de erro sem vazamento de stack trace para cliente, com `correlation_id` para suporte.
@@ -338,7 +390,7 @@ Criterios de aceite:
 - Dias 3-6: EPIC 2 (iFood base)
 - Dias 5-8: EPIC 3
 - Dias 8-14: EPIC 4
-- Dias 13-16: EPIC 5
+- Dias 13-16: EPIC 5 (operacao global)
 - Dias 7-12 e 14-16: EPIC 6 (conectores secundarios)
 - Dias 16-20: EPIC 7
 
@@ -347,12 +399,12 @@ Criterios de aceite:
 ## Backlog de Historias Prioritarias (MVP Piloto)
 
 Prioridade P0:
-- 1.1, 1.2, 1.3, 1.4
+- 1.1, 1.2, 1.3, 1.4, 1.5, 1.6
 - 2.1, 2.2, 2.3, 2.4
 - 3.1, 3.2, 3.3
 - 4.1, 4.2, 4.3, 4.4, 4.5
-- 5.1
-- 5.2, 5.3
+- 5.1, 5.2, 5.3
+- 6.4, 6.5
 - 7.1, 7.2, 7.3
 
 Prioridade P1:
