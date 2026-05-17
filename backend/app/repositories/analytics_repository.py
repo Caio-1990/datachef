@@ -145,6 +145,26 @@ class AnalyticsRepository:
         rows = (await self.session.execute(stmt)).all()
         return [(row.bucket, row.orders_count) for row in rows]
 
+    async def get_orders_weekday_distribution(
+        self,
+        *,
+        tenant_id: str,
+        start_dt: datetime,
+        end_dt: datetime,
+        source: str | None,
+    ) -> list[tuple[int, int]]:
+        """ISODOW 1=segunda … 7=domingo (America/Sao_Paulo)."""
+        filters = self._filters(tenant_id=tenant_id, start_dt=start_dt, end_dt=end_dt, source=source)
+        weekday_expr = extract("isodow", func.timezone(REPORT_TZ_NAME, OrderORM.created_at)).label("weekday")
+        stmt = (
+            select(weekday_expr, func.count(OrderORM.id).label("orders_count"))
+            .where(and_(*filters))
+            .group_by(weekday_expr)
+            .order_by(weekday_expr)
+        )
+        rows = (await self.session.execute(stmt)).all()
+        return [(int(row.weekday), int(row.orders_count or 0)) for row in rows]
+
     async def get_sales_by_source(
         self,
         *,
@@ -238,6 +258,25 @@ class AnalyticsRepository:
         source: str | None,
         item_names: list[str],
     ) -> dict[str, float]:
+        metrics = await self.get_item_metrics_for_names(
+            tenant_id=tenant_id,
+            start_dt=start_dt,
+            end_dt=end_dt,
+            source=source,
+            item_names=item_names,
+        )
+        return {name: qty for name, (qty, _) in metrics.items()}
+
+    async def get_item_metrics_for_names(
+        self,
+        *,
+        tenant_id: str,
+        start_dt: datetime,
+        end_dt: datetime,
+        source: str | None,
+        item_names: list[str],
+    ) -> dict[str, tuple[float, float]]:
+        """Retorna (quantidade, receita) por item_name no período."""
         if not item_names:
             return {}
         filters = self._filters_non_cancelled(
@@ -250,13 +289,14 @@ class AnalyticsRepository:
             select(
                 OrderItemORM.item_name,
                 func.coalesce(func.sum(OrderItemORM.quantity), 0).label("quantity"),
+                func.coalesce(func.sum(OrderItemORM.total_price), 0).label("revenue"),
             )
             .join(OrderORM, OrderORM.id == OrderItemORM.order_id)
             .where(and_(*filters))
             .group_by(OrderItemORM.item_name)
         )
         rows = (await self.session.execute(stmt)).all()
-        return {row.item_name: float(row.quantity) for row in rows}
+        return {row.item_name: (float(row.quantity), float(row.revenue)) for row in rows}
 
     async def get_revenue_timeseries(
         self,
@@ -480,6 +520,114 @@ class AnalyticsRepository:
             .order_by(OrderORM.source.asc())
         )
         return (await self.session.execute(stmt)).all()
+
+    @staticmethod
+    def _delivery_analytics_source_filter_sql(source: str | None) -> str:
+        """Restringe entregas Foody ao mesmo canal dos pedidos (quando aplicável)."""
+        if source is None:
+            return ""
+        s = str(source).strip().lower()
+        if s in ("all", "food_delivery"):
+            return ""
+        if s == "ifood":
+            return "AND LOWER(COALESCE(origin_source, '')) = 'ifood'"
+        if s == "goomer":
+            return "AND LOWER(COALESCE(origin_source, '')) = 'goomer'"
+        if s in ("accon", "acco"):
+            return "AND LOWER(COALESCE(origin_source, '')) IN ('accon', 'acco')"
+        if s in ("outros", "saipos", "pdv"):
+            return "AND 1=0"
+        return ""
+
+    async def get_delivery_performance_status_counts(
+        self,
+        *,
+        tenant_id: str,
+        start_dt: datetime,
+        end_dt: datetime,
+        source: str | None,
+        hour_from: int | None,
+        hour_to: int | None,
+    ) -> list[tuple[str, int]]:
+        src_sql = self._delivery_analytics_source_filter_sql(source)
+        if src_sql == "AND 1=0":
+            return []
+        hour_parts: list[str] = []
+        params: dict[str, object] = {
+            "tenant_id": tenant_id,
+            "start_dt": start_dt,
+            "end_dt": end_dt,
+            "report_tz": REPORT_TZ_NAME,
+        }
+        if hour_from is not None:
+            hour_parts.append("EXTRACT(HOUR FROM timezone(:report_tz, created_at)) >= :hour_from")
+            params["hour_from"] = hour_from
+        if hour_to is not None:
+            hour_parts.append("EXTRACT(HOUR FROM timezone(:report_tz, created_at)) <= :hour_to")
+            params["hour_to"] = hour_to
+        hour_sql = f" AND {' AND '.join(hour_parts)}" if hour_parts else ""
+        stmt = text(
+            f"""
+            WITH classified AS (
+                SELECT CASE
+                    WHEN LOWER(TRIM(COALESCE(status, ''))) IN ('cancelled', 'canceled') THEN 'cancelled'
+                    WHEN delivered_at IS NOT NULL OR LOWER(TRIM(COALESCE(status, ''))) = 'closed' THEN 'delivered'
+                    WHEN collected_at IS NOT NULL THEN 'dispatched'
+                    WHEN accepted_at IS NOT NULL THEN 'confirmed'
+                    WHEN dispatched_at IS NOT NULL THEN 'pending'
+                    WHEN ready_at IS NOT NULL THEN 'preparing'
+                    ELSE 'preparing'
+                END AS canonical_status
+                FROM deliveries
+                WHERE tenant_id = :tenant_id
+                  AND created_at >= :start_dt
+                  AND created_at < :end_dt
+                  {src_sql}
+                  {hour_sql}
+            )
+            SELECT canonical_status, COUNT(*)::int AS orders_count
+            FROM classified
+            GROUP BY canonical_status
+            ORDER BY canonical_status
+            """
+        )
+        rows = (await self.session.execute(stmt, params)).all()
+        return [(str(row.canonical_status), int(row.orders_count or 0)) for row in rows]
+
+    async def get_delivery_avg_prep_minutes_today(
+        self,
+        *,
+        tenant_id: str,
+        source: str | None,
+    ) -> tuple[float | None, int]:
+        """Tempo médio de preparo (ready/collected − criação) para entregas concluídas hoje (America/Sao_Paulo)."""
+        src_sql = self._delivery_analytics_source_filter_sql(source)
+        if src_sql == "AND 1=0":
+            return None, 0
+        params: dict[str, object] = {"tenant_id": tenant_id, "report_tz": REPORT_TZ_NAME}
+        stmt = text(
+            f"""
+            SELECT AVG(prep_mins) AS avg_prep, COUNT(*)::int AS n
+            FROM (
+                SELECT EXTRACT(EPOCH FROM (COALESCE(ready_at, collected_at) - created_at)) / 60.0 AS prep_mins
+                FROM deliveries
+                WHERE tenant_id = :tenant_id
+                  AND delivered_at IS NOT NULL
+                  AND created_at IS NOT NULL
+                  AND COALESCE(ready_at, collected_at) IS NOT NULL
+                  AND (timezone(:report_tz, delivered_at))::date =
+                      (timezone(:report_tz, CURRENT_TIMESTAMP))::date
+                  {src_sql}
+            ) q
+            WHERE prep_mins IS NOT NULL AND prep_mins >= 0 AND prep_mins <= 600
+            """
+        )
+        row = (await self.session.execute(stmt, params)).one()
+        avg_prep = row.avg_prep
+        n = int(row.n or 0)
+        if avg_prep is None or n == 0:
+            return None, 0
+        return float(avg_prep), n
 
     async def get_table_heatmap(
         self,

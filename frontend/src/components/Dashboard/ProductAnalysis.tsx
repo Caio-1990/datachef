@@ -8,7 +8,15 @@ import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { SalesData } from "@/types/api";
 
-const COLORS = ["#ea1d2c", "#f97316", "#22c55e", "#3b82f6", "#8b5cf6"];
+const CHANNEL_COLORS: Record<string, string> = {
+  ifood: "#ea1d2c",
+  goomer: "#f97316",
+  accon: "#22c55e",
+  food_delivery: "#3b82f6",
+  outros: "#8b5cf6",
+};
+
+const HIDDEN_CHANNEL_SOURCES = new Set(["saipos", "pdv", "acco"]);
 
 export function ProductAnalysis() {
   const { dateRange, source } = useFilters();
@@ -34,11 +42,12 @@ export function ProductAnalysis() {
   }, [api, dateRange.endDate, dateRange.startDate, source]);
 
   const channelData = useMemo(() => {
-    const total = data?.sales_by_source.reduce((acc, item) => acc + item.gross_revenue, 0) ?? 0;
-    return (data?.sales_by_source ?? []).map((item, index) => ({
+    const rows = (data?.sales_by_source ?? []).filter((item) => !HIDDEN_CHANNEL_SOURCES.has(item.source.toLowerCase()));
+    const total = rows.reduce((acc, item) => acc + item.gross_revenue, 0);
+    return rows.map((item) => ({
       name: formatOrderSourceLabel(item.source),
       value: total > 0 ? Number(((item.gross_revenue / total) * 100).toFixed(1)) : 0,
-      color: COLORS[index % COLORS.length],
+      color: CHANNEL_COLORS[item.source.toLowerCase()] ?? "#94a3b8",
     }));
   }, [data]);
 
@@ -46,11 +55,13 @@ export function ProductAnalysis() {
     () =>
       (data?.top_items_by_revenue ?? []).map((item) => {
         const vol = data?.top_items_by_volume.find((v) => v.item_name === item.item_name);
+        const qty = item.quantity ?? vol?.quantity ?? 0;
+        const growthPct = item.growth_pct ?? vol?.growth_pct ?? null;
         return {
           name: item.item_name,
-          sales: (vol?.quantity ?? 0).toFixed(0),
+          sales: Number(qty).toFixed(0),
           revenue: item.revenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
-          growthPct: vol?.growth_pct ?? null,
+          growthPct,
         };
       }),
     [data],
@@ -104,7 +115,9 @@ export function ProductAnalysis() {
       <Card className="col-span-4 border-none shadow-sm">
         <CardHeader>
           <CardTitle className="text-lg font-semibold text-slate-900">Top Produtos</CardTitle>
-          <CardDescription>Produtos mais vendidos e performance</CardDescription>
+          <CardDescription>
+            Produtos mais vendidos e performance. Cresc. compara a receita com o período anterior de mesmo tamanho.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>

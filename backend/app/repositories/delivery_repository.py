@@ -239,12 +239,14 @@ class DeliveryRepository:
                 ) AS in_progress,
                 COUNT(*) FILTER (WHERE delivered_at IS NOT NULL) AS total_deliveries,
                 AVG(EXTRACT(EPOCH FROM (accepted_at - dispatched_at)) / 60.0) FILTER (
-                    WHERE delivered_at IS NOT NULL
-                      AND accepted_at IS NOT NULL
+                    WHERE accepted_at IS NOT NULL
                       AND dispatched_at IS NOT NULL
+                      AND accepted_at >= dispatched_at
                 ) AS avg_accept_minutes,
-                AVG(EXTRACT(EPOCH FROM (delivered_at - dispatched_at)) / 60.0) FILTER (
-                    WHERE delivered_at IS NOT NULL AND dispatched_at IS NOT NULL
+                AVG(EXTRACT(EPOCH FROM (delivered_at - collected_at)) / 60.0) FILTER (
+                    WHERE delivered_at IS NOT NULL
+                      AND collected_at IS NOT NULL
+                      AND delivered_at >= collected_at
                 ) AS avg_delivery_minutes,
                 AVG(EXTRACT(EPOCH FROM (delivered_at - created_at)) / 60.0) FILTER (
                     WHERE delivered_at IS NOT NULL

@@ -164,15 +164,21 @@ class BaseOpenDeliveryClient:
         event_ids: list[str],
         merchant_id: str | None = None,
     ) -> None:
+        """
+        Acknowledge events by their IDs.
+        Open Delivery API expects: [{"id": "uuid-1"}, {"id": "uuid-2"}]
+        Not: {"ids": ["uuid-1", "uuid-2"]} or {"events": [...]}
+        """
         if not event_ids:
             return
         headers = self._get_headers(access_token=access_token, merchant_id=merchant_id)
-        body = {"events": [{"id": event_id} for event_id in event_ids]}
+        # CORREÇÃO: Array de objetos na raiz, não objeto com chave "events" ou "ids"
+        payload = [{"id": event_id} for event_id in event_ids]
         response = await self._request(
             "POST",
             self._url(self.events_ack_path),
             headers=headers,
-            json_body=body,
+            json_body=payload,
         )
         self._raise_for_status(response)
 

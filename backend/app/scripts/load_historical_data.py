@@ -2,15 +2,16 @@
 Carga historica por canal e periodo (CLI).
 
 Uso (a partir do diretorio `backend/`):
-  python app/scripts/load_historical_data.py --source food_delivery --start-date 2025-01-01 --end-date 2026-05-03 --tenant-id t-platform-001
+  python app/scripts/load_historical_data.py --source food_delivery --start-date 2025-01-01 --end-date 2026-05-16 --tenant-id t-platform-001
+
+  # Janelas menores (evita timeout na API / resposta grande):
+  python app/scripts/load_historical_data.py --source food_delivery --start-date 2025-01-01 --end-date 2026-05-16 --tenant-id t-platform-001 --chunk-days 7
 
 Food Delivery (Foody):
-  - Janelas mensais em America/Sao_Paulo; dentro de cada mes, paginacao quando get_orders retorna 500 itens:
-    avanca startDate para depois do campo date do ultimo pedido (+1s), ate retornar <500 ou lista vazia.
-  - Limite API Foody: 100 req/min — pausa de 0,5s entre paginas do mesmo mes; 1s entre meses; em HTTP 429 aguarda 60s e retenta a mesma requisicao.
-  - Idempotente: reutiliza DeliveryService.upsert_foody_delivery (chave foody_uid por tenant).
-
-Accon / iFood / Goomer: ver funcoes dedicadas (Accon sem HTTP ate confirmar endpoint de listagem).
+  - Janelas de N dias (padrao 7) em America/Sao_Paulo; paginacao quando get_orders retorna 500 itens.
+  - Limite API Foody: 100 req/min — 0,5s entre paginas; 1s entre janelas; HTTP 429 → 60s e retenta.
+  - Idempotente: upsert por (tenant_id, foody_uid) — seguro reexecutar apos truncate parcial.
+  - Timestamps: DeliveryService interpreta ISO da API (offset ou naive BRT) e grava timestamptz em UTC.
 """
 from __future__ import annotations
 
@@ -23,7 +24,6 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
-# Rodar como `python app/scripts/load_historical_data.py` a partir de `backend/`
 _BACKEND_ROOT = Path(__file__).resolve().parents[2]
 if str(_BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(_BACKEND_ROOT))
@@ -46,8 +46,27 @@ def _parse_date(value: str) -> date:
     return date.fromisoformat(value.strip())
 
 
+def _today_brt() -> date:
+    return datetime.now(BR_TZ).date()
+
+
+def _day_ranges(start: date, end: date, chunk_days: int) -> list[tuple[date, date]]:
+    """Particiona [start, end] em segmentos de ate chunk_days dias (calendario local)."""
+    if start > end:
+        raise ValueError("start-date deve ser <= end-date")
+    if chunk_days < 1:
+        raise ValueError("chunk-days deve ser >= 1")
+    ranges: list[tuple[date, date]] = []
+    cursor = start
+    while cursor <= end:
+        seg_end = min(cursor + timedelta(days=chunk_days - 1), end)
+        ranges.append((cursor, seg_end))
+        cursor = seg_end + timedelta(days=1)
+    return ranges
+
+
 def _month_ranges(start: date, end: date) -> list[tuple[date, date]]:
-    """Meses calendario (inicio/fim em date local) que intersectam [start, end]."""
+    """Meses calendario que intersectam [start, end] (legado; preferir _day_ranges)."""
     if start > end:
         raise ValueError("start-date deve ser <= end-date")
     ranges: list[tuple[date, date]] = []
@@ -111,7 +130,7 @@ async def _resolve_foody_token(*, tenant_id: str) -> str:
     raise FoodDeliveryApiError(400, "Credencial Foody Token nao configurada.")
 
 
-async def _get_orders_month_with_retry(
+async def _get_orders_with_retry(
     *,
     client: FoodDeliveryClient,
     token: str,
@@ -123,26 +142,26 @@ async def _get_orders_month_with_retry(
             return await client.get_orders(token=token, start_date=start_dt, end_date=end_dt)
         except FoodDeliveryApiError as exc:
             if exc.status_code == 429:
-                logger.warning("Foody HTTP 429 — aguardando 60s antes de retentar a mesma janela mensal.")
+                logger.warning("Foody HTTP 429 — aguardando 60s antes de retentar a mesma janela.")
                 await asyncio.sleep(60.0)
                 continue
             raise
 
 
-async def load_month_food_delivery(
+async def load_chunk_food_delivery(
     *,
     client: FoodDeliveryClient,
     tenant_id: str,
     token: str,
-    month_start: date,
-    month_end: date,
+    chunk_start: date,
+    chunk_end: date,
 ) -> tuple[int, int]:
     """
-    Carrega um mes com paginacao Foody (500 = possivel continuar).
+    Carrega um segmento [chunk_start, chunk_end] com paginacao Foody (500 = possivel continuar).
     Retorna (total_linhas_api, total_upserts_nao_nulos).
     """
-    end_dt = _br_end_of_day(month_end)
-    current_start = _br_start_of_day(month_start)
+    end_dt = _br_end_of_day(chunk_end)
+    current_start = _br_start_of_day(chunk_start)
     total_api_rows = 0
     total_upserted = 0
     page = 1
@@ -151,35 +170,33 @@ async def load_month_food_delivery(
     while page <= max_pages:
         if current_start > end_dt:
             break
-        orders = await _get_orders_month_with_retry(
+        orders = await _get_orders_with_retry(
             client=client, token=token, start_dt=current_start, end_dt=end_dt
         )
         if not orders:
             break
-        total_api_rows += len(orders)
-        for order in orders:
-            if not isinstance(order, dict):
-                continue
-            async with SessionLocal() as session:
-                svc = DeliveryService(session)
-                row = await svc.upsert_foody_delivery(tenant_id=tenant_id, payload=order)
-                if row is not None:
-                    total_upserted += 1
+        dict_orders = [o for o in orders if isinstance(o, dict)]
+        total_api_rows += len(dict_orders)
+
+        async with SessionLocal() as session:
+            svc = DeliveryService(session)
+            _, persisted = await svc.upsert_foody_deliveries_batch(tenant_id=tenant_id, payloads=dict_orders)
+            total_upserted += persisted
 
         if len(orders) < 500:
             break
 
         last = orders[-1]
         if not isinstance(last, dict):
-            logger.warning("Paginacao: ultimo item da pagina nao e dict; interrompendo mes.")
+            logger.warning("Paginacao: ultimo item da pagina nao e dict; interrompendo chunk.")
             break
         last_dt = _parse_foody_order_date(last.get("date"))
         if last_dt is None:
-            logger.warning("Paginacao: ultimo pedido sem date parseavel (%r); interrompendo mes.", last.get("date"))
+            logger.warning("Paginacao: ultimo pedido sem date parseavel (%r); interrompendo chunk.", last.get("date"))
             break
         next_start = last_dt + timedelta(seconds=1)
         if next_start <= current_start:
-            logger.warning("Paginacao: cursor nao avancou (%s -> %s); interrompendo mes.", current_start, next_start)
+            logger.warning("Paginacao: cursor nao avancou (%s -> %s); interrompendo chunk.", current_start, next_start)
             break
         current_start = next_start
         page += 1
@@ -187,7 +204,12 @@ async def load_month_food_delivery(
         await asyncio.sleep(0.5)
 
     if page > max_pages:
-        logger.warning("Paginacao: limite de paginas (%s) atingido para %s -> %s.", max_pages, month_start, month_end)
+        logger.warning(
+            "Paginacao: limite de paginas (%s) atingido para %s -> %s.",
+            max_pages,
+            chunk_start,
+            chunk_end,
+        )
 
     return total_api_rows, total_upserted
 
@@ -197,6 +219,8 @@ async def load_food_delivery_historical(
     tenant_id: str,
     start: date,
     end: date,
+    chunk_days: int,
+    pause_between_chunks_seconds: float,
 ) -> None:
     settings = get_settings()
     timeout = max(settings.food_delivery_request_timeout_seconds, 90)
@@ -205,44 +229,50 @@ async def load_food_delivery_historical(
         timeout_seconds=timeout,
     )
     token = await _resolve_foody_token(tenant_id=tenant_id)
-    months = _month_ranges(start, end)
-    total_months = len(months)
-    if total_months == 0:
-        logger.info("Nenhum mes no intervalo informado.")
+    chunks = _day_ranges(start, end, chunk_days)
+    total_chunks = len(chunks)
+    if total_chunks == 0:
+        logger.info("Nenhum segmento no intervalo informado.")
         return
 
-    for idx, (seg_start, seg_end) in enumerate(months, start=1):
+    grand_api = 0
+    grand_upserted = 0
+
+    for idx, (seg_start, seg_end) in enumerate(chunks, start=1):
         label_a = seg_start.isoformat()
         label_b = seg_end.isoformat()
-        api_n, upserted = await load_month_food_delivery(
+        api_n, upserted = await load_chunk_food_delivery(
             client=client,
             tenant_id=tenant_id,
             token=token,
-            month_start=seg_start,
-            month_end=seg_end,
+            chunk_start=seg_start,
+            chunk_end=seg_end,
         )
-        if upserted != api_n:
-            logger.info(
-                "[mes %s/%s] Buscando %s -> %s... OK (%s linhas API, %s persistidas)",
-                idx,
-                total_months,
-                label_a,
-                label_b,
-                api_n,
-                upserted,
-            )
-        else:
-            logger.info(
-                "[mes %s/%s] Buscando %s -> %s... OK (%s entregas)",
-                idx,
-                total_months,
-                label_a,
-                label_b,
-                upserted,
-            )
+        grand_api += api_n
+        grand_upserted += upserted
+        logger.info(
+            "[chunk %s/%s] %s -> %s: %s linhas API, %s persistidas (acum. API=%s, DB=%s)",
+            idx,
+            total_chunks,
+            label_a,
+            label_b,
+            api_n,
+            upserted,
+            grand_api,
+            grand_upserted,
+        )
 
-        if idx < total_months:
-            await asyncio.sleep(1.0)
+        if idx < total_chunks:
+            await asyncio.sleep(pause_between_chunks_seconds)
+
+    logger.info(
+        "Carga Food Delivery concluida: %s chunks, %s linhas API, %s upserts no periodo %s .. %s.",
+        total_chunks,
+        grand_api,
+        grand_upserted,
+        start.isoformat(),
+        end.isoformat(),
+    )
 
 
 async def load_accon_historical(*, tenant_id: str, start: date, end: date) -> None:
@@ -268,7 +298,13 @@ async def main_async(args: argparse.Namespace) -> None:
     source = args.source.strip().lower()
 
     if source == "food_delivery":
-        await load_food_delivery_historical(tenant_id=args.tenant_id, start=start, end=end)
+        await load_food_delivery_historical(
+            tenant_id=args.tenant_id,
+            start=start,
+            end=end,
+            chunk_days=args.chunk_days,
+            pause_between_chunks_seconds=args.pause_seconds,
+        )
         return
     if source in ("accon", "acco"):
         await load_accon_historical(tenant_id=args.tenant_id, start=start, end=end)
@@ -279,16 +315,35 @@ async def main_async(args: argparse.Namespace) -> None:
     if source == "goomer":
         await load_goomer_historical(tenant_id=args.tenant_id, start=start, end=end)
         return
-        raise SystemExit(f"Fonte desconhecida: {args.source!r}. Use food_delivery, accon, ifood ou goomer.")
+    raise SystemExit(f"Fonte desconhecida: {args.source!r}. Use food_delivery, accon, ifood ou goomer.")
 
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Carga historica por canal (CLI).")
     p.add_argument("--source", required=True, help="food_delivery | accon | ifood | goomer")
-    p.add_argument("--start-date", required=True, help="YYYY-MM-DD (inicio do periodo)")
-    p.add_argument("--end-date", required=True, help="YYYY-MM-DD (fim do periodo)")
+    p.add_argument("--start-date", required=True, help="YYYY-MM-DD (inicio do periodo, calendario BRT)")
+    p.add_argument(
+        "--end-date",
+        default=None,
+        help="YYYY-MM-DD (fim do periodo, calendario BRT; padrao: hoje em America/Sao_Paulo)",
+    )
     p.add_argument("--tenant-id", required=True, help="UUID do tenant")
-    return p.parse_args()
+    p.add_argument(
+        "--chunk-days",
+        type=int,
+        default=7,
+        help="Tamanho de cada janela de busca na API (dias corridos). Padrao: 7.",
+    )
+    p.add_argument(
+        "--pause-seconds",
+        type=float,
+        default=1.0,
+        help="Pausa entre janelas (segundos). Padrao: 1.0 (respeita limite 100 req/min Foody).",
+    )
+    args = p.parse_args()
+    if args.end_date is None:
+        args.end_date = _today_brt().isoformat()
+    return args
 
 
 def main() -> None:

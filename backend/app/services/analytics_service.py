@@ -5,7 +5,12 @@ from decimal import Decimal
 from sqlalchemy.exc import ProgrammingError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.reporting_timezone import REPORT_TZ, resolve_analytics_period, today_local_date
+from app.core.reporting_timezone import (
+    REPORT_TZ,
+    local_date_range_to_utc_half_open,
+    resolve_analytics_period,
+    today_local_date,
+)
 from app.repositories.analytics_repository import AnalyticsRepository
 
 logger = logging.getLogger(__name__)
@@ -15,8 +20,59 @@ def _to_float(value: Decimal | float | int) -> float:
     return round(float(value), 2)
 
 
+def _previous_period_utc_bounds(resolved_start: date, resolved_end: date) -> tuple[datetime, datetime]:
+    """Período anterior com o mesmo número de dias corridos (calendário BRT)."""
+    inclusive_days = (resolved_end - resolved_start).days + 1
+    prev_end_date = resolved_start - timedelta(days=1)
+    prev_start_date = prev_end_date - timedelta(days=inclusive_days - 1)
+    return local_date_range_to_utc_half_open(prev_start_date, prev_end_date)
+
+
+def _growth_pct(current: float, previous: float) -> float:
+    if previous > 0:
+        return _to_float((current - previous) / previous * 100)
+    if current > 0:
+        return 100.0
+    return 0.0
+
+
 def _to_bucket_iso(value: datetime) -> str:
     return value.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _normalize_sales_channel(source: str) -> str:
+    """Saipos é fonte ERP; no gráfico legado ``saipos`` entra em ``outros``."""
+    key = source.strip().lower()
+    if key == "saipos":
+        return "outros"
+    return key
+
+
+def _merge_sales_by_source_for_display(rows: list) -> list:
+    merged: dict[str, dict[str, float | int]] = {}
+    for row in rows:
+        src = _normalize_sales_channel(str(row.source))
+        bucket = merged.setdefault(
+            src,
+            {"gross_revenue": 0.0, "net_revenue": 0.0, "commission_total": 0.0, "orders_count": 0},
+        )
+        bucket["gross_revenue"] = float(bucket["gross_revenue"]) + float(row.gross_revenue or 0)
+        bucket["net_revenue"] = float(bucket["net_revenue"]) + float(row.net_revenue or 0)
+        bucket["commission_total"] = float(bucket["commission_total"]) + float(row.commission_total or 0)
+        bucket["orders_count"] = int(bucket["orders_count"]) + int(row.orders_count or 0)
+
+    class _Row:
+        def __init__(self, source: str, data: dict[str, float | int]) -> None:
+            self.source = source
+            self.gross_revenue = data["gross_revenue"]
+            self.net_revenue = data["net_revenue"]
+            self.commission_total = data["commission_total"]
+            self.orders_count = data["orders_count"]
+
+    return [_Row(source, data) for source, data in sorted(merged.items())]
+
+
+_WEEKDAY_LABELS_PT = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 
 
 _PT_MONTH_ABBREV = (
@@ -112,6 +168,21 @@ class AnalyticsService:
             source=source,
             group_by=group_by,
         )
+        weekday_raw = await self.repository.get_orders_weekday_distribution(
+            tenant_id=tenant_id,
+            start_dt=start_dt,
+            end_dt=end_dt,
+            source=source,
+        )
+        weekday_counts = {dow: count for dow, count in weekday_raw}
+        weekday_distribution = [
+            {
+                "weekday": dow,
+                "label": _WEEKDAY_LABELS_PT[dow - 1],
+                "orders_count": int(weekday_counts.get(dow, 0)),
+            }
+            for dow in range(1, 8)
+        ]
         return {
             "period": {"start_date": resolved_start, "end_date": resolved_end},
             "group_by": "hour" if group_by == "hour" else "day",
@@ -126,6 +197,7 @@ class AnalyticsService:
                 for status, count in status_distribution
             ],
             "timeseries": [{"bucket": _to_bucket_iso(bucket), "orders_count": count} for bucket, count in timeseries],
+            "weekday_distribution": weekday_distribution,
         }
 
     async def get_revenue_by_period(
@@ -213,12 +285,13 @@ class AnalyticsService:
         top_n: int,
     ) -> dict:
         resolved_start, resolved_end, start_dt, end_dt = self.resolve_period(start_date, end_date)
-        sales_by_source = await self.repository.get_sales_by_source(
+        sales_by_source_raw = await self.repository.get_sales_by_source(
             tenant_id=tenant_id,
             start_dt=start_dt,
             end_dt=end_dt,
             source=source,
         )
+        sales_by_source = _merge_sales_by_source_for_display(sales_by_source_raw)
         top_by_volume = await self.repository.get_top_items_by_volume(
             tenant_id=tenant_id,
             start_dt=start_dt,
@@ -233,23 +306,32 @@ class AnalyticsService:
             source=source,
             top_n=top_n,
         )
-        period_delta = end_dt - start_dt
-        prev_end_dt = start_dt
-        prev_start_dt = start_dt - period_delta
-        item_names = [row.item_name for row in top_by_volume]
-        prev_qty_map = await self.repository.get_item_quantities_for_names(
+        prev_start_dt, prev_end_dt = _previous_period_utc_bounds(resolved_start, resolved_end)
+        volume_names = [row.item_name for row in top_by_volume]
+        revenue_names = [row.item_name for row in top_by_revenue]
+        item_names_union = list(dict.fromkeys([*volume_names, *revenue_names]))
+        prev_metrics = await self.repository.get_item_metrics_for_names(
             tenant_id=tenant_id,
             start_dt=prev_start_dt,
             end_dt=prev_end_dt,
             source=source,
-            item_names=item_names,
+            item_names=item_names_union,
+        )
+        current_metrics = await self.repository.get_item_metrics_for_names(
+            tenant_id=tenant_id,
+            start_dt=start_dt,
+            end_dt=end_dt,
+            source=source,
+            item_names=item_names_union,
         )
 
-        def growth_pct_for(current_qty: float, item_name: str) -> float | None:
-            prev_qty = prev_qty_map.get(item_name, 0.0)
-            if prev_qty > 0:
-                return _to_float((current_qty - prev_qty) / prev_qty * 100)
-            return None
+        def growth_qty_for(current_qty: float, item_name: str) -> float:
+            prev_qty, _ = prev_metrics.get(item_name, (0.0, 0.0))
+            return _growth_pct(current_qty, prev_qty)
+
+        def growth_revenue_for(current_revenue: float, item_name: str) -> float:
+            _, prev_rev = prev_metrics.get(item_name, (0.0, 0.0))
+            return _growth_pct(current_revenue, prev_rev)
 
         return {
             "period": {"start_date": resolved_start, "end_date": resolved_end},
@@ -269,12 +351,17 @@ class AnalyticsService:
                 {
                     "item_name": row.item_name,
                     "quantity": _to_float(row.quantity),
-                    "growth_pct": growth_pct_for(float(row.quantity), row.item_name),
+                    "growth_pct": growth_qty_for(float(row.quantity), row.item_name),
                 }
                 for row in top_by_volume
             ],
             "top_items_by_revenue": [
-                {"item_name": row.item_name, "revenue": _to_float(row.revenue)}
+                {
+                    "item_name": row.item_name,
+                    "revenue": _to_float(row.revenue),
+                    "quantity": _to_float(current_metrics.get(row.item_name, (0.0, 0.0))[0]),
+                    "growth_pct": growth_revenue_for(float(row.revenue), row.item_name),
+                }
                 for row in top_by_revenue
             ],
         }
@@ -349,13 +436,31 @@ class AnalyticsService:
         hour_to: int | None,
     ) -> dict:
         resolved_start, resolved_end, start_dt, end_dt = self.resolve_period(start_date, end_date)
-        status_snapshot = await self.repository.get_performance_status_snapshot(
+        order_status_rows = await self.repository.get_performance_status_snapshot(
             tenant_id=tenant_id,
             start_dt=start_dt,
             end_dt=end_dt,
             source=source,
             hour_from=hour_from,
             hour_to=hour_to,
+        )
+        delivery_status_rows = await self.repository.get_delivery_performance_status_counts(
+            tenant_id=tenant_id,
+            start_dt=start_dt,
+            end_dt=end_dt,
+            source=source,
+            hour_from=hour_from,
+            hour_to=hour_to,
+        )
+        merged_counts: dict[str, int] = {}
+        for status, cnt in order_status_rows:
+            merged_counts[str(status)] = merged_counts.get(str(status), 0) + int(cnt)
+        for status, cnt in delivery_status_rows:
+            merged_counts[str(status)] = merged_counts.get(str(status), 0) + int(cnt)
+        status_snapshot = sorted(merged_counts.items(), key=lambda x: x[0])
+        avg_prep, prep_n = await self.repository.get_delivery_avg_prep_minutes_today(
+            tenant_id=tenant_id,
+            source=source,
         )
         hourly_distribution = await self.repository.get_performance_hourly_distribution(
             tenant_id=tenant_id,
@@ -389,6 +494,8 @@ class AnalyticsService:
                 }
                 for row in source_mix
             ],
+            "delivery_avg_prep_minutes_today": _to_float(avg_prep) if avg_prep is not None else None,
+            "delivery_prep_sample_count_today": int(prep_n),
         }
 
     async def get_table_heatmap(

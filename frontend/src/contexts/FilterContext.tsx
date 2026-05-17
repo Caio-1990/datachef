@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState } from "react";
 import type { ApiPeriod, ApiSource, DateRange } from "@/types/api";
+import { addBrtCalendarDays, formatYmdInBrt } from "@/utils/reportingDates";
 
 type FilterContextValue = {
   period: ApiPeriod;
@@ -13,13 +14,9 @@ type FilterContextValue = {
 
 const FilterContext = createContext<FilterContextValue | null>(null);
 
-function formatDate(value: Date) {
-  return value.toISOString().split("T")[0];
-}
-
 function getDateRange(period: ApiPeriod, customRange: DateRange | null): DateRange {
   const now = new Date();
-  const endDate = formatDate(now);
+  const endDate = formatYmdInBrt(now);
 
   if (period === "custom" && customRange) {
     return customRange;
@@ -29,17 +26,11 @@ function getDateRange(period: ApiPeriod, customRange: DateRange | null): DateRan
     return { startDate: endDate, endDate };
   }
 
-  const start = new Date(now);
   if (period === "7d") {
-    start.setDate(now.getDate() - 6);
-  } else {
-    start.setDate(now.getDate() - 29);
+    return { startDate: addBrtCalendarDays(endDate, -6), endDate };
   }
 
-  return {
-    startDate: formatDate(start),
-    endDate,
-  };
+  return { startDate: addBrtCalendarDays(endDate, -29), endDate };
 }
 
 export function FilterProvider({ children }: { children: React.ReactNode }) {

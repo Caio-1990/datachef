@@ -1,4 +1,4 @@
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,6 +13,7 @@ from app.schemas.integration import (
     CredentialsUpsertResponse,
     IntegrationHealthResponse,
     IntegrationTestResponse,
+    SaiposSyncResponse,
 )
 from app.integrations.food_delivery.poller import FoodDeliveryPollingService
 from app.integrations.saipos.poller import SaiposPollingService
@@ -56,27 +57,22 @@ async def sync_food_delivery_now(
     return JSONResponse(status_code=202, content={"message": "Sincronizacao Food Delivery executada."})
 
 
-@router.post("/saipos/sync")
+@router.post("/saipos/sync", response_model=SaiposSyncResponse)
 @limiter.limit("30/minute", key_func=token_or_ip_key)
 async def sync_saipos_now(
     request: Request,
     response: Response,
-    background_tasks: BackgroundTasks,
     _: User = Depends(get_current_user),
-) -> JSONResponse:
+) -> SaiposSyncResponse:
     polling_service: SaiposPollingService | None = getattr(request.app.state, "saipos_polling_service", None)
     if polling_service is None:
-        return JSONResponse(
-            status_code=503,
-            content={"detail": "Servico de polling Saipos nao inicializado."},
+        return SaiposSyncResponse(
+            success=False,
+            message="Serviço de sincronização Saipos indisponível. Tente novamente em instantes.",
+            orders_processed=0,
         )
-    background_tasks.add_task(polling_service.run_full_import)
-    return JSONResponse(
-        status_code=202,
-        content={
-            "message": "Sincronizacao Saipos enfileirada (historico por turno em janelas de 15 dias + atualizacao recente). Pode levar varios minutos; dados aparecem nos canais iFood, Goomer e Outros.",
-        },
-    )
+    result = await polling_service.run_polling_cycle()
+    return SaiposSyncResponse(**result)
 
 
 @router.get("/connectors", response_model=ConnectorListResponse)

@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { OrdersSummary } from "@/types/api";
+import { intensityColor } from "@/utils/chartIntensity";
 import { formatChartDateTick, translateOrderStatus } from "@/utils/formatters";
+import { resolveWeekdayDistribution } from "@/utils/weekdayDistribution";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export default function PedidosPage() {
@@ -27,6 +30,7 @@ export default function PedidosPage() {
     () => (data?.timeseries ?? []).map((item) => ({ bucket: item.bucket, total: item.orders_count })),
     [data],
   );
+
   const status = useMemo(
     () =>
       (data?.status_distribution ?? []).map((item) => ({
@@ -35,6 +39,13 @@ export default function PedidosPage() {
       })),
     [data],
   );
+
+  const weekdays = useMemo(() => {
+    if (!data) return [];
+    return resolveWeekdayDistribution(data.weekday_distribution, data.timeseries);
+  }, [data]);
+
+  const maxWeekday = useMemo(() => Math.max(0, ...weekdays.map((d) => d.orders_count)), [weekdays]);
 
   return (
     <div className="space-y-4">
@@ -79,6 +90,53 @@ export default function PedidosPage() {
           </CardContent>
         </Card>
       </div>
+
+      <Card className="border-none shadow-sm">
+        <CardHeader>
+          <CardTitle>Pedidos por dia da semana</CardTitle>
+          <CardDescription>
+            Total no período agrupado por dia (segunda a domingo, fuso America/Sao_Paulo).
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {!data ? (
+            <p className="py-8 text-center text-sm text-slate-500">Carregando…</p>
+          ) : weekdays.length === 0 ? (
+            <p className="py-8 text-center text-sm text-slate-500">Sem dados no período selecionado.</p>
+          ) : (
+            weekdays.map((item) => {
+              const ratio = maxWeekday > 0 ? item.orders_count / maxWeekday : 0;
+              const isPeak = maxWeekday > 0 && item.orders_count === maxWeekday;
+              const bg = intensityColor(ratio);
+              return (
+                <div key={item.weekday} className="flex items-center gap-3 text-sm">
+                  <div className="w-10 shrink-0 font-medium tabular-nums text-slate-600">{item.label}</div>
+                  <div className="relative h-8 flex-1 overflow-hidden rounded-md bg-transparent">
+                    {item.orders_count > 0 ? (
+                      <div
+                        className="h-full rounded-md"
+                        style={{
+                          width: `${Math.max(2, Math.round(ratio * 100))}%`,
+                          backgroundColor: bg,
+                        }}
+                        aria-hidden
+                      />
+                    ) : null}
+                    {isPeak ? (
+                      <div className="absolute inset-y-0 left-2 flex items-center">
+                        <Badge variant="outline" className="border-slate-300 bg-white/70 text-slate-700">
+                          Pico
+                        </Badge>
+                      </div>
+                    ) : null}
+                  </div>
+                  <div className="w-10 shrink-0 text-right tabular-nums text-slate-700">{item.orders_count}</div>
+                </div>
+              );
+            })
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

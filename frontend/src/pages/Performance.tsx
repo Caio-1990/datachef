@@ -6,8 +6,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { PerformanceData, TableHeatmapRow } from "@/types/api";
-import { Bike, CheckCircle, ChefHat, Clock, XCircle } from "lucide-react";
+import { Bike, CheckCircle, ChefHat, Clock, Timer, XCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { intensityColor } from "@/utils/chartIntensity";
 
 const STATUS_CARDS: Array<{
   key: string;
@@ -68,12 +69,15 @@ function buildStatusCounts(snapshot: PerformanceData["status_snapshot"]): Record
   };
 }
 
-function intensityColor(ratio: number): string {
-  if (ratio <= 0) return "transparent";
-  if (ratio <= 0.25) return "#FFF3E0";
-  if (ratio <= 0.5) return "#FFB74D";
-  if (ratio <= 0.75) return "#FF9800";
-  return "#E65100";
+function prepVisualMeta(avg: number): { barColor: string; label: string; barWidthPct: number } {
+  const barWidthPct = Math.min(100, Math.round((avg / 25) * 100));
+  if (avg <= 15) {
+    return { barColor: "#22c55e", label: "Dentro da meta", barWidthPct: Math.max(barWidthPct, 8) };
+  }
+  if (avg <= 20) {
+    return { barColor: "#eab308", label: "Atenção", barWidthPct };
+  }
+  return { barColor: "#ef4444", label: "Crítico", barWidthPct };
 }
 
 export default function PerformancePage() {
@@ -133,6 +137,13 @@ export default function PerformancePage() {
   }, [data?.hourly_distribution]);
   const maxHourly = useMemo(() => Math.max(0, ...hours.map((h) => h.orders_count)), [hours]);
 
+  const prepKpi = useMemo(() => {
+    const avg = data?.delivery_avg_prep_minutes_today;
+    const n = data?.delivery_prep_sample_count_today ?? 0;
+    if (avg == null || n <= 0) return null;
+    return { avg, n, meta: prepVisualMeta(avg) };
+  }, [data?.delivery_avg_prep_minutes_today, data?.delivery_prep_sample_count_today]);
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">Performance</h1>
@@ -155,6 +166,46 @@ export default function PerformancePage() {
               ))}
             </div>
           </div>
+        </CardContent>
+      </Card>
+      <Card className="border-none shadow-sm">
+        <CardHeader className="flex flex-row items-start gap-3 space-y-0 pb-2">
+          <div className="rounded-lg bg-orange-50 p-2">
+            <Timer className="h-6 w-6 text-orange-600" aria-hidden />
+          </div>
+          <div>
+            <CardTitle>Tempo médio de preparo</CardTitle>
+            <p className="text-sm font-normal text-slate-500">
+              Média hoje (Food Delivery): pronto ou coleta no restaurante menos horário do pedido.
+            </p>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {prepKpi ? (
+            <>
+              <p className="text-3xl font-bold tabular-nums text-slate-900">
+                {prepKpi.avg.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} min
+              </p>
+              <div className="space-y-2">
+                <div className="h-3 w-full overflow-hidden rounded-full bg-slate-100">
+                  <div
+                    className="h-full rounded-full transition-all"
+                    style={{ width: `${prepKpi.meta.barWidthPct}%`, backgroundColor: prepKpi.meta.barColor }}
+                    aria-hidden
+                  />
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                  <span>Meta: 15 min</span>
+                  <span className="font-medium" style={{ color: prepKpi.meta.barColor }}>
+                    {prepKpi.meta.label}
+                  </span>
+                  <span className="tabular-nums text-slate-500">{prepKpi.n} entregas</span>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-slate-500">Sem amostras suficientes para hoje.</p>
+          )}
         </CardContent>
       </Card>
       <Card className="border-none shadow-sm">

@@ -212,10 +212,14 @@ export default function IntegracoesPage() {
     setIsSaiposSyncing(true);
     try {
       const res = await api.syncSaiposNow();
-      showSuccess(res.message ?? "Sincronização Saipos agendada em segundo plano.");
+      if (res.success) {
+        showSuccess(res.message);
+      } else {
+        showError(res.message);
+      }
       await loadIntegrations();
     } catch (error) {
-      showError(error instanceof Error ? error.message : "Falha ao sincronizar Saipos.");
+      showError(error instanceof Error ? error.message : "Não foi possível sincronizar com a Saipos.");
     } finally {
       setIsSaiposSyncing(false);
     }
@@ -236,8 +240,8 @@ export default function IntegracoesPage() {
               <p>Pedidos ultimas 24h: {item.ordersLast24h}</p>
               {item.slug === "saipos" ? (
                 <p className="text-xs text-slate-500">
-                  A coleta automática roda uma vez ao dia (~05h30 BRT). Use &quot;Sincronizar agora&quot; para puxar as
-                  últimas 48h na hora.
+                  Coleta automática diária (~05h30). Use &quot;Sincronizar agora&quot; para atualizar os canais iFood,
+                  Goomer e Outros.
                 </p>
               ) : null}
               <div className="pt-3 flex flex-wrap gap-2">

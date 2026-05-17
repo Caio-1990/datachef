@@ -1,10 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { SalesData } from "@/types/api";
+import {
+  abcBadgeClass,
+  abcClassFromCumulativePct,
+  salesHeatCellClass,
+  salesHeatRatio,
+} from "@/utils/salesHeatmap";
 import { formatOrderSourceLabel } from "@/utils/formatters";
+
+function minMax(values: number[]): { min: number; max: number } {
+  if (values.length === 0) return { min: 0, max: 0 };
+  return { min: Math.min(...values), max: Math.max(...values) };
+}
 
 export default function AnaliseVendasPage() {
   const { dateRange, source } = useFilters();
@@ -17,7 +29,11 @@ export default function AnaliseVendasPage() {
     const run = async () => {
       try {
         setError(null);
-        const response = await api.fetchAnalyticsSales({ startDate: dateRange.startDate, endDate: dateRange.endDate, source });
+        const response = await api.fetchAnalyticsSales({
+          startDate: dateRange.startDate,
+          endDate: dateRange.endDate,
+          source,
+        });
         if (mounted) setData(response);
       } catch (fetchError) {
         if (mounted) {
@@ -32,53 +48,145 @@ export default function AnaliseVendasPage() {
     };
   }, [api, dateRange.endDate, dateRange.startDate, source]);
 
+  const channelRows = useMemo(() => {
+    const rows = [...(data?.sales_by_source ?? [])].sort((a, b) => b.gross_revenue - a.gross_revenue);
+    const revBounds = minMax(rows.map((r) => r.gross_revenue));
+    const ticketBounds = minMax(rows.map((r) => r.avg_ticket));
+    return rows.map((item) => ({
+      ...item,
+      label: formatOrderSourceLabel(item.source),
+      revenueRatio: salesHeatRatio(item.gross_revenue, revBounds.min, revBounds.max),
+      ticketRatio: salesHeatRatio(item.avg_ticket, ticketBounds.min, ticketBounds.max),
+    }));
+  }, [data?.sales_by_source]);
+
+  const topItemRows = useMemo(() => {
+    const sorted = [...(data?.top_items_by_revenue ?? [])].sort((a, b) => b.revenue - a.revenue);
+    const totalRevenue = sorted.reduce((acc, item) => acc + item.revenue, 0);
+    const qtyBounds = minMax(
+      sorted.map((item) => {
+        const vol = data?.top_items_by_volume.find((v) => v.item_name === item.item_name);
+        return item.quantity ?? vol?.quantity ?? 0;
+      }),
+    );
+    const revBounds = minMax(sorted.map((i) => i.revenue));
+
+    let cumulative = 0;
+    return sorted.map((item) => {
+      const vol = data?.top_items_by_volume.find((v) => v.item_name === item.item_name);
+      const quantity = item.quantity ?? vol?.quantity ?? 0;
+      cumulative += item.revenue;
+      const cumulativePct = totalRevenue > 0 ? (cumulative / totalRevenue) * 100 : 0;
+      const abc = abcClassFromCumulativePct(cumulativePct);
+      return {
+        item_name: item.item_name,
+        revenue: item.revenue,
+        quantity,
+        abc,
+        revenueRatio: salesHeatRatio(item.revenue, revBounds.min, revBounds.max),
+        quantityRatio: salesHeatRatio(quantity, qtyBounds.min, qtyBounds.max),
+      };
+    });
+  }, [data?.top_items_by_revenue, data?.top_items_by_volume]);
+
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">Analise de Vendas</h1>
       {error ? <p className="text-sm text-rose-600">{error}</p> : null}
+
       <Card className="border-none shadow-sm">
         <CardHeader>
           <CardTitle>Receita e ticket por canal</CardTitle>
-          <CardDescription>Dados reais por origem</CardDescription>
+          <CardDescription>
+            Cores por intensidade: verde = maior receita ou ticket no período; vermelho = menor.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="hover:bg-transparent">
                 <TableHead>Canal</TableHead>
-                <TableHead className="text-right">Receita Bruta</TableHead>
-                <TableHead className="text-right">Ticket Médio</TableHead>
+                <TableHead className="text-right">Receita bruta</TableHead>
+                <TableHead className="text-right">Ticket médio</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(data?.sales_by_source ?? []).map((item) => (
-                <TableRow key={item.source}>
-                  <TableCell>{formatOrderSourceLabel(item.source)}</TableCell>
-                  <TableCell className="text-right">
-                    {item.gross_revenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {item.avg_ticket.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              {channelRows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center text-slate-500">
+                    Sem dados no período.
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                channelRows.map((item) => (
+                  <TableRow key={item.source} className="border-slate-50">
+                    <TableCell className="font-medium text-slate-900">{item.label}</TableCell>
+                    <TableCell
+                      className={`text-right font-medium tabular-nums ${salesHeatCellClass(item.revenueRatio)}`}
+                    >
+                      {item.gross_revenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right font-medium tabular-nums ${salesHeatCellClass(item.ticketRatio)}`}
+                    >
+                      {item.avg_ticket.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
       <Card className="border-none shadow-sm">
         <CardHeader>
           <CardTitle>Top itens</CardTitle>
+          <CardDescription>
+            Ordenados por receita. Curva ABC: A até 80% da receita acumulada, B até 95%, C o restante.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <ul className="space-y-2 text-sm text-slate-700">
-            {(data?.top_items_by_revenue ?? []).map((item) => (
-              <li key={item.item_name} className="flex justify-between">
-                <span>{item.item_name}</span>
-                <span>{item.revenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</span>
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>Produto</TableHead>
+                <TableHead className="text-right">Qtd.</TableHead>
+                <TableHead className="text-right">Receita</TableHead>
+                <TableHead className="text-center w-16">ABC</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {topItemRows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-slate-500">
+                    Sem dados de produtos no período.
+                  </TableCell>
+                </TableRow>
+              ) : (
+                topItemRows.map((item) => (
+                  <TableRow key={item.item_name} className="border-slate-50">
+                    <TableCell className="max-w-[280px] font-medium text-slate-900">{item.item_name}</TableCell>
+                    <TableCell
+                      className={`text-right tabular-nums font-medium ${salesHeatCellClass(item.quantityRatio)}`}
+                    >
+                      {Number(item.quantity).toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
+                    </TableCell>
+                    <TableCell
+                      className={`text-right tabular-nums font-medium ${salesHeatCellClass(item.revenueRatio)}`}
+                    >
+                      {item.revenue.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Badge variant="outline" className={abcBadgeClass(item.abc)}>
+                        {item.abc}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
       </Card>
     </div>

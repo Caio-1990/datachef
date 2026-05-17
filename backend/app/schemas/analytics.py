@@ -48,6 +48,12 @@ class OrdersTimeseriesItem(BaseModel):
     orders_count: int
 
 
+class OrdersWeekdayDistributionItem(BaseModel):
+    weekday: int
+    label: str
+    orders_count: int
+
+
 class OrdersSummaryResponse(BaseModel):
     period: PeriodResponse
     group_by: str
@@ -55,6 +61,7 @@ class OrdersSummaryResponse(BaseModel):
     totals: OrdersSummaryTotals
     status_distribution: list[StatusDistributionItem]
     timeseries: list[OrdersTimeseriesItem]
+    weekday_distribution: list[OrdersWeekdayDistributionItem] = []
 
 
 class SalesFilters(BaseModel):
@@ -79,6 +86,8 @@ class TopItemByVolume(BaseModel):
 class TopItemByRevenue(BaseModel):
     item_name: str
     revenue: float
+    quantity: float | None = None
+    growth_pct: float | None = None
 
 
 class SalesAnalyticsResponse(BaseModel):
@@ -176,3 +185,5 @@ class PerformanceAnalyticsResponse(BaseModel):
     status_snapshot: list[PerformanceStatusSnapshotItem]
     hourly_distribution: list[PerformanceHourlyDistributionItem]
     source_mix: list[PerformanceSourceMixItem]
+    delivery_avg_prep_minutes_today: float | None = None
+    delivery_prep_sample_count_today: int = 0

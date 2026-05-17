@@ -1,12 +1,9 @@
 """Mapeamento Saipos → pedido canônico DataChef."""
-
 from __future__ import annotations
-
 import re
 import unicodedata
 from decimal import Decimal
 from typing import Any
-
 from app.integrations.saipos.channel_mapper import SaiposChannel
 from app.models.order_enums import OrderSource
 
@@ -19,7 +16,6 @@ def generate_external_id(sale: dict, channel: SaiposChannel) -> str:
         partner_id = str(partner_id).strip()
     if saipos_id is not None:
         saipos_id = str(saipos_id).strip()
-
     if channel == "ifood" and partner_id:
         return f"ifood_{partner_id}"
     if channel == "goomer" and partner_id:
@@ -37,15 +33,14 @@ def order_source_for_channel(channel: SaiposChannel) -> OrderSource:
     return OrderSource.OUTROS
 
 
-def _totals_dict(sale: dict) -> dict[str, Any]:
-    t = sale.get("totals")
-    return t if isinstance(t, dict) else {}
-
-
 def extract_gross_value(sale: dict) -> Decimal:
-    totals = _totals_dict(sale)
-    for key in ("total_amount_items", "totalAmountItems", "subtotal"):
-        v = totals.get(key)
+    """
+    Extrai gross_value (valor bruto) da venda.
+    Busca primeiro em total_amount_items (subtotal), senão usa total_amount.
+    """
+    # CORREÇÃO: Buscar diretamente na raiz do sale, não em sale.totals
+    for key in ("total_amount_items", "totalAmountItems", "subtotal", "total_amount", "totalAmount"):
+        v = sale.get(key)
         if v is not None:
             try:
                 return Decimal(str(v))
@@ -55,15 +50,50 @@ def extract_gross_value(sale: dict) -> Decimal:
 
 
 def extract_net_value(sale: dict) -> Decimal:
-    totals = _totals_dict(sale)
+    """
+    Extrai net_value (valor líquido) da venda.
+    Formula: total_amount (valor final pago pelo cliente).
+    """
+    # CORREÇÃO: Buscar diretamente na raiz do sale
     for key in ("total_amount", "totalAmount"):
-        v = totals.get(key)
+        v = sale.get(key)
         if v is not None:
             try:
                 return Decimal(str(v))
             except Exception:
                 continue
+    # Fallback: se não encontrar, usar gross_value
     return extract_gross_value(sale)
+
+
+def extract_store_discount(sale: dict) -> Decimal:
+    """
+    Extrai desconto da loja aplicado na venda.
+    """
+    # CORREÇÃO: Buscar diretamente na raiz do sale
+    for key in ("total_discount", "totalDiscount"):
+        v = sale.get(key)
+        if v is not None:
+            try:
+                return Decimal(str(v))
+            except Exception:
+                continue
+    return Decimal("0")
+
+
+def extract_store_increase(sale: dict) -> Decimal:
+    """
+    Extrai acréscimos da loja aplicados na venda.
+    NOVO: Para melhorias futuras com acréscimos.
+    """
+    for key in ("total_increase", "totalIncrease"):
+        v = sale.get(key)
+        if v is not None:
+            try:
+                return Decimal(str(v))
+            except Exception:
+                continue
+    return Decimal("0")
 
 
 def extract_table_number(notes: str | None) -> int | None:
@@ -83,18 +113,6 @@ def map_saipos_to_order(sale: dict) -> dict[str, Any]:
         "table_number": extract_table_number(notes),
         "table_notes": notes if notes and "Mesa" in notes else None,
     }
-
-
-def extract_store_discount(sale: dict) -> Decimal:
-    totals = _totals_dict(sale)
-    for key in ("total_discount", "totalDiscount"):
-        v = totals.get(key)
-        if v is not None:
-            try:
-                return Decimal(str(v))
-            except Exception:
-                continue
-    return Decimal("0")
 
 
 def map_saipos_items_for_sale(*, sale_id: str | int, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -166,13 +184,11 @@ def _stringify_status_fragment(value: object) -> str:
 def saipos_sale_to_pipeline_statuses(sale: dict) -> tuple[str, str]:
     """
     Deriva status para os mapeadores iFood e Open Delivery a partir do payload Saipos.
-
     Retorna (status_ifood, status_open_delivery) em strings aceitas por
     ``map_ifood_status_to_canonical`` e ``map_open_delivery_status_to_canonical``.
     """
     if sale_cancelled(sale):
         return "CANCELLED", "CANCELLED"
-
     texts: list[str] = []
     for key in (
         "desc_status_sale",
@@ -206,5 +222,4 @@ def saipos_sale_to_pipeline_statuses(sale: dict) -> tuple[str, str]:
         return "CONFIRMED", "CONFIRMED"
     if has("NOVO", "PEND", "RECEB", "ABERTO", "CRIAD"):
         return "PLACED", "CREATED"
-
     return "CONCLUDED", "CONCLUDED"

@@ -75,8 +75,8 @@ export function createApiService(apiRequest: ServiceRequest) {
       }
       return apiRequest<RevenueByMonthResponse>(`/api/analytics/revenue-by-month?${query.toString()}`);
     },
-    fetchAnalyticsCancellations(filters: ApiFilters) {
-      const query = buildAnalyticsQuery(filters, { group_by: "day" });
+    fetchAnalyticsCancellations(filters: ApiFilters, groupBy: "day" | "week" = "week") {
+      const query = buildAnalyticsQuery(filters, { group_by: groupBy });
       return apiRequest<CancellationsData>(`/api/analytics/cancellations?${query}`);
     },
     fetchAnalyticsPerformance(filters: ApiFilters) {
@@ -161,9 +161,12 @@ export function createApiService(apiRequest: ServiceRequest) {
       });
     },
     syncSaiposNow() {
-      return apiRequest<{ message: string }>("/api/integrations/saipos/sync", {
-        method: "POST",
-      });
+      return apiRequest<{ success: boolean; message: string; orders_processed: number }>(
+        "/api/integrations/saipos/sync",
+        {
+          method: "POST",
+        },
+      );
     },
   };
 }

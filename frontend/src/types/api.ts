@@ -61,6 +61,11 @@ export interface OrdersSummary {
     bucket: string;
     orders_count: number;
   }>;
+  weekday_distribution?: Array<{
+    weekday: number;
+    label: string;
+    orders_count: number;
+  }>;
 }
 
 export interface SalesBySource {
@@ -89,6 +94,8 @@ export interface SalesData {
   top_items_by_revenue: Array<{
     item_name: string;
     revenue: number;
+    quantity?: number | null;
+    growth_pct?: number | null;
   }>;
 }
 
@@ -179,6 +186,8 @@ export interface PerformanceData {
     orders_count: number;
     percentage: number;
   }>;
+  delivery_avg_prep_minutes_today?: number | null;
+  delivery_prep_sample_count_today?: number;
 }
 
 export interface IntegrationsHealth {

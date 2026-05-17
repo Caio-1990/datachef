@@ -65,3 +65,9 @@ class IntegrationHealthItemResponse(BaseModel):
 
 class IntegrationHealthResponse(BaseModel):
     integrations: list[IntegrationHealthItemResponse]
+
+
+class SaiposSyncResponse(BaseModel):
+    success: bool
+    message: str
+    orders_processed: int = 0

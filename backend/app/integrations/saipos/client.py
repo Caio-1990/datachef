@@ -34,7 +34,7 @@ class SaiposClient:
         self,
         *,
         base_url: str | None = None,
-        timeout_seconds: int = 30,
+        timeout_seconds: int = 90,
     ) -> None:
         self.base_url = (base_url or "https://data.saipos.io/v1").rstrip("/")
         self.timeout_seconds = timeout_seconds

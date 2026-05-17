@@ -73,10 +73,15 @@ function formatDeliveryAddress(address: Record<string, unknown>): string {
   return parts.length ? parts.join(" · ") : "—";
 }
 
-/** Nulos sempre por ultimo; numeros ordenados por direcao. */
+/** Nulos sempre por ultimo; numeros ordenados por direcao. Sub-minuto: 1 casa decimal. */
 function formatRankingMinutes(value: number | null | undefined): string {
-  if (value === null || value === undefined) return "--";
-  return `${Math.round(value)}min`;
+  if (value === null || value === undefined) return "—";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "—";
+  if (n < 1) {
+    return `${n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} min`;
+  }
+  return `${Math.round(n)} min`;
 }
 
 function cmpNullableNum(a: number | null, b: number | null, dir: "asc" | "desc"): number {
@@ -409,7 +414,7 @@ export default function LogisticaPage() {
                     <td className="py-2 pr-4 text-slate-700">{formatRankingMinutes(courier.avg_accept_minutes)}</td>
                     <td className="py-2 pr-4 text-slate-700">
                       {delivery === null || delivery === undefined ? (
-                        "--"
+                        "—"
                       ) : (
                         <span
                           className={

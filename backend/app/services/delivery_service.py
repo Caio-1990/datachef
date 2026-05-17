@@ -42,13 +42,17 @@ def _to_decimal(value: Any) -> Decimal:
 
 
 def _parse_datetime(value: Any) -> datetime | None:
+    """Interpreta ISO 8601 da Foody; naive = America/Sao_Paulo; persiste instante em UTC."""
     if not isinstance(value, str) or not value.strip():
         return None
     normalized = value.strip().replace("Z", "+00:00")
     try:
-        return datetime.fromisoformat(normalized)
+        dt = datetime.fromisoformat(normalized)
     except ValueError:
         return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=REPORT_TZ)
+    return dt.astimezone(UTC)
 
 
 def _str_or_none(value: Any) -> str | None:
@@ -89,7 +93,37 @@ class DeliveryService:
         self.session = session
         self.repository = DeliveryRepository(session)
 
-    async def upsert_foody_delivery(self, *, tenant_id: str, payload: dict[str, Any]) -> DeliveryORM | None:
+    async def upsert_foody_delivery(
+        self,
+        *,
+        tenant_id: str,
+        payload: dict[str, Any],
+        commit: bool = True,
+    ) -> DeliveryORM | None:
+        delivery = await self._upsert_foody_delivery_row(tenant_id=tenant_id, payload=payload)
+        if delivery is not None and commit:
+            await self.session.commit()
+        return delivery
+
+    async def upsert_foody_deliveries_batch(
+        self,
+        *,
+        tenant_id: str,
+        payloads: list[dict[str, Any]],
+    ) -> tuple[int, int]:
+        """Upsert em lote com um commit; retorna (linhas_api, linhas_persistidas)."""
+        persisted = 0
+        for payload in payloads:
+            if not isinstance(payload, dict):
+                continue
+            row = await self._upsert_foody_delivery_row(tenant_id=tenant_id, payload=payload)
+            if row is not None:
+                persisted += 1
+        if persisted:
+            await self.session.commit()
+        return len(payloads), persisted
+
+    async def _upsert_foody_delivery_row(self, *, tenant_id: str, payload: dict[str, Any]) -> DeliveryORM | None:
         foody_uid = str(payload.get("uid") or payload.get("id") or "").strip()
         if not foody_uid:
             return None
@@ -112,12 +146,8 @@ class DeliveryService:
 
         existing = await self.repository.get_by_foody_uid(tenant_id=tenant_id, foody_uid=foody_uid)
         if existing is None:
-            delivery = await self.repository.create_delivery(tenant_id=tenant_id, payload=source_data)
-        else:
-            delivery = await self.repository.update_delivery(delivery=existing, payload=source_data)
-
-        await self.session.commit()
-        return delivery
+            return await self.repository.create_delivery(tenant_id=tenant_id, payload=source_data)
+        return await self.repository.update_delivery(delivery=existing, payload=source_data)
 
     async def try_match_origin_order(
         self,
@@ -295,11 +325,16 @@ class DeliveryService:
         created_at = _parse_datetime(payload.get("date")) or _parse_datetime(payload.get("createdAt")) or datetime.now(UTC)
         ready_at = _parse_datetime(payload.get("readyDate") or payload.get("readyAt"))
         dispatched_at = _parse_datetime(
-            payload.get("dispatchedDate")
+            payload.get("despatchDate")
+            or payload.get("dispatchedDate")
             or payload.get("dispatchedAt")
-            or payload.get("despatchDate")
         )
-        accepted_at = _parse_datetime(payload.get("acceptedDate") or payload.get("acceptedAt"))
+        accepted_at = _parse_datetime(
+            payload.get("acceptanceDate")
+            or payload.get("acceptance_date")
+            or payload.get("acceptedDate")
+            or payload.get("acceptedAt")
+        )
         collected_at = _parse_datetime(payload.get("collectedDate") or payload.get("collectedAt"))
         delivered_at = _parse_datetime(
             payload.get("deliveredDate")
