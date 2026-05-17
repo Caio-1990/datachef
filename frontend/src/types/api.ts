@@ -305,3 +305,37 @@ export interface LogisticsDeliveriesResponse {
   };
   deliveries: LogisticsDeliveryListItem[];
 }
+
+export type TenantUserRole = "diretoria" | "gerencia" | "operacional";
+
+export interface TenantUser {
+  id: string;
+  tenant_id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface RoleDefinition {
+  code: string;
+  name: string;
+  permissions: string[];
+}
+
+export interface TenantRecord {
+  id: string;
+  name: string;
+  slug: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TenantProvisionResult {
+  tenant: TenantRecord;
+  admin_user_id: string;
+  admin_email: string;
+}

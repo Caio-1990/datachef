@@ -4,10 +4,10 @@ import {
   BarChart3,
   LayoutDashboard,
   Link2,
+  Settings,
   ShoppingBag,
   TrendingUp,
   Truck,
-  Users,
   XCircle,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
@@ -26,8 +26,18 @@ const SIDEBAR_ITEMS: SidebarItem[] = [
   { label: "Cancelamentos", to: "/cancelamentos", icon: XCircle },
   { label: "Performance", to: "/performance", icon: TrendingUp },
   { label: "Logistica", to: "/logistica", icon: Truck, hiddenFor: ["operacional"] },
-  { label: "Integracoes", to: "/integracoes", icon: Link2, hiddenFor: ["operacional"] },
-  { label: "Usuarios", to: "/usuarios", icon: Users, hiddenFor: ["operacional", "gerencia"] },
+  {
+    label: "Integracoes",
+    to: "/integracoes",
+    icon: Link2,
+    hiddenFor: ["admin_tenant", "diretoria", "gerencia", "operacional"],
+  },
+  {
+    label: "Configuracoes",
+    to: "/configuracoes",
+    icon: Settings,
+    hiddenFor: ["diretoria", "gerencia", "operacional"],
+  },
 ];
 
 export function getVisibleSidebarItems(role: UserRole) {

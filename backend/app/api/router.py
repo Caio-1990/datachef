@@ -6,6 +6,7 @@ from app.api.routes.integrations import router as integrations_router
 from app.api.routes.logistics import router as logistics_router
 from app.api.routes.rbac_demo import router as rbac_router
 from app.api.routes.tenants import router as tenants_router
+from app.api.routes.users import router as users_router
 
 api_router = APIRouter()
 
@@ -21,3 +22,4 @@ api_router.include_router(logistics_router)
 api_router.include_router(integrations_router)
 api_router.include_router(rbac_router)
 api_router.include_router(tenants_router)
+api_router.include_router(users_router, prefix="/users")

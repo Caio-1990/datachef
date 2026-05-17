@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_current_user, require_permission
+from app.api.deps import require_permission
 from app.core.rate_limit import limiter, token_or_ip_key
 from app.core.rbac import Permission
 from app.db.session import get_db_session
@@ -45,7 +45,7 @@ async def sync_ifood_now(
 async def sync_food_delivery_now(
     request: Request,
     response: Response,
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
 ) -> JSONResponse:
     polling_service: FoodDeliveryPollingService | None = getattr(request.app.state, "food_delivery_polling_service", None)
     if polling_service is None:
@@ -62,7 +62,7 @@ async def sync_food_delivery_now(
 async def sync_saipos_now(
     request: Request,
     response: Response,
-    _: User = Depends(get_current_user),
+    _: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
 ) -> SaiposSyncResponse:
     polling_service: SaiposPollingService | None = getattr(request.app.state, "saipos_polling_service", None)
     if polling_service is None:
@@ -81,7 +81,7 @@ async def list_connectors(
     request: Request,
     response: Response,
     session: AsyncSession = Depends(get_db_session),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
 ) -> ConnectorListResponse:
     service = IntegrationService(session)
     connectors = await service.list_connectors(tenant_id=user.tenant_id)
@@ -96,7 +96,7 @@ async def create_credentials(
     connector_slug: str,
     payload: CredentialsUpsertRequest,
     session: AsyncSession = Depends(get_db_session),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
 ) -> CredentialsUpsertResponse:
     service = IntegrationService(session)
     result = await service.upsert_credentials(
@@ -122,7 +122,7 @@ async def update_credentials(
     connector_slug: str,
     payload: CredentialsUpsertRequest,
     session: AsyncSession = Depends(get_db_session),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
 ) -> CredentialsUpsertResponse:
     service = IntegrationService(session)
     result = await service.upsert_credentials(
@@ -147,7 +147,7 @@ async def test_connector(
     response: Response,
     connector_slug: str,
     session: AsyncSession = Depends(get_db_session),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
 ) -> IntegrationTestResponse:
     service = IntegrationService(session)
     result = await service.test_connection(
@@ -163,7 +163,7 @@ async def integration_health(
     request: Request,
     response: Response,
     session: AsyncSession = Depends(get_db_session),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
 ) -> IntegrationHealthResponse:
     service = IntegrationService(session)
     health = await service.get_health(tenant_id=user.tenant_id)

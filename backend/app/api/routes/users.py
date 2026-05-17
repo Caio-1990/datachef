@@ -15,7 +15,7 @@ from app.schemas.user import (
 from app.services.audit_service import AuditService
 from app.services.user_service import UserService
 
-router = APIRouter(prefix="/users", tags=["users"])
+router = APIRouter(tags=["users"])
 
 
 @router.get("", response_model=UserListResponse)

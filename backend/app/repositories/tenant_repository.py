@@ -12,6 +12,10 @@ class TenantRepository:
         result = await self.session.execute(select(TenantORM).where(TenantORM.slug == slug))
         return result.scalar_one_or_none()
 
+    async def list_all(self) -> list[TenantORM]:
+        result = await self.session.execute(select(TenantORM).order_by(TenantORM.name.asc()))
+        return list(result.scalars().all())
+
     async def create(self, *, name: str, slug: str) -> TenantORM:
         tenant = TenantORM(name=name, slug=slug)
         self.session.add(tenant)

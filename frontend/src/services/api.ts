@@ -19,6 +19,11 @@ import type {
   RevenueByPeriodResponse,
   SalesData,
   TableHeatmapRow,
+  TenantProvisionResult,
+  TenantRecord,
+  TenantUser,
+  TenantUserRole,
+  RoleDefinition,
 } from "@/types/api";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
@@ -167,6 +172,65 @@ export function createApiService(apiRequest: ServiceRequest) {
           method: "POST",
         },
       );
+    },
+    fetchTenants() {
+      return apiRequest<{ tenants: TenantRecord[] }>("/api/tenants");
+    },
+    provisionTenant(payload: {
+      name: string;
+      slug: string;
+      admin_email: string;
+      admin_full_name: string;
+      admin_password: string;
+    }) {
+      const { admin_full_name, ...rest } = payload;
+      return apiRequest<TenantProvisionResult>("/api/tenants/provision", {
+        method: "POST",
+        body: JSON.stringify({ ...rest, admin_name: admin_full_name }),
+      });
+    },
+    createTenant(payload: {
+      name: string;
+      slug: string;
+      admin_email: string;
+      admin_name: string;
+      admin_password: string;
+    }) {
+      return apiRequest<TenantRecord>("/api/tenants", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    fetchTenantUsers() {
+      return apiRequest<{ users: TenantUser[] }>("/api/users");
+    },
+    createTenantUser(payload: {
+      email: string;
+      full_name: string;
+      password: string;
+      role: TenantUserRole;
+    }) {
+      return apiRequest<TenantUser>("/api/users", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+    },
+    updateTenantUser(
+      userId: string,
+      payload: Partial<{
+        full_name: string;
+        role: TenantUserRole;
+        is_active: boolean;
+        password: string;
+      }>,
+    ) {
+      return apiRequest<TenantUser>(`/api/users/${userId}`, {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      });
+    },
+    fetchRoleDefinitions() {
+      return apiRequest<{ roles: RoleDefinition[] }>("/api/users/roles");
     },
   };
 }

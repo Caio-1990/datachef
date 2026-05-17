@@ -11,6 +11,7 @@ import { FilterProvider } from "./contexts/FilterContext";
 import { AppShell } from "./layouts/AppShell";
 import AnaliseVendasPage from "./pages/AnaliseVendas";
 import CancelamentosPage from "./pages/Cancelamentos";
+import ConfiguracoesPage from "./pages/Configuracoes";
 import IntegracoesPage from "./pages/Integracoes";
 import Index from "./pages/Index";
 import LoginPage from "./pages/Login";
@@ -18,8 +19,6 @@ import LogisticaPage from "./pages/Logistica";
 import NotFound from "./pages/NotFound";
 import PedidosPage from "./pages/Pedidos";
 import PerformancePage from "./pages/Performance";
-import UsuariosPage from "./pages/Usuarios";
-
 const queryClient = new QueryClient();
 
 function AppRouter() {
@@ -59,19 +58,20 @@ function AppRouter() {
         <Route
           path="/integracoes"
           element={
-            <PermissionGuard allowedRoles={["dev_admin_global", "admin_tenant"]}>
+            <PermissionGuard allowedRoles={["dev_admin_global"]}>
               <IntegracoesPage />
             </PermissionGuard>
           }
         />
         <Route
-          path="/usuarios"
+          path="/configuracoes"
           element={
             <PermissionGuard allowedRoles={["dev_admin_global", "admin_tenant"]}>
-              <UsuariosPage />
+              <ConfiguracoesPage />
             </PermissionGuard>
           }
         />
+        <Route path="/usuarios" element={<Navigate to="/configuracoes" replace />} />
       </Route>
       <Route path="*" element={<NotFound />} />
     </Routes>

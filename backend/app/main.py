@@ -26,6 +26,7 @@ from app.integrations.saipos.client import SaiposClient
 from app.integrations.saipos.poller import SaiposPollingService
 from app.integrations.ifood_client import IfoodClient
 from app.middleware.correlation import CorrelationIdMiddleware
+from app.middleware.security import SecurityHeadersMiddleware
 from app.services.ifood_polling_service import IfoodPollingService
 from app.workers.accon_scheduler import AcconPollingScheduler
 from app.workers.food_delivery_scheduler import FoodDeliveryPollingScheduler
@@ -188,6 +189,7 @@ def create_app() -> FastAPI:
     app.state.limiter = limiter
     app.add_middleware(SlowAPIMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,

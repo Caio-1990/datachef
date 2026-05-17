@@ -1,6 +1,5 @@
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.api.deps import get_current_user
 from app.core.rate_limit import limiter
 from app.core.security import decode_token
@@ -15,19 +14,36 @@ from app.services.auth_service import (
     logout_refresh_token,
     refresh_access_token,
 )
+from app.services.login_lockout_service import login_lockout_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+REFRESH_COOKIE_PATH = "/api/auth/refresh"
 
-def _refresh_cookie_secure(request: Request, settings: Settings) -> bool:
-    """True em HTTPS (inclui proxy com X-Forwarded-Proto) ou ambiente marcado como producao."""
-    env = (settings.environment or settings.app_env or "").lower()
-    if env in ("production", "prod"):
-        return True
-    forwarded = (request.headers.get("x-forwarded-proto") or "").split(",")[0].strip().lower()
-    if forwarded == "https":
-        return True
-    return request.url.scheme == "https"
+
+def _refresh_cookie_base_kwargs(request: Request, settings: Settings) -> dict:
+    """
+    Opcoes compartilhadas para set_cookie / delete_cookie do refresh token.
+    
+    Secure = True em produção (qualquer domínio público)
+    Secure = False apenas em localhost (desenvolvimento local)
+    """
+    # Detecta se é ambiente local (localhost ou 127.0.0.1)
+    is_local = request.url.hostname in ("localhost", "127.0.0.1")
+    
+    kwargs: dict = {
+        "key": "refresh_token",
+        "httponly": True,
+        "secure": not is_local,  # True em produção, False em localhost
+        "samesite": "strict",
+        "path": REFRESH_COOKIE_PATH,
+    }
+    
+    domain = (settings.refresh_token_cookie_domain or "").strip()
+    if domain:
+        kwargs["domain"] = domain
+    
+    return kwargs
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -38,33 +54,40 @@ async def login(
     payload: LoginRequest,
     session: AsyncSession = Depends(get_db_session),
 ) -> TokenResponse:
+    login_lockout_service.check_lockout(payload.email)
+
     ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
-    user = await authenticate_user_with_audit(
-        session,
-        email=payload.email,
-        password=payload.password,
-        ip_address=ip,
-        user_agent=user_agent,
-    )
+
+    try:
+        user = await authenticate_user_with_audit(
+            session,
+            email=payload.email,
+            password=payload.password,
+            ip_address=ip,
+            user_agent=user_agent,
+        )
+    except HTTPException as exc:
+        if exc.status_code == status.HTTP_401_UNAUTHORIZED:
+            login_lockout_service.record_failed_login(payload.email)
+        raise
+
+    login_lockout_service.clear_attempts(payload.email)
+
     access_token, refresh_token = issue_tokens(user)
     settings = get_settings()
-    cookie_secure = _refresh_cookie_secure(request, settings)
-    cookie_kwargs: dict = {
-        "key": "refresh_token",
+    
+    cookie_kwargs = {
+        **_refresh_cookie_base_kwargs(request, settings),
         "value": refresh_token,
-        "httponly": True,
-        "secure": cookie_secure,
-        "samesite": "lax",
-        "max_age": 7 * 24 * 60 * 60,
-        "path": "/",
+        "max_age": settings.jwt_refresh_token_expire_days * 24 * 60 * 60,
     }
-    if (settings.refresh_token_cookie_domain or "").strip():
-        cookie_kwargs["domain"] = settings.refresh_token_cookie_domain.strip()
     response.set_cookie(**cookie_kwargs)
+    
     response_data: dict[str, str] = {"access_token": access_token, "token_type": "bearer"}
     if settings.environment == "development":
         response_data["refresh_token"] = refresh_token
+    
     return TokenResponse(**response_data)
 
 
@@ -85,12 +108,16 @@ async def refresh(
             token_from_body = payload.get("refresh_token")
             if isinstance(token_from_body, str) and token_from_body.strip():
                 refresh_token = token_from_body
+    
     if not refresh_token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token ausente.")
+    
     audit_service = AuditService(session)
     ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
+    
     refresh_payload = decode_token(refresh_token)
+    
     try:
         access_token = await refresh_access_token(session, refresh_token)
     except Exception:
@@ -107,7 +134,7 @@ async def refresh(
         )
         await session.commit()
         raise
-
+    
     await audit_service.log_event(
         tenant_id=refresh_payload.get("tenant_id"),
         user_id=refresh_payload.get("sub"),
@@ -120,6 +147,7 @@ async def refresh(
         detail={"jti": refresh_payload.get("jti")},
     )
     await session.commit()
+    
     return TokenResponse(access_token=access_token)
 
 
@@ -134,6 +162,7 @@ async def logout(
     audit_service = AuditService(session)
     ip = request.client.host if request.client else None
     user_agent = request.headers.get("user-agent")
+    
     if refresh_token:
         token_payload = await logout_refresh_token(
             session,
@@ -152,18 +181,10 @@ async def logout(
             detail={"jti": token_payload.get("jti")},
         )
         await session.commit()
+    
     settings = get_settings()
-    cookie_secure = _refresh_cookie_secure(request, settings)
-    del_kwargs: dict = {
-        "key": "refresh_token",
-        "path": "/",
-        "samesite": "lax",
-        "httponly": True,
-        "secure": cookie_secure,
-    }
-    if (settings.refresh_token_cookie_domain or "").strip():
-        del_kwargs["domain"] = settings.refresh_token_cookie_domain.strip()
-    response.delete_cookie(**del_kwargs)
+    response.delete_cookie(**_refresh_cookie_base_kwargs(request, settings))
+    
     return {"message": "Logout realizado com sucesso."}
 
 
