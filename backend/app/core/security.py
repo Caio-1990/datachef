@@ -6,7 +6,15 @@ import jwt
 from fastapi import HTTPException, status
 from jwt import InvalidTokenError
 
+from app.core.password import hash_password
 from app.core.settings import get_settings
+
+__all__ = [
+    "create_access_token",
+    "create_refresh_token",
+    "decode_token",
+    "hash_password",
+]
 
 
 def _encode_token(payload: dict[str, Any], expires_delta: timedelta) -> str:
