@@ -8,7 +8,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +37,8 @@ const ROLE_ACCENT: Record<string, string> = {
   operacional: "border-l-emerald-500",
 };
 
+const ASSIGNABLE_USER_ROLES: TenantUserRole[] = ["diretoria", "gerencia", "operacional"];
+
 function slugify(value: string) {
   return value
     .toLowerCase()
@@ -48,75 +49,117 @@ function slugify(value: string) {
     .slice(0, 120);
 }
 
+function apiErrorMessage(err: unknown, fallback: string) {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
+const emptyTenantForm = {
+  name: "",
+  slug: "",
+  admin_email: "",
+  admin_name: "",
+  admin_password: "",
+};
+
+const emptyUserForm = {
+  email: "",
+  full_name: "",
+  password: "",
+  role: "diretoria" as TenantUserRole,
+};
+
 export default function ConfiguracoesPage() {
   const { user } = useAuth();
   const api = useApiService();
   const isGlobal = user?.role === "dev_admin_global";
+  const canManageUsers = isGlobal || user?.role === "admin_tenant";
 
   const [tenants, setTenants] = useState<TenantRecord[]>([]);
   const [users, setUsers] = useState<TenantUser[]>([]);
   const [roles, setRoles] = useState<RoleDefinition[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingTenants, setLoadingTenants] = useState(false);
+  const [loadingUsers, setLoadingUsers] = useState(false);
 
-  const [tenantForm, setTenantForm] = useState({
-    name: "",
-    slug: "",
-    admin_email: "",
-    admin_full_name: "",
-    admin_password: "",
-  });
+  const [tenantDialogOpen, setTenantDialogOpen] = useState(false);
+  const [tenantForm, setTenantForm] = useState(emptyTenantForm);
+  const [tenantSubmitting, setTenantSubmitting] = useState(false);
 
-  const [userFormOpen, setUserFormOpen] = useState(false);
-  const [userForm, setUserForm] = useState({
-    email: "",
-    full_name: "",
-    password: "",
-    role: "diretoria" as TenantUserRole,
-  });
+  const [userDialogOpen, setUserDialogOpen] = useState(false);
+  const [userForm, setUserForm] = useState(emptyUserForm);
+  const [userSubmitting, setUserSubmitting] = useState(false);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
+  const creatableRoles = roles.filter((r) =>
+    ASSIGNABLE_USER_ROLES.includes(r.code as TenantUserRole),
+  );
+
+  const loadTenants = useCallback(async () => {
+    if (!isGlobal) return;
+    setLoadingTenants(true);
     try {
-      const [usersRes, rolesRes] = await Promise.all([api.fetchTenantUsers(), api.fetchRoleDefinitions()]);
-      setUsers(usersRes.users);
-      setRoles(rolesRes.roles);
-      if (isGlobal) {
-        const tenantsRes = await api.fetchTenants();
-        setTenants(tenantsRes.tenants);
-      }
-    } catch {
-      toast.error("Não foi possível carregar as configurações.");
+      const res = await api.fetchTenants();
+      setTenants(res.tenants);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Não foi possível carregar os tenants."));
     } finally {
-      setLoading(false);
+      setLoadingTenants(false);
     }
   }, [api, isGlobal]);
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
-
-  const handleProvisionTenant = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const loadUsers = useCallback(async () => {
+    if (!canManageUsers) return;
+    setLoadingUsers(true);
     try {
-      const result = await api.provisionTenant(tenantForm);
-      toast.success(`Tenant "${result.tenant.name}" criado com administrador ${result.admin_email}`);
-      setTenantForm({ name: "", slug: "", admin_email: "", admin_full_name: "", admin_password: "" });
-      await loadData();
+      const [usersRes, rolesRes] = await Promise.all([
+        api.fetchTenantUsers(),
+        api.fetchRoleDefinitions(),
+      ]);
+      setUsers(usersRes.users);
+      setRoles(rolesRes.roles);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha ao provisionar tenant.");
+      toast.error(apiErrorMessage(err, "Não foi possível carregar os usuários."));
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, [api, canManageUsers]);
+
+  useEffect(() => {
+    void loadTenants();
+  }, [loadTenants]);
+
+  useEffect(() => {
+    void loadUsers();
+  }, [loadUsers]);
+
+  const handleCreateTenant = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setTenantSubmitting(true);
+    try {
+      const created = await api.createTenant(tenantForm);
+      toast.success(`Tenant "${created.name}" criado com administrador ${tenantForm.admin_email}.`);
+      setTenantDialogOpen(false);
+      setTenantForm(emptyTenantForm);
+      await loadTenants();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Falha ao criar tenant."));
+    } finally {
+      setTenantSubmitting(false);
     }
   };
 
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    setUserSubmitting(true);
     try {
       await api.createTenantUser(userForm);
-      toast.success("Usuário cadastrado.");
-      setUserFormOpen(false);
-      setUserForm({ email: "", full_name: "", password: "", role: "diretoria" });
-      await loadData();
+      toast.success("Usuário cadastrado com sucesso.");
+      setUserDialogOpen(false);
+      setUserForm(emptyUserForm);
+      await loadUsers();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Falha ao cadastrar usuário.");
+      toast.error(apiErrorMessage(err, "Falha ao cadastrar usuário."));
+    } finally {
+      setUserSubmitting(false);
     }
   };
 
@@ -127,9 +170,10 @@ export default function ConfiguracoesPage() {
     }
     try {
       await api.updateTenantUser(row.id, { is_active: !row.is_active });
-      await loadData();
-    } catch {
-      toast.error("Não foi possível atualizar o usuário.");
+      toast.success(row.is_active ? "Usuário desativado." : "Usuário ativado.");
+      await loadUsers();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Não foi possível atualizar o usuário."));
     }
   };
 
@@ -139,21 +183,23 @@ export default function ConfiguracoesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Configurações</h1>
-        <p className="text-slate-500">Gerencie usuários, permissões e preferências do sistema.</p>
+        <p className="text-slate-500">Gerencie tenants, usuários, permissões e preferências do sistema.</p>
       </div>
 
       <Tabs defaultValue={defaultTab} className="space-y-6">
-        <TabsList className="bg-slate-100 p-1 h-auto flex-wrap">
+        <TabsList className="h-auto flex-wrap gap-1 bg-slate-100 p-1">
           {isGlobal ? (
             <TabsTrigger value="tenants" className="gap-2 data-[state=active]:bg-white">
               <Building2 className="h-4 w-4" />
               Tenants
             </TabsTrigger>
           ) : null}
-          <TabsTrigger value="users" className="gap-2 data-[state=active]:bg-white">
-            <Users className="h-4 w-4" />
-            Usuários
-          </TabsTrigger>
+          {canManageUsers ? (
+            <TabsTrigger value="users" className="gap-2 data-[state=active]:bg-white">
+              <Users className="h-4 w-4" />
+              Usuários
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="roles" className="gap-2 data-[state=active]:bg-white">
             <Shield className="h-4 w-4" />
             Funções e Permissões
@@ -169,56 +215,121 @@ export default function ConfiguracoesPage() {
         </TabsList>
 
         {isGlobal ? (
-          <TabsContent value="tenants" className="space-y-6">
+          <TabsContent value="tenants">
             <Card className="border-none shadow-sm">
-              <CardHeader>
-                <CardTitle>Novo tenant + administrador</CardTitle>
-                <CardDescription>
-                  Cadastre o restaurante e o usuário Administrador que gerenciará a equipe interna.
-                </CardDescription>
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+                <div>
+                  <CardTitle>Tenants</CardTitle>
+                  <CardDescription>Restaurantes cadastrados na plataforma.</CardDescription>
+                </div>
+                <Button
+                  className="bg-orange-500 hover:bg-orange-600"
+                  onClick={() => setTenantDialogOpen(true)}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Novo Tenant
+                </Button>
               </CardHeader>
               <CardContent>
-                <form onSubmit={handleProvisionTenant} className="grid gap-4 md:grid-cols-2">
-                  <div>
-                    <Label>Nome do restaurante</Label>
+                {loadingTenants ? (
+                  <p className="text-sm text-slate-500">Carregando tenants…</p>
+                ) : tenants.length === 0 ? (
+                  <p className="text-sm text-slate-500">Nenhum tenant cadastrado.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent border-slate-100">
+                        <TableHead className="text-slate-500">Nome</TableHead>
+                        <TableHead className="text-slate-500">Slug</TableHead>
+                        <TableHead className="text-slate-500">Status</TableHead>
+                        <TableHead className="text-right text-slate-500">Ações</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {tenants.map((t) => (
+                        <TableRow key={t.id} className="border-slate-50">
+                          <TableCell className="font-medium text-slate-900">{t.name}</TableCell>
+                          <TableCell className="text-slate-600">{t.slug}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className={
+                                t.is_active
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : "border-slate-200 bg-slate-50 text-slate-600"
+                              }
+                            >
+                              {t.is_active ? "Ativo" : "Inativo"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right text-xs text-slate-400">—</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+
+            <Dialog open={tenantDialogOpen} onOpenChange={setTenantDialogOpen}>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Novo Tenant</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleCreateTenant} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="tenant-name">Nome do tenant</Label>
                     <Input
+                      id="tenant-name"
                       value={tenantForm.name}
                       onChange={(e) => {
                         const name = e.target.value;
-                        setTenantForm((f) => ({ ...f, name, slug: f.slug || slugify(name) }));
+                        setTenantForm((f) => ({
+                          ...f,
+                          name,
+                          slug: f.slug || slugify(name),
+                        }));
                       }}
                       required
                     />
                   </div>
-                  <div>
-                    <Label>Slug (identificador)</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="tenant-slug">Slug</Label>
                     <Input
+                      id="tenant-slug"
                       value={tenantForm.slug}
                       onChange={(e) => setTenantForm((f) => ({ ...f, slug: slugify(e.target.value) }))}
                       required
                       pattern="^[a-z0-9-]+$"
+                      placeholder="meu-restaurante"
                     />
                   </div>
-                  <div>
-                    <Label>Nome do administrador</Label>
+                  <div className="border-t border-slate-100 pt-2">
+                    <p className="text-sm font-medium text-slate-700">Administrador do tenant</p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="admin-name">Nome do admin</Label>
                     <Input
-                      value={tenantForm.admin_full_name}
-                      onChange={(e) => setTenantForm((f) => ({ ...f, admin_full_name: e.target.value }))}
+                      id="admin-name"
+                      value={tenantForm.admin_name}
+                      onChange={(e) => setTenantForm((f) => ({ ...f, admin_name: e.target.value }))}
                       required
                     />
                   </div>
-                  <div>
-                    <Label>E-mail do administrador</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="admin-email">E-mail do admin</Label>
                     <Input
+                      id="admin-email"
                       type="email"
                       value={tenantForm.admin_email}
                       onChange={(e) => setTenantForm((f) => ({ ...f, admin_email: e.target.value }))}
                       required
                     />
                   </div>
-                  <div className="md:col-span-2">
-                    <Label>Senha inicial</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="admin-password">Senha do admin</Label>
                     <Input
+                      id="admin-password"
                       type="password"
                       minLength={8}
                       value={tenantForm.admin_password}
@@ -226,172 +337,176 @@ export default function ConfiguracoesPage() {
                       required
                     />
                   </div>
-                  <div className="md:col-span-2">
-                    <Button type="submit" className="bg-orange-500 hover:bg-orange-600">
-                      Provisionar tenant
+                  <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setTenantDialogOpen(false)}>
+                      Cancelar
                     </Button>
-                  </div>
+                    <Button
+                      type="submit"
+                      className="bg-orange-500 hover:bg-orange-600"
+                      disabled={tenantSubmitting}
+                    >
+                      {tenantSubmitting ? "Salvando…" : "Criar tenant"}
+                    </Button>
+                  </DialogFooter>
                 </form>
-              </CardContent>
-            </Card>
-
-            <Card className="border-none shadow-sm">
-              <CardHeader>
-                <CardTitle>Tenants cadastrados</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>Slug</TableHead>
-                      <TableHead>Status</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {tenants.map((t) => (
-                      <TableRow key={t.id}>
-                        <TableCell className="font-medium">{t.name}</TableCell>
-                        <TableCell className="text-slate-600">{t.slug}</TableCell>
-                        <TableCell>
-                          <Badge variant={t.is_active ? "default" : "secondary"}>
-                            {t.is_active ? "Ativo" : "Inativo"}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+              </DialogContent>
+            </Dialog>
           </TabsContent>
         ) : null}
 
-        <TabsContent value="users">
-          <Card className="border-none shadow-sm">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Usuários do tenant</CardTitle>
-                <CardDescription>Cadastre Diretoria, Gerência e Operacional.</CardDescription>
-              </div>
-              <Dialog open={userFormOpen} onOpenChange={setUserFormOpen}>
-                <DialogTrigger asChild>
-                  <Button className="bg-orange-500 hover:bg-orange-600">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Novo usuário
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Novo usuário</DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleCreateUser} className="space-y-4">
-                    <div>
-                      <Label>Nome completo</Label>
-                      <Input
-                        value={userForm.full_name}
-                        onChange={(e) => setUserForm((f) => ({ ...f, full_name: e.target.value }))}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label>E-mail</Label>
-                      <Input
-                        type="email"
-                        value={userForm.email}
-                        onChange={(e) => setUserForm((f) => ({ ...f, email: e.target.value }))}
-                        required
-                      />
-                    </div>
-                    <div>
-                      <Label>Perfil</Label>
-                      <Select
-                        value={userForm.role}
-                        onValueChange={(v) => setUserForm((f) => ({ ...f, role: v as TenantUserRole }))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="diretoria">Diretoria</SelectItem>
-                          <SelectItem value="gerencia">Gerência</SelectItem>
-                          <SelectItem value="operacional">Operacional</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div>
-                      <Label>Senha inicial</Label>
-                      <Input
-                        type="password"
-                        minLength={8}
-                        value={userForm.password}
-                        onChange={(e) => setUserForm((f) => ({ ...f, password: e.target.value }))}
-                        required
-                      />
-                    </div>
-                    <DialogFooter>
-                      <Button type="submit" className="bg-orange-500 hover:bg-orange-600">
-                        Salvar
-                      </Button>
-                    </DialogFooter>
-                  </form>
-                </DialogContent>
-              </Dialog>
-            </CardHeader>
-            <CardContent>
-              {loading ? (
-                <p className="text-sm text-slate-500">Carregando…</p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Nome</TableHead>
-                      <TableHead>E-mail</TableHead>
-                      <TableHead>Perfil</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Ações</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {users.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell className="font-medium">{row.full_name}</TableCell>
-                        <TableCell>{row.email}</TableCell>
-                        <TableCell>{translateRole(row.role as UserRole)}</TableCell>
-                        <TableCell>
-                          <Badge variant={row.is_active ? "default" : "secondary"}>
-                            {row.is_active ? "Ativo" : "Inativo"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          {row.role !== "dev_admin_global" && row.role !== "admin_tenant" ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={row.id === user?.id}
-                              onClick={() => void toggleUserActive(row)}
-                            >
-                              {row.is_active ? "Desativar" : "Ativar"}
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-slate-400">—</span>
-                          )}
-                        </TableCell>
+        {canManageUsers ? (
+          <TabsContent value="users">
+            <Card className="border-none shadow-sm">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+                <div>
+                  <CardTitle>Usuários</CardTitle>
+                  <CardDescription>
+                    Equipe do tenant — Diretoria, Gerência e Operacional.
+                  </CardDescription>
+                </div>
+                <Button
+                  className="bg-orange-500 hover:bg-orange-600"
+                  onClick={() => setUserDialogOpen(true)}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  Novo Usuário
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {loadingUsers ? (
+                  <p className="text-sm text-slate-500">Carregando usuários…</p>
+                ) : users.length === 0 ? (
+                  <p className="text-sm text-slate-500">Nenhum usuário cadastrado.</p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent border-slate-100">
+                        <TableHead className="text-slate-500">Nome</TableHead>
+                        <TableHead className="text-slate-500">E-mail</TableHead>
+                        <TableHead className="text-slate-500">Perfil</TableHead>
+                        <TableHead className="text-slate-500">Status</TableHead>
+                        <TableHead className="text-right text-slate-500">Ações</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
-        </TabsContent>
+                    </TableHeader>
+                    <TableBody>
+                      {users.map((row) => (
+                        <TableRow key={row.id} className="border-slate-50">
+                          <TableCell className="font-medium text-slate-900">{row.full_name}</TableCell>
+                          <TableCell className="text-slate-600">{row.email}</TableCell>
+                          <TableCell>{translateRole(row.role as UserRole)}</TableCell>
+                          <TableCell>
+                            <Badge
+                              variant="outline"
+                              className={
+                                row.is_active
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : "border-slate-200 bg-slate-50 text-slate-600"
+                              }
+                            >
+                              {row.is_active ? "Ativo" : "Inativo"}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {ASSIGNABLE_USER_ROLES.includes(row.role as TenantUserRole) ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={row.id === user?.id}
+                                onClick={() => void toggleUserActive(row)}
+                              >
+                                {row.is_active ? "Desativar" : "Ativar"}
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-slate-400">—</span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
+              </CardContent>
+            </Card>
+
+            <Dialog open={userDialogOpen} onOpenChange={setUserDialogOpen}>
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Novo Usuário</DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleCreateUser} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="user-full-name">Nome completo</Label>
+                    <Input
+                      id="user-full-name"
+                      value={userForm.full_name}
+                      onChange={(e) => setUserForm((f) => ({ ...f, full_name: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="user-email">E-mail</Label>
+                    <Input
+                      id="user-email"
+                      type="email"
+                      value={userForm.email}
+                      onChange={(e) => setUserForm((f) => ({ ...f, email: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="user-role">Perfil</Label>
+                    <Select
+                      value={userForm.role}
+                      onValueChange={(v) => setUserForm((f) => ({ ...f, role: v as TenantUserRole }))}
+                    >
+                      <SelectTrigger id="user-role">
+                        <SelectValue placeholder="Selecione o perfil" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {creatableRoles.map((role) => (
+                          <SelectItem key={role.code} value={role.code}>
+                            {role.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="user-password">Senha</Label>
+                    <Input
+                      id="user-password"
+                      type="password"
+                      minLength={8}
+                      value={userForm.password}
+                      onChange={(e) => setUserForm((f) => ({ ...f, password: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setUserDialogOpen(false)}>
+                      Cancelar
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="bg-orange-500 hover:bg-orange-600"
+                      disabled={userSubmitting || creatableRoles.length === 0}
+                    >
+                      {userSubmitting ? "Salvando…" : "Criar usuário"}
+                    </Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </TabsContent>
+        ) : null}
 
         <TabsContent value="roles">
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {roles.map((role) => (
+            {(roles.length > 0 ? roles : []).map((role) => (
               <Card
                 key={role.code}
-                className={`border-none shadow-sm overflow-hidden border-l-4 ${ROLE_ACCENT[role.code] ?? "border-l-slate-300"}`}
+                className={`overflow-hidden border-none border-l-4 shadow-sm ${ROLE_ACCENT[role.code] ?? "border-l-slate-300"}`}
               >
                 <CardHeader>
                   <CardTitle className="text-lg">{role.name}</CardTitle>
@@ -404,16 +519,19 @@ export default function ConfiguracoesPage() {
                       <Switch checked disabled />
                     </div>
                   ))}
-                  <Button variant="outline" className="w-full mt-2" disabled>
+                  <Button variant="outline" className="mt-2 w-full" disabled>
                     Editar permissões
                   </Button>
-                  <p className="text-xs text-slate-400 text-center">
-                    Permissões definidas no código (RBAC). Customização granular em versão futura.
+                  <p className="text-center text-xs text-slate-400">
+                    Permissões definidas no código (RBAC).
                   </p>
                 </CardContent>
               </Card>
             ))}
           </div>
+          {!loadingUsers && roles.length === 0 ? (
+            <p className="text-sm text-slate-500">Carregue a aba Usuários para ver os perfis disponíveis.</p>
+          ) : null}
         </TabsContent>
 
         <TabsContent value="notifications">
@@ -424,8 +542,7 @@ export default function ConfiguracoesPage() {
             </CardHeader>
             <CardContent>
               <p className="text-sm text-slate-500">
-                Esta seção será usada para configurar alertas de integração, metas de logística e resumos
-                periódicos.
+                Configure alertas de integração, metas de logística e resumos periódicos.
               </p>
             </CardContent>
           </Card>
@@ -439,7 +556,7 @@ export default function ConfiguracoesPage() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-slate-600">
               <p>Sessão: JWT com refresh em cookie HttpOnly (produção).</p>
-              <p>Rate limit ativo em login e APIs principais.</p>
+              <p>Rate limit e lockout de login ativos.</p>
               <p>MFA/2FA: planejado para hardening enterprise.</p>
             </CardContent>
           </Card>

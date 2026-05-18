@@ -13,7 +13,7 @@ class TenantRepository:
         return result.scalar_one_or_none()
 
     async def list_all(self) -> list[TenantORM]:
-        result = await self.session.execute(select(TenantORM).order_by(TenantORM.name.asc()))
+        result = await self.session.execute(select(TenantORM).order_by(TenantORM.name))
         return list(result.scalars().all())
 
     async def create(self, *, name: str, slug: str) -> TenantORM:
