@@ -602,9 +602,9 @@ Requer permissao de provisionamento global (`TENANT_CREATE` / equivalente no RBA
 
 - **Resposta:** `{ "tenants": [ { "id", "name", "slug", "is_active", "created_at", "updated_at" } ] }`
 
-### 9.2 POST `/api/tenants`
+### 9.2 POST `/api/tenants` (canônico)
 
-Cria tenant e usuario **Administrador** inicial.
+Cria tenant e usuario **Administrador** inicial. **Use este endpoint** na UI e em novas integrações.
 
 **Body (JSON):**
 
@@ -618,9 +618,9 @@ Cria tenant e usuario **Administrador** inicial.
 
 **Resposta:** `201` — objeto tenant (`TenantResponse`).
 
-### 9.3 POST `/api/tenants/provision`
+### 9.3 POST `/api/tenants/provision` (legado)
 
-Alias legado com resposta estendida: `{ "tenant", "admin_user_id", "admin_email" }`.
+Alias com resposta estendida: `{ "tenant", "admin_user_id", "admin_email" }`. Mesmo comportamento de **9.2**; mantido para compatibilidade. Novos clientes devem usar **9.2**.
 
 ### 9.4 DELETE `/api/tenants/{tenant_id}`
 
@@ -664,6 +664,12 @@ Requer `USER_MANAGE`. Escopo sempre do `tenant_id` do token (exceto fluxos globa
 ## 11) Integracoes — autorizacao
 
 Todos os endpoints em `/api/integrations/*` (exceto comportamento documentado em **8**) exigem **Dev/Admin Global** (`SYSTEM_ADMIN` no backend). Admin Tenant **nao** configura credenciais na Fase 1.
+
+---
+
+## 12) RBAC demo (somente desenvolvimento)
+
+Rotas `/api/rbac/*` (validacao de permissoes e auditoria de exemplo) sao registradas apenas quando `ENVIRONMENT=development`. Nao expor em producao.
 
 ---
 

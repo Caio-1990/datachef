@@ -19,7 +19,6 @@ import type {
   RevenueByPeriodResponse,
   SalesData,
   TableHeatmapRow,
-  TenantProvisionResult,
   TenantRecord,
   TenantUser,
   TenantUserRole,
@@ -175,19 +174,6 @@ export function createApiService(apiRequest: ServiceRequest) {
     },
     fetchTenants() {
       return apiRequest<{ tenants: TenantRecord[] }>("/api/tenants");
-    },
-    provisionTenant(payload: {
-      name: string;
-      slug: string;
-      admin_email: string;
-      admin_full_name: string;
-      admin_password: string;
-    }) {
-      const { admin_full_name, ...rest } = payload;
-      return apiRequest<TenantProvisionResult>("/api/tenants/provision", {
-        method: "POST",
-        body: JSON.stringify({ ...rest, admin_name: admin_full_name }),
-      });
     },
     createTenant(payload: {
       name: string;

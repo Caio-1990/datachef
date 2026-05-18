@@ -1,4 +1,3 @@
-import React from "react";
 import { CancellationAnalysis } from "@/components/Dashboard/CancellationAnalysis";
 import { ProductAnalysis } from "@/components/Dashboard/ProductAnalysis";
 import { SalesCharts } from "@/components/Dashboard/SalesCharts";
@@ -8,35 +7,18 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFilters } from "@/contexts/FilterContext";
 import type { ApiSource } from "@/types/api";
-import { Calendar, Download, Search } from "lucide-react";
+import { Calendar } from "lucide-react";
 
 const Index = () => {
   const { period, source, dateRange, setCustomRange, setPeriod, setSource } = useFilters();
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center gap-4 flex-1">
-        <div className="relative w-full max-w-xl">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder="Buscar pedidos, produtos ou clientes..."
-            className="pl-10 bg-white border-slate-200 focus-visible:ring-orange-500"
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard de Performance</h1>
-          <p className="text-slate-500">Bem-vindo de volta! Aqui esta o que esta acontecendo hoje.</p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Button className="bg-orange-500 hover:bg-orange-600 text-white">
-            <Download className="mr-2 h-4 w-4" />
-            Exportar Relatorio
-          </Button>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+        <p className="text-slate-500">
+          Visão executiva do período. Detalhes em Pedidos, Análise de Vendas e Cancelamentos.
+        </p>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -110,12 +92,6 @@ const Index = () => {
       <SalesCharts />
       <ProductAnalysis />
       <CancellationAnalysis />
-
-      <div className="pt-8 border-t border-slate-200 text-center">
-        <p className="text-sm text-slate-400">
-          Dados atualizados em tempo real via API iFood • Ultima sincronizacao: Hoje, 14:30
-        </p>
-      </div>
     </div>
   );
 };

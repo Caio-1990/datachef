@@ -29,7 +29,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Bell, Building2, Lock, Plus, Shield, Trash2, Users } from "lucide-react";
+import { Building2, Plus, Shield, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 const PERMISSION_LABELS: Record<string, string> = {
@@ -234,7 +234,7 @@ export default function ConfiguracoesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Configurações</h1>
-        <p className="text-slate-500">Gerencie tenants, usuários, permissões e preferências do sistema.</p>
+        <p className="text-slate-500">Gerencie tenants, usuários e perfis de acesso.</p>
       </div>
 
       <Tabs defaultValue={defaultTab} className="space-y-6">
@@ -254,14 +254,6 @@ export default function ConfiguracoesPage() {
           <TabsTrigger value="roles" className="gap-2 data-[state=active]:bg-white">
             <Shield className="h-4 w-4" />
             Funções e Permissões
-          </TabsTrigger>
-          <TabsTrigger value="notifications" className="gap-2 data-[state=active]:bg-white">
-            <Bell className="h-4 w-4" />
-            Notificações
-          </TabsTrigger>
-          <TabsTrigger value="security" className="gap-2 data-[state=active]:bg-white">
-            <Lock className="h-4 w-4" />
-            Segurança
           </TabsTrigger>
         </TabsList>
 
@@ -614,34 +606,6 @@ export default function ConfiguracoesPage() {
           {!loadingUsers && roles.length === 0 ? (
             <p className="text-sm text-slate-500">Carregue a aba Usuários para ver os perfis disponíveis.</p>
           ) : null}
-        </TabsContent>
-
-        <TabsContent value="notifications">
-          <Card className="border-none shadow-sm">
-            <CardHeader>
-              <CardTitle>Notificações</CardTitle>
-              <CardDescription>Preferências de alertas e e-mail — em breve.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-slate-500">
-                Configure alertas de integração, metas de logística e resumos periódicos.
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="security">
-          <Card className="border-none shadow-sm">
-            <CardHeader>
-              <CardTitle>Segurança</CardTitle>
-              <CardDescription>Políticas de senha, sessão e MFA — em breve.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm text-slate-600">
-              <p>Sessão: JWT com refresh em cookie HttpOnly (produção).</p>
-              <p>Rate limit e lockout de login ativos.</p>
-              <p>MFA/2FA: planejado para hardening enterprise.</p>
-            </CardContent>
-          </Card>
         </TabsContent>
       </Tabs>
 

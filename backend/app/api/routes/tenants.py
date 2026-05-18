@@ -71,7 +71,7 @@ async def provision_tenant(
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_permission(Permission.TENANT_CREATE)),
 ) -> TenantProvisionResponse:
-    """Alias legado: mesmo fluxo de POST /tenants, com resposta estendida."""
+    """Legado (Fase 1): mesmo fluxo de POST /tenants, com resposta estendida. Preferir POST /tenants na UI."""
     service = TenantService(session)
     tenant, admin_user = await service.create_tenant(payload)
 
