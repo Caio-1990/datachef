@@ -46,6 +46,7 @@ Criterios de aceite:
 - Dados de usuarios e operacao ficam isolados por tenant.
 - Acesso cruzado entre tenants e bloqueado.
 - UI: Configuracoes → aba Tenants (Dev Global).
+- `DELETE /api/tenants/{id}` remove tenant, usuarios e dados operacionais (Dev Global).
 
 ### Story 1.2 - Autenticacao JWT com refresh token
 **Como** usuario autenticado  
@@ -86,6 +87,7 @@ Criterios de aceite:
 - APIs `GET/POST/PATCH /api/users` e `GET /api/users/roles` com `USER_MANAGE`.
 - UI Configuracoes → aba Usuarios com criacao, edicao e inativacao.
 - Admin Tenant nao cria outro Admin Tenant nem acessa aba Tenants.
+- `DELETE /api/users/{id}` com confirmacao na UI; sem autoexclusao; Admin Tenant nao exclui outro Admin.
 
 ### Story 1.6 - Hardening de autenticacao e CI de seguranca
 **Como** equipe de engenharia  

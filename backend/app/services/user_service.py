@@ -119,6 +119,37 @@ class UserService:
         await self.session.refresh(user_row)
         return _user_response(user_row, role_row)
 
+    async def delete_user(self, actor: User, user_id: str) -> dict:
+        if actor.id == user_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Nao e permitido excluir o proprio usuario.",
+            )
+
+        record = await self.repository.get_by_id(user_id)
+        if record is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario nao encontrado.")
+        user_row, role_row = record
+
+        if actor.role != UserRole.DEV_ADMIN_GLOBAL and actor.tenant_id != user_row.tenant_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso negado ao usuario.")
+
+        target_role = UserRole(role_row.code)
+        if actor.role == UserRole.ADMIN_TENANT and target_role == UserRole.ADMIN_TENANT:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Administrador do tenant nao pode excluir outro administrador.",
+            )
+
+        if actor.role == UserRole.ADMIN_TENANT:
+            self._assert_can_manage_actor(actor, target_role)
+
+        snapshot = _user_response(user_row, role_row)
+        deleted = await self.repository.delete(user_id)
+        if not deleted:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario nao encontrado.")
+        return snapshot
+
     @staticmethod
     def list_role_definitions(for_actor: User) -> list[dict]:
         if for_actor.role == UserRole.DEV_ADMIN_GLOBAL:

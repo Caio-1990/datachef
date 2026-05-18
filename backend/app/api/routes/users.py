@@ -83,3 +83,27 @@ async def update_user(
     )
     await session.commit()
     return UserResponse(**user)
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(
+    user_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.USER_MANAGE)),
+) -> None:
+    service = UserService(session)
+    deleted = await service.delete_user(current_user, user_id)
+
+    audit = AuditService(session)
+    await audit.log_event(
+        tenant_id=deleted["tenant_id"],
+        user_id=current_user.id,
+        action="user.delete",
+        resource="user",
+        resource_id=user_id,
+        ip_address=None,
+        user_agent=None,
+        result="success",
+        detail={"email": deleted["email"], "role": deleted["role"]},
+    )
+    await session.commit()

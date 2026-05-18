@@ -201,6 +201,9 @@ export function createApiService(apiRequest: ServiceRequest) {
         body: JSON.stringify(payload),
       });
     },
+    deleteTenant(tenantId: string) {
+      return apiRequest<void>(`/api/tenants/${tenantId}`, { method: "DELETE" });
+    },
     fetchTenantUsers() {
       return apiRequest<{ users: TenantUser[] }>("/api/users");
     },
@@ -228,6 +231,9 @@ export function createApiService(apiRequest: ServiceRequest) {
         method: "PATCH",
         body: JSON.stringify(payload),
       });
+    },
+    deleteTenantUser(userId: string) {
+      return apiRequest<void>(`/api/users/${userId}`, { method: "DELETE" });
     },
     fetchRoleDefinitions() {
       return apiRequest<{ roles: RoleDefinition[] }>("/api/users/roles");

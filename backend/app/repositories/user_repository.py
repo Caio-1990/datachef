@@ -1,8 +1,10 @@
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.audit_log import AuditLogORM
+from app.models.revoked_token import RevokedTokenORM
 from app.models.user_account import UserAccountORM
 from app.models.user_role import UserRoleORM
 
@@ -66,3 +68,14 @@ class UserRepository:
         await self.session.flush()
         await self.session.refresh(user)
         return user
+
+    async def delete(self, user_id: str) -> bool:
+        user = await self.session.get(UserAccountORM, user_id)
+        if user is None:
+            return False
+
+        await self.session.execute(delete(RevokedTokenORM).where(RevokedTokenORM.revoked_by == user_id))
+        await self.session.execute(delete(AuditLogORM).where(AuditLogORM.user_id == user_id))
+        await self.session.delete(user)
+        await self.session.flush()
+        return True

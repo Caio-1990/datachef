@@ -104,3 +104,27 @@ async def provision_tenant(
         admin_user_id=admin_user.id,
         admin_email=payload.admin_email,
     )
+
+
+@router.delete("/{tenant_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_tenant(
+    tenant_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.TENANT_CREATE)),
+) -> None:
+    service = TenantService(session)
+    await service.delete_tenant(tenant_id)
+
+    audit_service = AuditService(session)
+    await audit_service.log_event(
+        tenant_id=None,
+        user_id=current_user.id,
+        action="tenant.delete",
+        resource="tenant",
+        resource_id=tenant_id,
+        ip_address=None,
+        user_agent=None,
+        result="success",
+        detail={},
+    )
+    await session.commit()

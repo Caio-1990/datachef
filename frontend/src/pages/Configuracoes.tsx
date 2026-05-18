@@ -19,7 +19,17 @@ import { useAuth, type UserRole } from "@/contexts/AuthContext";
 import { useApiService } from "@/services/api";
 import type { RoleDefinition, TenantRecord, TenantUser, TenantUserRole } from "@/types/api";
 import { translateRole } from "@/utils/formatters";
-import { Bell, Building2, Lock, Plus, Shield, Users } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Bell, Building2, Lock, Plus, Shield, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 const PERMISSION_LABELS: Record<string, string> = {
@@ -88,6 +98,13 @@ export default function ConfiguracoesPage() {
   const [userDialogOpen, setUserDialogOpen] = useState(false);
   const [userForm, setUserForm] = useState(emptyUserForm);
   const [userSubmitting, setUserSubmitting] = useState(false);
+
+  const [pendingDelete, setPendingDelete] = useState<
+    | { kind: "tenant"; id: string; label: string }
+    | { kind: "user"; id: string; label: string }
+    | null
+  >(null);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
 
   const creatableRoles = roles.filter((r) =>
     ASSIGNABLE_USER_ROLES.includes(r.code as TenantUserRole),
@@ -177,6 +194,40 @@ export default function ConfiguracoesPage() {
     }
   };
 
+  const canDeleteUser = (row: TenantUser) => {
+    if (row.id === user?.id) return false;
+    if (row.role === "admin_tenant" && !isGlobal) return false;
+    return canManageUsers;
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleteSubmitting(true);
+    try {
+      if (pendingDelete.kind === "tenant") {
+        await api.deleteTenant(pendingDelete.id);
+        toast.success("Tenant excluído com sucesso.");
+        await loadTenants();
+      } else {
+        await api.deleteTenantUser(pendingDelete.id);
+        toast.success("Usuário excluído com sucesso.");
+        await loadUsers();
+      }
+    } catch (err) {
+      toast.error(
+        apiErrorMessage(
+          err,
+          pendingDelete.kind === "tenant"
+            ? "Não foi possível excluir o tenant."
+            : "Não foi possível excluir o usuário.",
+        ),
+      );
+    } finally {
+      setDeleteSubmitting(false);
+      setPendingDelete(null);
+    }
+  };
+
   const defaultTab = isGlobal ? "tenants" : "users";
 
   return (
@@ -262,7 +313,20 @@ export default function ConfiguracoesPage() {
                               {t.is_active ? "Ativo" : "Inativo"}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right text-xs text-slate-400">—</TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                              aria-label={`Excluir tenant ${t.name}`}
+                              onClick={() =>
+                                setPendingDelete({ kind: "tenant", id: t.id, label: t.name })
+                              }
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -408,18 +472,36 @@ export default function ConfiguracoesPage() {
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            {ASSIGNABLE_USER_ROLES.includes(row.role as TenantUserRole) ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={row.id === user?.id}
-                                onClick={() => void toggleUserActive(row)}
-                              >
-                                {row.is_active ? "Desativar" : "Ativar"}
-                              </Button>
-                            ) : (
-                              <span className="text-xs text-slate-400">—</span>
-                            )}
+                            <div className="flex items-center justify-end gap-1">
+                              {ASSIGNABLE_USER_ROLES.includes(row.role as TenantUserRole) ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={row.id === user?.id}
+                                  onClick={() => void toggleUserActive(row)}
+                                >
+                                  {row.is_active ? "Desativar" : "Ativar"}
+                                </Button>
+                              ) : null}
+                              {canDeleteUser(row) ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                  aria-label={`Excluir usuário ${row.full_name}`}
+                                  onClick={() =>
+                                    setPendingDelete({
+                                      kind: "user",
+                                      id: row.id,
+                                      label: row.full_name,
+                                    })
+                                  }
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              ) : null}
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -562,6 +644,39 @@ export default function ConfiguracoesPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <AlertDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open && !deleteSubmitting) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmar exclusão</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir{" "}
+              <span className="font-medium text-slate-900">{pendingDelete?.label}</span>?
+              {pendingDelete?.kind === "tenant"
+                ? " Todos os usuários e dados operacionais deste tenant serão removidos permanentemente."
+                : " Esta ação não pode ser desfeita."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteSubmitting}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              disabled={deleteSubmitting}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleConfirmDelete();
+              }}
+            >
+              {deleteSubmitting ? "Excluindo…" : "Excluir"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

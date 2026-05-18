@@ -622,6 +622,12 @@ Cria tenant e usuario **Administrador** inicial.
 
 Alias legado com resposta estendida: `{ "tenant", "admin_user_id", "admin_email" }`.
 
+### 9.4 DELETE `/api/tenants/{tenant_id}`
+
+- **Autorização:** Dev/Admin Global (`TENANT_CREATE`).
+- **Resposta:** `204 No Content`.
+- **Efeito:** remove o tenant, todos os usuários do tenant e dados operacionais associados (pedidos, entregas, logs de sync, etc.). Credenciais de integração vinculadas ao tenant são removidas em cascata no banco.
+
 ---
 
 ## 10) Usuarios — endpoints `/api/users` (Admin Tenant)
@@ -643,6 +649,15 @@ Requer `USER_MANAGE`. Escopo sempre do `tenant_id` do token (exceto fluxos globa
 ### 10.4 GET `/api/users/roles`
 
 - **Resposta:** `{ "roles": [ { "code", "name", "permissions": [...] } ] }` — perfis que o solicitante pode atribuir.
+
+### 10.5 DELETE `/api/users/{user_id}`
+
+- **Autorização:** Dev/Admin Global ou Admin Tenant (`USER_MANAGE`).
+- **Resposta:** `204 No Content`.
+- **Regras:**
+  - Não é permitido excluir o próprio usuário (`403`).
+  - Admin Tenant não pode excluir outro Admin Tenant (`403`).
+  - Admin Tenant só exclui perfis Diretoria, Gerência ou Operacional do próprio tenant.
 
 ---
 

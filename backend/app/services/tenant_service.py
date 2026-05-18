@@ -54,3 +54,11 @@ class TenantService:
         await self.session.flush()
         await self.session.refresh(admin_user)
         return tenant, admin_user
+
+    async def delete_tenant(self, tenant_id: str) -> None:
+        deleted = await self.repository.delete(tenant_id)
+        if not deleted:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Tenant nao encontrado.",
+            )

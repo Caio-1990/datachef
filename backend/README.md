@@ -43,8 +43,8 @@ Credencial por tenant: conector `saipos`, tipo `api_key`, label **Saipos JWT**. 
 
 | Área | Rotas | Quem |
 |------|-------|------|
-| Tenants | `GET/POST /api/tenants`, `POST /api/tenants/provision` | Dev/Admin Global |
-| Usuários | `GET/POST/PATCH /api/users`, `GET /api/users/roles` | Admin Tenant (`USER_MANAGE`) |
+| Tenants | `GET/POST /api/tenants`, `POST /api/tenants/provision`, `DELETE /api/tenants/{id}` | Dev/Admin Global |
+| Usuários | `GET/POST/PATCH/DELETE /api/users`, `GET /api/users/roles` | Admin Tenant (`USER_MANAGE`) |
 | Integrações | `/api/integrations/*` | Dev/Admin Global |
 
 Contratos detalhados: `docs/api-contracts.md` (seções 7–11). Segurança: `SECURITY.md` na raiz do repositório.
