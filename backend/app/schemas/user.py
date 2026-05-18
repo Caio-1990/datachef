@@ -3,7 +3,13 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
-TenantUserRole = Literal["diretoria", "gerencia", "operacional", "admin_tenant"]
+TenantUserRole = Literal[
+    "dev_admin_global",
+    "admin_tenant",
+    "diretoria",
+    "gerencia",
+    "operacional",
+]
 
 
 class UserResponse(BaseModel):

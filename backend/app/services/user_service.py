@@ -47,7 +47,12 @@ class UserService:
                     detail="Administrador do tenant so pode cadastrar Diretoria, Gerencia ou Operacional.",
                 )
         elif actor.role == UserRole.DEV_ADMIN_GLOBAL:
-            if role not in TENANT_ASSIGNABLE_ROLES and role != UserRole.ADMIN_TENANT:
+            global_assignable = {
+                UserRole.DEV_ADMIN_GLOBAL,
+                UserRole.ADMIN_TENANT,
+                *TENANT_ASSIGNABLE_ROLES,
+            }
+            if role not in global_assignable:
                 raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Perfil nao permitido.")
         else:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Sem permissao para gerenciar usuarios.")
@@ -93,11 +98,16 @@ class UserService:
         target_role = UserRole(role_row.code)
         self._assert_can_manage_actor(actor, target_role)
 
-        if actor.role == UserRole.ADMIN_TENANT and user_row.id == actor.id:
-            if payload.role is not None or payload.is_active is False:
+        if user_row.id == actor.id:
+            if payload.role is not None:
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
-                    detail="Nao e permitido alterar o proprio perfil ou desativar a si mesmo.",
+                    detail="Nao e permitido alterar o proprio perfil.",
+                )
+            if actor.role == UserRole.ADMIN_TENANT and payload.is_active is False:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Nao e permitido desativar a si mesmo.",
                 )
 
         if payload.role is not None:
@@ -153,11 +163,12 @@ class UserService:
     @staticmethod
     def list_role_definitions(for_actor: User) -> list[dict]:
         if for_actor.role == UserRole.DEV_ADMIN_GLOBAL:
-            codes = [UserRole.ADMIN_TENANT, *TENANT_ASSIGNABLE_ROLES]
+            codes = [UserRole.DEV_ADMIN_GLOBAL, UserRole.ADMIN_TENANT, *TENANT_ASSIGNABLE_ROLES]
         else:
             codes = list(TENANT_ASSIGNABLE_ROLES)
 
         labels = {
+            UserRole.DEV_ADMIN_GLOBAL: "Administrador Global",
             UserRole.ADMIN_TENANT: "Administrador",
             UserRole.DIRETORIA: "Diretoria",
             UserRole.GERENCIA: "Gerência",

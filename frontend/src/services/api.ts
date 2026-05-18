@@ -21,7 +21,7 @@ import type {
   TableHeatmapRow,
   TenantRecord,
   TenantUser,
-  TenantUserRole,
+  UserRoleCode,
   RoleDefinition,
 } from "@/types/api";
 
@@ -197,7 +197,7 @@ export function createApiService(apiRequest: ServiceRequest) {
       email: string;
       full_name: string;
       password: string;
-      role: TenantUserRole;
+      role: UserRoleCode;
     }) {
       return apiRequest<TenantUser>("/api/users", {
         method: "POST",
@@ -208,7 +208,7 @@ export function createApiService(apiRequest: ServiceRequest) {
       userId: string,
       payload: Partial<{
         full_name: string;
-        role: TenantUserRole;
+        role: UserRoleCode;
         is_active: boolean;
         password: string;
       }>,

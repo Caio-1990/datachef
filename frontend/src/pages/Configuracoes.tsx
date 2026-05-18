@@ -12,13 +12,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useAuth, type UserRole } from "@/contexts/AuthContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useApiService } from "@/services/api";
-import type { RoleDefinition, TenantRecord, TenantUser, TenantUserRole } from "@/types/api";
-import { translateRole } from "@/utils/formatters";
+import type { RoleDefinition, TenantRecord, TenantUser, UserRoleCode } from "@/types/api";
+import { roleBadgeClassName, translateRole } from "@/utils/formatters";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,25 +28,18 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Building2, Plus, Shield, Trash2, Users } from "lucide-react";
+import { Bell, Building2, Lock, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
-const PERMISSION_LABELS: Record<string, string> = {
-  "tenant:create": "Criar tenants",
-  "user:manage": "Gerenciar usuários",
-  "dashboard:view": "Visualizar dashboards",
-  "operations:view": "Visualizar operações",
-  "system:admin": "Administração global",
-};
+const TENANT_TEAM_ROLES: UserRoleCode[] = ["diretoria", "gerencia", "operacional"];
 
-const ROLE_ACCENT: Record<string, string> = {
-  admin_tenant: "border-l-orange-500",
-  diretoria: "border-l-violet-500",
-  gerencia: "border-l-blue-500",
-  operacional: "border-l-emerald-500",
-};
-
-const ASSIGNABLE_USER_ROLES: TenantUserRole[] = ["diretoria", "gerencia", "operacional"];
+function RoleProfileBadge({ role }: { role: string }) {
+  return (
+    <Badge variant="outline" className={roleBadgeClassName(role)}>
+      {translateRole(role)}
+    </Badge>
+  );
+}
 
 function slugify(value: string) {
   return value
@@ -76,7 +68,13 @@ const emptyUserForm = {
   email: "",
   full_name: "",
   password: "",
-  role: "diretoria" as TenantUserRole,
+  role: "diretoria" as UserRoleCode,
+};
+
+const emptyUserEditForm = {
+  full_name: "",
+  role: "diretoria" as UserRoleCode,
+  password: "",
 };
 
 export default function ConfiguracoesPage() {
@@ -99,6 +97,11 @@ export default function ConfiguracoesPage() {
   const [userForm, setUserForm] = useState(emptyUserForm);
   const [userSubmitting, setUserSubmitting] = useState(false);
 
+  const [userEditDialogOpen, setUserEditDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<TenantUser | null>(null);
+  const [userEditForm, setUserEditForm] = useState(emptyUserEditForm);
+  const [userEditSubmitting, setUserEditSubmitting] = useState(false);
+
   const [pendingDelete, setPendingDelete] = useState<
     | { kind: "tenant"; id: string; label: string }
     | { kind: "user"; id: string; label: string }
@@ -106,9 +109,25 @@ export default function ConfiguracoesPage() {
   >(null);
   const [deleteSubmitting, setDeleteSubmitting] = useState(false);
 
-  const creatableRoles = roles.filter((r) =>
-    ASSIGNABLE_USER_ROLES.includes(r.code as TenantUserRole),
-  );
+  const creatableRoles = isGlobal
+    ? roles
+    : roles.filter((r) => TENANT_TEAM_ROLES.includes(r.code as UserRoleCode));
+
+  const openCreateUserDialog = () => {
+    const defaultRole = (creatableRoles[0]?.code ?? "diretoria") as UserRoleCode;
+    setUserForm({ ...emptyUserForm, role: defaultRole });
+    setUserDialogOpen(true);
+  };
+
+  const openEditUserDialog = (row: TenantUser) => {
+    setEditingUser(row);
+    setUserEditForm({
+      full_name: row.full_name,
+      role: row.role,
+      password: "",
+    });
+    setUserEditDialogOpen(true);
+  };
 
   const loadTenants = useCallback(async () => {
     if (!isGlobal) return;
@@ -164,8 +183,41 @@ export default function ConfiguracoesPage() {
     }
   };
 
+  const handleUpdateUser = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    setUserEditSubmitting(true);
+    try {
+      const payload: {
+        full_name: string;
+        role?: UserRoleCode;
+        password?: string;
+      } = { full_name: userEditForm.full_name };
+      if (editingUser.id !== user?.id) {
+        payload.role = userEditForm.role;
+      }
+      if (userEditForm.password.trim()) {
+        payload.password = userEditForm.password;
+      }
+      await api.updateTenantUser(editingUser.id, payload);
+      toast.success("Usuário atualizado com sucesso.");
+      setUserEditDialogOpen(false);
+      setEditingUser(null);
+      setUserEditForm(emptyUserEditForm);
+      await loadUsers();
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Falha ao atualizar usuário."));
+    } finally {
+      setUserEditSubmitting(false);
+    }
+  };
+
   const handleCreateUser = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!userForm.role) {
+      toast.error("Selecione um perfil.");
+      return;
+    }
     setUserSubmitting(true);
     try {
       await api.createTenantUser(userForm);
@@ -234,7 +286,7 @@ export default function ConfiguracoesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Configurações</h1>
-        <p className="text-slate-500">Gerencie tenants, usuários e perfis de acesso.</p>
+        <p className="text-slate-500">Gerencie tenants, usuários e perfis de acesso em um só lugar.</p>
       </div>
 
       <Tabs defaultValue={defaultTab} className="space-y-6">
@@ -251,9 +303,13 @@ export default function ConfiguracoesPage() {
               Usuários
             </TabsTrigger>
           ) : null}
-          <TabsTrigger value="roles" className="gap-2 data-[state=active]:bg-white">
-            <Shield className="h-4 w-4" />
-            Funções e Permissões
+          <TabsTrigger value="notifications" className="gap-2 data-[state=active]:bg-white">
+            <Bell className="h-4 w-4" />
+            Notificações
+          </TabsTrigger>
+          <TabsTrigger value="security" className="gap-2 data-[state=active]:bg-white">
+            <Lock className="h-4 w-4" />
+            Segurança
           </TabsTrigger>
         </TabsList>
 
@@ -418,12 +474,12 @@ export default function ConfiguracoesPage() {
                 <div>
                   <CardTitle>Usuários</CardTitle>
                   <CardDescription>
-                    Equipe do tenant — Diretoria, Gerência e Operacional.
+                    Cadastre usuários e defina o perfil de acesso de cada um.
                   </CardDescription>
                 </div>
                 <Button
                   className="bg-orange-500 hover:bg-orange-600"
-                  onClick={() => setUserDialogOpen(true)}
+                  onClick={openCreateUserDialog}
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Novo Usuário
@@ -450,7 +506,9 @@ export default function ConfiguracoesPage() {
                         <TableRow key={row.id} className="border-slate-50">
                           <TableCell className="font-medium text-slate-900">{row.full_name}</TableCell>
                           <TableCell className="text-slate-600">{row.email}</TableCell>
-                          <TableCell>{translateRole(row.role as UserRole)}</TableCell>
+                          <TableCell>
+                            <RoleProfileBadge role={row.role} />
+                          </TableCell>
                           <TableCell>
                             <Badge
                               variant="outline"
@@ -465,7 +523,15 @@ export default function ConfiguracoesPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-1">
-                              {ASSIGNABLE_USER_ROLES.includes(row.role as TenantUserRole) ? (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openEditUserDialog(row)}
+                              >
+                                <Pencil className="mr-1 h-3.5 w-3.5" />
+                                Editar
+                              </Button>
+                              {TENANT_TEAM_ROLES.includes(row.role) ? (
                                 <Button
                                   variant="outline"
                                   size="sm"
@@ -532,10 +598,10 @@ export default function ConfiguracoesPage() {
                     <Label htmlFor="user-role">Perfil</Label>
                     <Select
                       value={userForm.role}
-                      onValueChange={(v) => setUserForm((f) => ({ ...f, role: v as TenantUserRole }))}
+                      onValueChange={(v) => setUserForm((f) => ({ ...f, role: v as UserRoleCode }))}
                     >
                       <SelectTrigger id="user-role">
-                        <SelectValue placeholder="Selecione o perfil" />
+                        <SelectValue placeholder="Selecione o perfil *" />
                       </SelectTrigger>
                       <SelectContent>
                         {creatableRoles.map((role) => (
@@ -572,40 +638,113 @@ export default function ConfiguracoesPage() {
                 </form>
               </DialogContent>
             </Dialog>
+
+            <Dialog
+              open={userEditDialogOpen}
+              onOpenChange={(open) => {
+                setUserEditDialogOpen(open);
+                if (!open) {
+                  setEditingUser(null);
+                  setUserEditForm(emptyUserEditForm);
+                }
+              }}
+            >
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Editar usuário</DialogTitle>
+                </DialogHeader>
+                {editingUser ? (
+                  <form onSubmit={handleUpdateUser} className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-user-email">E-mail</Label>
+                      <Input id="edit-user-email" type="email" value={editingUser.email} disabled />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-user-full-name">Nome completo</Label>
+                      <Input
+                        id="edit-user-full-name"
+                        value={userEditForm.full_name}
+                        onChange={(e) => setUserEditForm((f) => ({ ...f, full_name: e.target.value }))}
+                        required
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-user-role">Perfil</Label>
+                      <Select
+                        value={userEditForm.role}
+                        onValueChange={(v) => setUserEditForm((f) => ({ ...f, role: v as UserRoleCode }))}
+                        disabled={editingUser.id === user?.id}
+                      >
+                        <SelectTrigger id="edit-user-role">
+                          <SelectValue placeholder="Selecione o perfil" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {creatableRoles.map((role) => (
+                            <SelectItem key={role.code} value={role.code}>
+                              {role.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {editingUser.id === user?.id ? (
+                        <p className="text-xs text-slate-500">Você não pode alterar o próprio perfil.</p>
+                      ) : null}
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-user-password">Nova senha (opcional)</Label>
+                      <Input
+                        id="edit-user-password"
+                        type="password"
+                        minLength={8}
+                        value={userEditForm.password}
+                        onChange={(e) => setUserEditForm((f) => ({ ...f, password: e.target.value }))}
+                        placeholder="Deixe em branco para manter"
+                      />
+                    </div>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setUserEditDialogOpen(false)}>
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="submit"
+                        className="bg-orange-500 hover:bg-orange-600"
+                        disabled={userEditSubmitting}
+                      >
+                        {userEditSubmitting ? "Salvando…" : "Salvar alterações"}
+                      </Button>
+                    </DialogFooter>
+                  </form>
+                ) : null}
+              </DialogContent>
+            </Dialog>
           </TabsContent>
         ) : null}
 
-        <TabsContent value="roles">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {(roles.length > 0 ? roles : []).map((role) => (
-              <Card
-                key={role.code}
-                className={`overflow-hidden border-none border-l-4 shadow-sm ${ROLE_ACCENT[role.code] ?? "border-l-slate-300"}`}
-              >
-                <CardHeader>
-                  <CardTitle className="text-lg">{role.name}</CardTitle>
-                  <CardDescription>Permissões padrão para esta função.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {role.permissions.map((perm) => (
-                    <div key={perm} className="flex items-center justify-between gap-2 text-sm">
-                      <span className="text-slate-600">{PERMISSION_LABELS[perm] ?? perm}</span>
-                      <Switch checked disabled />
-                    </div>
-                  ))}
-                  <Button variant="outline" className="mt-2 w-full" disabled>
-                    Editar permissões
-                  </Button>
-                  <p className="text-center text-xs text-slate-400">
-                    Permissões definidas no código (RBAC).
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-          {!loadingUsers && roles.length === 0 ? (
-            <p className="text-sm text-slate-500">Carregue a aba Usuários para ver os perfis disponíveis.</p>
-          ) : null}
+        <TabsContent value="notifications">
+          <Card className="border-none shadow-sm">
+            <CardHeader>
+              <CardTitle>Notificações</CardTitle>
+              <CardDescription>Preferências de alertas e e-mail — em breve (Fase 2).</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-slate-500">
+                Configure alertas de integração, metas de logística e resumos periódicos.
+              </p>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="security">
+          <Card className="border-none shadow-sm">
+            <CardHeader>
+              <CardTitle>Segurança</CardTitle>
+              <CardDescription>Políticas de senha, sessão e MFA — em breve (Fase 2).</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-2 text-sm text-slate-600">
+              <p>Sessão: JWT com refresh em cookie HttpOnly (produção).</p>
+              <p>Rate limit e lockout de login ativos.</p>
+            </CardContent>
+          </Card>
         </TabsContent>
       </Tabs>
 

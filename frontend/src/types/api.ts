@@ -306,14 +306,22 @@ export interface LogisticsDeliveriesResponse {
   deliveries: LogisticsDeliveryListItem[];
 }
 
-export type TenantUserRole = "diretoria" | "gerencia" | "operacional";
+export type UserRoleCode =
+  | "dev_admin_global"
+  | "admin_tenant"
+  | "diretoria"
+  | "gerencia"
+  | "operacional";
+
+/** Perfis que podem ser atribuídos via API de usuários do tenant. */
+export type TenantUserRole = UserRoleCode;
 
 export interface TenantUser {
   id: string;
   tenant_id: string;
   email: string;
   full_name: string;
-  role: string;
+  role: UserRoleCode;
   is_active: boolean;
   created_at: string;
   updated_at: string;

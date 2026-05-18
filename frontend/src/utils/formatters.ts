@@ -100,3 +100,16 @@ export function formatDateTime(value: string | null) {
 export function translateRole(role: string) {
   return ROLE_LABELS[role] ?? role;
 }
+
+/** Classes Tailwind para Badge de perfil (Configurações / usuários). */
+export const ROLE_BADGE_CLASSES: Record<string, string> = {
+  dev_admin_global: "border-red-200 bg-red-50 text-red-700",
+  admin_tenant: "border-orange-200 bg-orange-50 text-orange-700",
+  diretoria: "border-amber-200 bg-amber-50 text-amber-800",
+  gerencia: "border-blue-200 bg-blue-50 text-blue-700",
+  operacional: "border-emerald-200 bg-emerald-50 text-emerald-700",
+};
+
+export function roleBadgeClassName(role: string) {
+  return ROLE_BADGE_CLASSES[role] ?? "border-slate-200 bg-slate-50 text-slate-600";
+}
