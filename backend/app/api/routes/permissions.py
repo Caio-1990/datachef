@@ -13,8 +13,9 @@ async def get_my_permissions(current_user: User = Depends(get_current_user)) -> 
     """Retorna permissoes fixas do usuario logado."""
     role_id = resolve_role_id(role_id=current_user.role_id, role=current_user.role)
     permissions = get_user_permissions(role_id)
+    role_code = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
     return MyPermissionsResponse(
-        role=current_user.role,
+        role=role_code,
         role_id=role_id,
         allowed_pages=permissions["pages"],
         allowed_routes=permissions["routes"],

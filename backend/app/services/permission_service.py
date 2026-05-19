@@ -75,5 +75,9 @@ def get_user_permissions(role_id: int) -> UserPermissions:
 
 def resolve_role_id(*, role_id: int | None, role: UserRole) -> int:
     if role_id is not None:
-        return role_id
-    return ROLE_CODE_TO_ID[role.value]
+        return int(role_id)
+    code = role.value if isinstance(role, UserRole) else str(role)
+    resolved = ROLE_CODE_TO_ID.get(code)
+    if resolved is None:
+        return ROLE_OPERACIONAL
+    return resolved

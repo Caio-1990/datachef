@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { MyPermissionsResponse } from "@/types/api";
+import { fallbackPermissionsForRole } from "@/utils/fallbackPermissions";
 
 type UserRole =
   | "dev_admin_global"
@@ -163,19 +164,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const loadPermissions = useCallback(async (token: string) => {
-    const response = await apiRequestRef.current<MyPermissionsResponse>("/api/permissions/me", undefined, {
-      accessTokenOverride: token,
-      retryOn401: false,
-    });
-    setPermissions(response);
+  const loadPermissions = useCallback(async (token: string, roleHint?: string) => {
+    try {
+      const response = await apiRequestRef.current<MyPermissionsResponse>("/api/permissions/me", undefined, {
+        accessTokenOverride: token,
+        retryOn401: false,
+      });
+      setPermissions(response);
+    } catch {
+      if (roleHint) {
+        setPermissions(fallbackPermissionsForRole(roleHint));
+        return;
+      }
+      throw new Error("Nao foi possivel carregar permissoes de acesso.");
+    }
   }, []);
 
   const establishSession = useCallback(
     async (token: string) => {
       const currentUser = await fetchCurrentUser(token);
       setUser(currentUser);
-      await loadPermissions(token);
+      await loadPermissions(token, currentUser.role);
       return currentUser;
     },
     [fetchCurrentUser, loadPermissions],

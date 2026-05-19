@@ -67,3 +67,15 @@ jobs:
             fi
             echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
             docker stack deploy -c docker-compose.prod.yml datachef --with-registry-auth
+            echo "Aguardando servico backend..."
+            sleep 15
+            BACKEND_CID="$(docker ps -q -f name=datachef_backend | head -n1)"
+            if [ -z "$BACKEND_CID" ]; then
+              BACKEND_CID="$(docker ps -q -f name=datachef.*backend | head -n1)"
+            fi
+            if [ -n "$BACKEND_CID" ]; then
+              echo "Executando migracoes Alembic no container ${BACKEND_CID}..."
+              docker exec "$BACKEND_CID" alembic upgrade head
+            else
+              echo "AVISO: container backend nao encontrado; execute manualmente: alembic upgrade head"
+            fi

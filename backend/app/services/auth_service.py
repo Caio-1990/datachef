@@ -17,15 +17,20 @@ logger = logging.getLogger(__name__)
 
 def _to_domain_user(user_row: object, role_code: str) -> User:
     user = user_row
+    try:
+        role = UserRole(role_code)
+    except ValueError:
+        logger.warning("Perfil desconhecido '%s' no usuario %s; usando operacional.", role_code, user.id)
+        role = UserRole.OPERACIONAL
     return User(
         id=user.id,
         email=user.email,
         full_name=user.full_name,
         tenant_id=user.tenant_id,
-        role=UserRole(role_code),
-        role_id=user.role_id,
+        role=role,
+        role_id=int(user.role_id) if user.role_id is not None else None,
         is_active=user.is_active,
-        must_change_password=user.must_change_password,
+        must_change_password=bool(getattr(user, "must_change_password", False)),
     )
 
 
