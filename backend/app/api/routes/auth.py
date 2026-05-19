@@ -182,6 +182,7 @@ async def refresh(
 @limiter.limit("10/minute")
 async def change_password_endpoint(
     request: Request,
+    response: Response,
     payload: ChangePasswordRequest,
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(get_current_user),
