@@ -201,24 +201,38 @@ Criterios de aceite:
 - Chamada `POST /api/tenants` (ou provision) com feedback de sucesso/erro.
 - Listagem de tenants existentes.
 
-### FE-Story 5.3 - Experiencia baseada em permissao
+### FE-Story 5.3 - Experiencia baseada em permissao ✅ (entregue)
 **Como** usuario com perfil especifico  
 **Quero** ver apenas telas e acoes permitidas  
 **Para** operar sem exposicao indevida de dados (J3-J5).
 
 Criterios de aceite:
-- Itens de menu ocultos ou bloqueados conforme RBAC.
-- Rotas sem permissao redirecionam com mensagem apropriada.
-- Operacional com acesso de leitura ao dashboard quando permitido.
+- Menu filtrado por `allowed_routes` de `GET /api/permissions/me`.
+- `RouteGuard` em rotas protegidas; acesso negado redireciona para `/pedidos`.
+- Submenu Analises mostra apenas rotas permitidas (Operacional: somente Performance).
+- Matriz fixa documentada em `access-control-matrix.md` (sem UI de edicao por tenant).
 
-### FE-Story 5.4 - Aba Perfis (informativa)
-**Como** Admin Tenant  
-**Quero** consultar permissoes por perfil  
-**Para** entender o que cada papel pode fazer.
+### FE-Story 5.4 - Login e identidade visual ✅ (entregue)
+**Como** usuario  
+**Quero** uma tela de login moderna e clara  
+**Para** confiar na plataforma ao acessar o painel.
 
 Criterios de aceite:
-- Aba Perfis lista roles retornados por `GET /api/users/roles`.
-- Somente leitura na Fase 1 (sem edicao de matriz de permissoes).
+- Layout 2 colunas (desktop): branding + formulario.
+- Cores primarias `#FF6B35`, tipografia Inter, componentes shadcn.
+- Toggle mostrar/ocultar senha; opcao "Lembrar de mim" (e-mail local).
+- Loading no botao; validacao visual de campos; sem link "Esqueceu a senha?".
+- Fluxo de login, redirect e `must_change_password` preservados.
+
+### FE-Story 5.5 - Troca de senha obrigatoria ✅ (entregue)
+**Como** usuario com senha inicial ou redefinida  
+**Quero** definir uma nova senha antes de usar o sistema  
+**Para** cumprir politica de seguranca.
+
+Criterios de aceite:
+- Rota `/trocar-senha` bloqueia painel ate concluir troca.
+- Lista de requisitos de senha alinhada ao backend.
+- `POST /api/auth/change-password` e refresh de sessao apos sucesso.
 
 ---
 
@@ -229,7 +243,7 @@ P0:
 - FE-2.1, FE-2.2, FE-2.3, FE-2.4
 - FE-3.1, FE-3.2, FE-3.3, FE-3.4, FE-3.5
 - FE-4.1, FE-4.2, FE-4.3
-- FE-5.1, FE-5.2, FE-5.3
+- FE-5.1, FE-5.2, FE-5.3, FE-5.4, FE-5.5
 
 P1:
-- FE-5.4
+- (reservado — evolucoes de Configuracoes)

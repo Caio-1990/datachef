@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import type { MyPermissionsResponse } from "@/types/api";
 
 type UserRole =
   | "dev_admin_global"
@@ -13,12 +14,14 @@ type AuthUser = {
   full_name: string;
   tenant_id: string;
   role: UserRole;
+  must_change_password: boolean;
 };
 
 type LoginPayload = {
   access_token: string;
   refresh_token?: string;
   token_type: string;
+  must_change_password?: boolean;
 };
 
 type RequestOptions = {
@@ -30,11 +33,14 @@ type RequestOptions = {
 type AuthContextValue = {
   user: AuthUser | null;
   accessToken: string | null;
+  permissions: MyPermissionsResponse | null;
   isAuthenticated: boolean;
+  mustChangePassword: boolean;
   isAppLoading: boolean;
   globalError: string | null;
   setGlobalError: (error: string | null) => void;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<AuthUser>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<AuthUser>;
   logout: () => Promise<void>;
   apiRequest: <T = unknown>(path: string, init?: RequestInit, options?: RequestOptions) => Promise<T>;
 };
@@ -43,12 +49,12 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const REFRESH_STORAGE_KEY = "refresh_token";
 const isDev = import.meta.env.DEV;
 
-/** Sempre envia cookies (HttpOnly refresh em producao; mesma origem ou CORS com credentials). */
 const CREDENTIALS: RequestCredentials = "include";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [permissions, setPermissions] = useState<MyPermissionsResponse | null>(null);
   const [isAppLoading, setIsAppLoading] = useState(true);
   const [globalError, setGlobalError] = useState<string | null>(null);
   const refreshInFlightRef = useRef<Promise<string | null> | null>(null);
@@ -56,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const clearAuth = useCallback(() => {
     setUser(null);
     setAccessToken(null);
+    setPermissions(null);
     if (isDev) {
       sessionStorage.removeItem(REFRESH_STORAGE_KEY);
     }
@@ -79,11 +86,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           credentials: CREDENTIALS,
         });
         if (!response.ok) {
-          try {
-            await response.text();
-          } catch {
-            // ignora corpo de erro
-          }
           return null;
         }
         const payload = (await response.json()) as LoginPayload;
@@ -161,6 +163,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const loadPermissions = useCallback(async (token: string) => {
+    const response = await apiRequestRef.current<MyPermissionsResponse>("/api/permissions/me", undefined, {
+      accessTokenOverride: token,
+      retryOn401: false,
+    });
+    setPermissions(response);
+  }, []);
+
+  const establishSession = useCallback(
+    async (token: string) => {
+      const currentUser = await fetchCurrentUser(token);
+      setUser(currentUser);
+      await loadPermissions(token);
+      return currentUser;
+    },
+    [fetchCurrentUser, loadPermissions],
+  );
+
   const bootstrap = useCallback(async () => {
     setGlobalError(null);
     setIsAppLoading(true);
@@ -170,21 +190,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearAuth();
         return;
       }
-      const currentUser = await fetchCurrentUser(tokenToUse);
-      setUser(currentUser);
+      await establishSession(tokenToUse);
     } catch {
       clearAuth();
     } finally {
       setIsAppLoading(false);
     }
-  }, [clearAuth, fetchCurrentUser, refreshAccessToken]);
+  }, [clearAuth, establishSession, refreshAccessToken]);
 
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
 
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string): Promise<AuthUser> => {
       setIsAppLoading(true);
       setGlobalError(null);
       try {
@@ -200,24 +219,45 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (isDev && payload.refresh_token) {
           sessionStorage.setItem(REFRESH_STORAGE_KEY, payload.refresh_token);
         }
-        const currentUser = await fetchCurrentUser(payload.access_token);
-        setUser(currentUser);
+        return await establishSession(payload.access_token);
       } finally {
         setIsAppLoading(false);
       }
     },
-    [apiRequest, fetchCurrentUser],
+    [apiRequest, establishSession],
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string): Promise<AuthUser> => {
+      const updatedUser = await apiRequest<AuthUser>(
+        "/api/auth/change-password",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword,
+          }),
+        },
+        { retryOn401: false },
+      );
+
+      const refreshedToken = await refreshAccessToken();
+      if (refreshedToken) {
+        return await establishSession(refreshedToken);
+      }
+
+      setUser(updatedUser);
+      if (accessToken) {
+        await loadPermissions(accessToken);
+      }
+      return updatedUser;
+    },
+    [accessToken, apiRequest, establishSession, loadPermissions, refreshAccessToken],
   );
 
   const logout = useCallback(async () => {
     try {
-      await apiRequest(
-        "/api/auth/logout",
-        {
-          method: "POST",
-        },
-        { retryOn401: false },
-      );
+      await apiRequest("/api/auth/logout", { method: "POST" }, { retryOn401: false });
     } catch {
       // ignora falha no logout remoto
     } finally {
@@ -229,15 +269,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       accessToken,
+      permissions,
       isAuthenticated: Boolean(user && accessToken),
+      mustChangePassword: Boolean(user?.must_change_password),
       isAppLoading,
       globalError,
       setGlobalError,
       login,
+      changePassword,
       logout,
       apiRequest,
     }),
-    [accessToken, apiRequest, globalError, isAppLoading, login, logout, user],
+    [
+      accessToken,
+      apiRequest,
+      changePassword,
+      globalError,
+      isAppLoading,
+      login,
+      logout,
+      permissions,
+      user,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

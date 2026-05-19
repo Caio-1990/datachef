@@ -17,4 +17,6 @@ class User(BaseModel):
     full_name: str
     tenant_id: str
     role: UserRole
+    role_id: int | None = None
     is_active: bool = True
+    must_change_password: bool = False

@@ -16,6 +16,7 @@ def _user_response(user_row, role_row) -> dict:
         "full_name": user_row.full_name,
         "role": role_row.code,
         "is_active": user_row.is_active,
+        "must_change_password": user_row.must_change_password,
         "created_at": user_row.created_at,
         "updated_at": user_row.updated_at,
     }
@@ -61,7 +62,11 @@ class UserService:
     async def list_users(self, actor: User, tenant_id: str) -> list[dict]:
         if actor.role != UserRole.DEV_ADMIN_GLOBAL and actor.tenant_id != tenant_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso negado ao tenant.")
-        rows = await self.repository.list_by_tenant(tenant_id)
+        exclude_global = actor.role != UserRole.DEV_ADMIN_GLOBAL
+        rows = await self.repository.list_by_tenant(
+            tenant_id,
+            exclude_dev_admin_global=exclude_global,
+        )
         return [_user_response(u, r) for u, r in rows]
 
     async def create_user(self, actor: User, tenant_id: str, payload: UserCreateRequest) -> dict:
@@ -124,6 +129,7 @@ class UserService:
             user_row.is_active = payload.is_active
         if payload.password is not None:
             user_row.password_hash = hash_password(payload.password)
+            user_row.must_change_password = True
 
         await self.session.flush()
         await self.session.refresh(user_row)

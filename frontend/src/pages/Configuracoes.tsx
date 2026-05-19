@@ -28,6 +28,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PasswordRequirementsList } from "@/components/auth/PasswordRequirementsList";
+import { isPasswordValid } from "@/utils/passwordPolicy";
 import { Bell, Building2, Lock, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
@@ -167,12 +169,17 @@ export default function ConfiguracoesPage() {
     void loadUsers();
   }, [loadUsers]);
 
+  const openCreateTenantDialog = () => {
+    setTenantForm(emptyTenantForm);
+    setTenantDialogOpen(true);
+  };
+
   const handleCreateTenant = async (e: React.FormEvent) => {
     e.preventDefault();
     setTenantSubmitting(true);
     try {
-      const created = await api.createTenant(tenantForm);
-      toast.success(`Tenant "${created.name}" criado com administrador ${tenantForm.admin_email}.`);
+      await api.createTenant(tenantForm);
+      toast.success(`Tenant "${tenantForm.name}" criado com administrador ${tenantForm.admin_email}.`);
       setTenantDialogOpen(false);
       setTenantForm(emptyTenantForm);
       await loadTenants();
@@ -323,7 +330,7 @@ export default function ConfiguracoesPage() {
                 </div>
                 <Button
                   className="bg-orange-500 hover:bg-orange-600"
-                  onClick={() => setTenantDialogOpen(true)}
+                  onClick={openCreateTenantDialog}
                 >
                   <Plus className="mr-2 h-4 w-4" />
                   Novo Tenant
@@ -383,12 +390,20 @@ export default function ConfiguracoesPage() {
               </CardContent>
             </Card>
 
-            <Dialog open={tenantDialogOpen} onOpenChange={setTenantDialogOpen}>
+            <Dialog
+              open={tenantDialogOpen}
+              onOpenChange={(open) => {
+                setTenantDialogOpen(open);
+                if (!open) {
+                  setTenantForm(emptyTenantForm);
+                }
+              }}
+            >
               <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                   <DialogTitle>Novo Tenant</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleCreateTenant} className="space-y-4">
+                <form onSubmit={handleCreateTenant} className="space-y-4" autoComplete="off">
                   <div className="space-y-2">
                     <Label htmlFor="tenant-name">Nome do tenant</Label>
                     <Input
@@ -403,6 +418,7 @@ export default function ConfiguracoesPage() {
                         }));
                       }}
                       required
+                      autoComplete="off"
                     />
                   </div>
                   <div className="space-y-2">
@@ -414,6 +430,7 @@ export default function ConfiguracoesPage() {
                       required
                       pattern="^[a-z0-9-]+$"
                       placeholder="meu-restaurante"
+                      autoComplete="off"
                     />
                   </div>
                   <div className="border-t border-slate-100 pt-2">
@@ -426,6 +443,7 @@ export default function ConfiguracoesPage() {
                       value={tenantForm.admin_name}
                       onChange={(e) => setTenantForm((f) => ({ ...f, admin_name: e.target.value }))}
                       required
+                      autoComplete="off"
                     />
                   </div>
                   <div className="space-y-2">
@@ -436,6 +454,7 @@ export default function ConfiguracoesPage() {
                       value={tenantForm.admin_email}
                       onChange={(e) => setTenantForm((f) => ({ ...f, admin_email: e.target.value }))}
                       required
+                      autoComplete="off"
                     />
                   </div>
                   <div className="space-y-2">
@@ -443,11 +462,12 @@ export default function ConfiguracoesPage() {
                     <Input
                       id="admin-password"
                       type="password"
-                      minLength={8}
                       value={tenantForm.admin_password}
                       onChange={(e) => setTenantForm((f) => ({ ...f, admin_password: e.target.value }))}
                       required
+                      autoComplete="new-password"
                     />
+                    <PasswordRequirementsList password={tenantForm.admin_password} />
                   </div>
                   <DialogFooter>
                     <Button type="button" variant="outline" onClick={() => setTenantDialogOpen(false)}>
@@ -456,7 +476,7 @@ export default function ConfiguracoesPage() {
                     <Button
                       type="submit"
                       className="bg-orange-500 hover:bg-orange-600"
-                      disabled={tenantSubmitting}
+                      disabled={tenantSubmitting || !isPasswordValid(tenantForm.admin_password)}
                     >
                       {tenantSubmitting ? "Salvando…" : "Criar tenant"}
                     </Button>
@@ -574,7 +594,7 @@ export default function ConfiguracoesPage() {
                 <DialogHeader>
                   <DialogTitle>Novo Usuário</DialogTitle>
                 </DialogHeader>
-                <form onSubmit={handleCreateUser} className="space-y-4">
+                <form onSubmit={handleCreateUser} className="space-y-4" autoComplete="off">
                   <div className="space-y-2">
                     <Label htmlFor="user-full-name">Nome completo</Label>
                     <Input
@@ -582,6 +602,7 @@ export default function ConfiguracoesPage() {
                       value={userForm.full_name}
                       onChange={(e) => setUserForm((f) => ({ ...f, full_name: e.target.value }))}
                       required
+                      autoComplete="off"
                     />
                   </div>
                   <div className="space-y-2">
@@ -592,6 +613,7 @@ export default function ConfiguracoesPage() {
                       value={userForm.email}
                       onChange={(e) => setUserForm((f) => ({ ...f, email: e.target.value }))}
                       required
+                      autoComplete="off"
                     />
                   </div>
                   <div className="space-y-2">
@@ -617,11 +639,12 @@ export default function ConfiguracoesPage() {
                     <Input
                       id="user-password"
                       type="password"
-                      minLength={8}
                       value={userForm.password}
                       onChange={(e) => setUserForm((f) => ({ ...f, password: e.target.value }))}
                       required
+                      autoComplete="new-password"
                     />
+                    <PasswordRequirementsList password={userForm.password} />
                   </div>
                   <DialogFooter>
                     <Button type="button" variant="outline" onClick={() => setUserDialogOpen(false)}>
@@ -630,7 +653,9 @@ export default function ConfiguracoesPage() {
                     <Button
                       type="submit"
                       className="bg-orange-500 hover:bg-orange-600"
-                      disabled={userSubmitting || creatableRoles.length === 0}
+                      disabled={
+                        userSubmitting || creatableRoles.length === 0 || !isPasswordValid(userForm.password)
+                      }
                     >
                       {userSubmitting ? "Salvando…" : "Criar usuário"}
                     </Button>
@@ -654,7 +679,7 @@ export default function ConfiguracoesPage() {
                   <DialogTitle>Editar usuário</DialogTitle>
                 </DialogHeader>
                 {editingUser ? (
-                  <form onSubmit={handleUpdateUser} className="space-y-4">
+                  <form onSubmit={handleUpdateUser} className="space-y-4" autoComplete="off">
                     <div className="space-y-2">
                       <Label htmlFor="edit-user-email">E-mail</Label>
                       <Input id="edit-user-email" type="email" value={editingUser.email} disabled />
@@ -695,11 +720,14 @@ export default function ConfiguracoesPage() {
                       <Input
                         id="edit-user-password"
                         type="password"
-                        minLength={8}
                         value={userEditForm.password}
                         onChange={(e) => setUserEditForm((f) => ({ ...f, password: e.target.value }))}
                         placeholder="Deixe em branco para manter"
+                        autoComplete="new-password"
                       />
+                      {userEditForm.password ? (
+                        <PasswordRequirementsList password={userEditForm.password} />
+                      ) : null}
                     </div>
                     <DialogFooter>
                       <Button type="button" variant="outline" onClick={() => setUserEditDialogOpen(false)}>
@@ -708,7 +736,11 @@ export default function ConfiguracoesPage() {
                       <Button
                         type="submit"
                         className="bg-orange-500 hover:bg-orange-600"
-                        disabled={userEditSubmitting}
+                        disabled={
+                          userEditSubmitting ||
+                          (userEditForm.password.trim().length > 0 &&
+                            !isPasswordValid(userEditForm.password))
+                        }
                       >
                         {userEditSubmitting ? "Salvando…" : "Salvar alterações"}
                       </Button>

@@ -1,14 +1,18 @@
+import logging
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.password import verify_password
+from app.core.password import hash_password, verify_password
+from app.core.password_policy import validate_password_strength
 from app.core.security import create_access_token, create_refresh_token, decode_token
 from app.models.user import User, UserRole
 from app.repositories.auth_repository import AuthRepository
 from app.repositories.token_repository import TokenRepository
 from app.services.audit_service import AuditService
 from fastapi import HTTPException, status
+
+logger = logging.getLogger(__name__)
 
 
 def _to_domain_user(user_row: object, role_code: str) -> User:
@@ -19,6 +23,9 @@ def _to_domain_user(user_row: object, role_code: str) -> User:
         full_name=user.full_name,
         tenant_id=user.tenant_id,
         role=UserRole(role_code),
+        role_id=user.role_id,
+        is_active=user.is_active,
+        must_change_password=user.must_change_password,
     )
 
 
@@ -101,6 +108,58 @@ async def refresh_access_token(session: AsyncSession, refresh_token: str) -> str
             detail="Refresh token revogado.",
         )
     return create_access_token(subject=payload["sub"], tenant_id=payload["tenant_id"], role=payload["role"])
+
+
+async def change_password(
+    session: AsyncSession,
+    *,
+    user_id: str,
+    current_password: str,
+    new_password: str,
+    ip_address: str | None,
+    user_agent: str | None,
+) -> User:
+    repository = AuthRepository(session)
+    record = await repository.get_user_by_id(user_id)
+    if record is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado.")
+
+    user_row, role_row = record
+    if not verify_password(current_password, user_row.password_hash):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha atual incorreta.")
+
+    if current_password == new_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A nova senha deve ser diferente da senha atual.",
+        )
+
+    validate_password_strength(new_password)
+    user_row.password_hash = hash_password(new_password)
+    user_row.must_change_password = False
+
+    audit_service = AuditService(session)
+    await audit_service.log_event(
+        tenant_id=user_row.tenant_id,
+        user_id=user_row.id,
+        action="auth.change_password",
+        resource="auth",
+        resource_id=user_row.id,
+        ip_address=ip_address,
+        user_agent=user_agent,
+        result="success",
+        detail={},
+    )
+    try:
+        await session.flush()
+        await session.commit()
+    except Exception:
+        await session.rollback()
+        logger.exception("Falha ao persistir troca de senha para usuario %s", user_id)
+        raise
+
+    logger.info("Senha alterada com sucesso para usuario %s", user_id)
+    return _to_domain_user(user_row, role_row.code)
 
 
 async def get_user_by_id(session: AsyncSession, user_id: str) -> User:

@@ -43,8 +43,14 @@ Credencial por tenant: conector `saipos`, tipo `api_key`, label **Saipos JWT**. 
 
 | Área | Rotas | Quem |
 |------|-------|------|
+| Auth | `POST /api/auth/login`, `refresh`, `logout`, `change-password`; `GET /api/auth/me` | Autenticado / público (login) |
+| Permissões UI | `GET /api/permissions/me` | Qualquer usuário autenticado |
 | Tenants | `GET/POST /api/tenants`, `POST /api/tenants/provision`, `DELETE /api/tenants/{id}` | Dev/Admin Global |
 | Usuários | `GET/POST/PATCH/DELETE /api/users`, `GET /api/users/roles` | Admin Tenant (`USER_MANAGE`) |
 | Integrações | `/api/integrations/*` | Dev/Admin Global |
 
-Contratos detalhados: `docs/api-contracts.md` (seções 7–11). Segurança: `SECURITY.md` na raiz do repositório.
+**Navegação por perfil:** matriz fixa em `app/services/permission_service.py` (sem tabelas `role_permissions`). Ver `_bmad-output/planning-artifacts/access-control-matrix.md`.
+
+**Migrações recentes (maio/2026):** `must_change_password` (`20260518_01`); drop `pages`/`role_permissions` (`20260518_04`).
+
+Contratos detalhados: `docs/api-contracts.md` (§7–11, §13). Segurança: `SECURITY.md` na raiz do repositório.

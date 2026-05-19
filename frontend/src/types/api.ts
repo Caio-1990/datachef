@@ -323,6 +323,7 @@ export interface TenantUser {
   full_name: string;
   role: UserRoleCode;
   is_active: boolean;
+  must_change_password: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -346,4 +347,11 @@ export interface TenantProvisionResult {
   tenant: TenantRecord;
   admin_user_id: string;
   admin_email: string;
+}
+
+export interface MyPermissionsResponse {
+  role: string;
+  role_id: number;
+  allowed_pages: string[];
+  allowed_routes: string[];
 }

@@ -1,6 +1,9 @@
 from datetime import datetime
 
-from pydantic import AliasChoices, BaseModel, EmailStr, Field
+from pydantic import AliasChoices, BaseModel, EmailStr, Field, field_validator
+
+from app.core.password_policy import validate_password_strength
+
 
 
 class TenantCreateRequest(BaseModel):
@@ -13,6 +16,11 @@ class TenantCreateRequest(BaseModel):
         max_length=150,
         validation_alias=AliasChoices("admin_name", "admin_full_name"),
     )
+
+    @field_validator("admin_password")
+    @classmethod
+    def validate_admin_password(cls, value: str) -> str:
+        return validate_password_strength(value)
 
 
 class TenantResponse(BaseModel):

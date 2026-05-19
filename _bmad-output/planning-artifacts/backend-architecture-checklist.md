@@ -9,6 +9,7 @@ Garantir que a regra de negocio fique integralmente na aplicacao backend e nao n
 - Nao criar trigger com regra de negocio.
 - Nao criar procedure/function SQL para calculo de KPI de dominio.
 - Nao mover validacao de permissao para o banco.
+- Matriz de **rotas de UI** fixa em codigo (`permission_service.py`); nao usar tabelas `pages`/`role_permissions` (removidas na Fase 1).
 - Nao acoplar fluxo de status de pedido a logica SQL procedural.
 
 ## Permitido no banco

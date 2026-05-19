@@ -112,14 +112,17 @@ Diretriz de UX:
 2. Identifica gargalos (status, tempos, ranking de motoboys).
 
 **J5 — Operacional monitora execucao**
-1. Acessa visoes permitidas (sem Logistica/Integracoes/Configuracoes conforme RBAC).
-2. Acompanha indicadores operacionais agregados.
+1. Acessa **Pedidos** e **Performance** (aba Analises) — sem Dashboard, Logistica, demais analises, Configuracoes ou Integracoes.
+2. Acompanha indicadores operacionais agregados permitidos ao perfil.
 
 ### 4.3 Regras
-- Controle por rota, endpoint e acao.
+- **UI:** matriz fixa por `role_id` (`GET /api/permissions/me`); documento de referencia `access-control-matrix.md`.
+- **API:** RBAC por endpoint (`USER_MANAGE`, `SYSTEM_ADMIN`, `TENANT_CREATE`, etc.).
 - Isolamento estrito por tenant.
 - Auditoria para eventos administrativos e de seguranca.
 - Integracoes: acesso exclusivo `dev_admin_global` na UI e API (`system:admin`).
+- **Senha:** politica forte (8+, maiuscula, minuscula, numero, especial); `must_change_password` forca troca em `/trocar-senha` antes do painel.
+- **Sem** edicao de matriz de paginas por tenant na Fase 1 (removido modelo dinamico `role_permissions`).
 
 ## 5. Plataforma de Integracoes (Requisito Estrategico)
 
@@ -153,7 +156,9 @@ Atender o parceiro atual e preparar o produto para clientes com stacks diferente
 | RF-03 | Exibir abas analiticas por dominio. | Pedidos, Vendas, Cancelamentos, Performance entregues |
 | RF-04 | Exibir contabilizacao por status operacional (somente analitico). | Sem edicao de status na UI |
 | RF-05 | Filtrar por periodo e canal. | Padrao BRT; presets hoje/7d/30d/personalizado |
-| RF-06 | Gerenciar usuarios e perfis por tenant. | Configuracoes; Admin cadastra Diretoria/Gerencia/Operacional |
+| RF-06 | Gerenciar usuarios e perfis por tenant. | Configuracoes; Admin cadastra Diretoria/Gerencia/Operacional; acesso a telas fixo por perfil |
+| RF-06b | Restringir navegacao por perfil. | `GET /api/permissions/me`; guards no frontend; matriz em `access-control-matrix.md` |
+| RF-06c | Troca de senha obrigatoria e politica forte. | `POST /api/auth/change-password`; flag `must_change_password` no login/me/refresh |
 | RF-07 | Exibir saude das integracoes. | Tela Integracoes (global) |
 | RF-08 | Permitir cadastro e teste de credenciais por tenant. | **Somente Dev/Admin Global**; API protegida |
 | RF-09 | Exibir logistica consolidada (KPIs, ranking, lista em andamento). | Contrato `docs/api-contracts.md` secao 6; `origin_source`; `status=in_progress` |

@@ -43,25 +43,36 @@ DataChef solves this by centralizing order and sales data, exposing actionable m
 
 ## 4. Product Structure (Frontend)
 
-Main navigation planned for Phase 1:
-- Dashboard (General View)
-- Pedidos
-- Analise de Vendas
-- Cancelamentos
-- Performance
-- Logistica (delivery KPIs, courier ranking, in-progress list — read-only UI; see PRD RF-09 and `docs/api-contracts.md` section 6)
-- Integracoes (Dev/Admin Global only)
-- Configuracoes (usuarios; Tenants tab global only)
+Main navigation for Phase 1 (visibility per profile — see **§5.1**):
+- Dashboard (`/dashboard`)
+- Pedidos (`/pedidos`)
+- Analise de Vendas (`/analise-vendas`)
+- Cancelamentos (`/cancelamentos`)
+- Performance (`/performance`)
+- Logistica (`/logistica` — delivery KPIs, courier ranking, in-progress list; read-only UI; PRD RF-09, `docs/api-contracts.md` §6)
+- Integracoes (`/integracoes` — Dev/Admin Global only)
+- Configuracoes (`/configuracoes` — usuarios; aba Tenants somente Dev Global)
 
-UI baseline already exists from approved mock/prototype. Improvements are allowed as long as visual identity and core UX direction are preserved.
+**Auth UX (maio/2026):**
+- Login em layout 2 colunas (branding + formulario), identidade laranja `#FF6B35`, fonte Inter.
+- Troca de senha obrigatoria em `/trocar-senha` quando `must_change_password=true`.
+- Menu e rotas filtrados via `GET /api/permissions/me` + `RouteGuard`.
+
+UI baseline from approved mock; login and settings evolved without breaking core product direction.
 
 ## 5. User Roles
 
-- Dev/Admin Global: platform-level administration, tenant provisioning (`POST /api/tenants`), and integration credentials (Integrações UI + API).
-- Admin Tenant: manages team users and roles in **Configurações** (Diretoria, Gerência, Operacional); does **not** configure integration credentials in Phase 1.
-- Diretoria: full executive and financial visibility.
-- Gerencia: operational and sales analytics.
-- Operacional: restricted operational analytics views (includes dashboard read).
+- **Dev/Admin Global:** platform administration, tenant provisioning (`POST /api/tenants`), integration credentials (Integrações UI + API), acesso total a rotas do painel.
+- **Admin Tenant:** team users in **Configurações** (Diretoria, Gerência, Operacional); no integration credentials in Phase 1; no Integrações.
+- **Diretoria:** same **page/routes** scope as Gerência (executive visibility); no Configurações/Integrações.
+- **Gerencia:** dashboard, pedidos, entregas, todas as analises; no Configurações/Integrações.
+- **Operacional:** **somente** Pedidos + Performance (analises); sem dashboard, logistica, configuracoes ou integracoes.
+
+### 5.1 Page access (fixed matrix)
+
+Authoritative matrix: `_bmad-output/planning-artifacts/access-control-matrix.md`.  
+Implementation: `backend/app/services/permission_service.py`, exposed at `GET /api/permissions/me`.  
+**Not** tenant-configurable in Phase 1 (removed `pages` / `role_permissions` tables).
 
 ## 6. Technical Direction
 
@@ -69,11 +80,11 @@ UI baseline already exists from approved mock/prototype. Improvements are allowe
 - Backend/API: Python + FastAPI
 - Database: PostgreSQL
 - Analytics processing: Pandas / DuckDB
-- Frontend: React codebase (mock-approved baseline)
+- Frontend: React + Vite + Tailwind + shadcn/ui
 - Charts: Recharts or ApexCharts
 - Scheduler: APScheduler
 - Infra: Docker Swarm + Portainer + Traefik
-- Auth: JWT + RBAC
+- Auth: JWT + RBAC (endpoint) + fixed route matrix (UI)
 
 ### Data Flow
 1. Polling/webhook collection from each integration.
@@ -146,7 +157,7 @@ Primary KPI groups:
 Pilot target window: 20 days.
 
 Execution should prioritize:
-1. platform foundations (auth, RBAC, tenant provisioning, Configurações),
+1. platform foundations (auth, JWT refresh, fixed UI permissions, tenant provisioning, Configurações, troca de senha obrigatoria),
 2. iFood connector and canonical ingestion,
 3. dashboard shell + KPI views,
 4. remaining connectors (incl. Saipos),

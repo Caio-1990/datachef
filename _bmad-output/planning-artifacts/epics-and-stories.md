@@ -58,15 +58,17 @@ Criterios de aceite:
 - Rotas protegidas exigem access token valido.
 - Refresh token emite novo access token sem novo login.
 
-### Story 1.3 - RBAC por perfil e permissao de acao
+### Story 1.3 - RBAC por perfil e permissao de acao (parcial — UI entregue)
 **Como** administrador  
 **Quero** controle de acesso por perfil  
 **Para** garantir que cada usuario veja e execute apenas o permitido.
 
 Criterios de aceite:
 - Perfis implementados: Dev/Admin Global, Admin Tenant, Diretoria, Gerencia, Operacional.
-- Permissoes aplicadas por rota e endpoint.
-- Tentativas sem permissao retornam erro de autorizacao.
+- **UI:** matriz fixa por `role_id` (`permission_service.py`, `GET /api/permissions/me`, guards no frontend).
+- **API:** permissoes por endpoint (`SYSTEM_ADMIN`, `USER_MANAGE`, etc.) nos routers existentes.
+- Tentativas sem permissao retornam erro de autorizacao (API) ou redirect (UI).
+- Referencia: `access-control-matrix.md`.
 
 ### Story 1.4 - Auditoria e seguranca de segredos
 **Como** responsavel tecnico  

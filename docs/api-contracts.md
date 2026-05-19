@@ -574,7 +574,25 @@ Contrato de autenticacao atualizado para reduzir exposicao do refresh token em p
 - Revoga o refresh token quando recebido.
 - Sempre limpa o cookie `refresh_token` na resposta.
 
-### 7.4 Comportamento frontend em desenvolvimento
+### 7.4 GET `/api/auth/me`
+
+- Requer `Authorization: Bearer <access_token>`.
+- **Resposta:** `{ "id", "email", "full_name", "tenant_id", "role", "must_change_password" }`.
+
+### 7.5 POST `/api/auth/change-password`
+
+- Requer usuario autenticado.
+- **Body:** `current_password`, `new_password` (politica forte: min 8, maiuscula, minuscula, numero, caractere especial).
+- **Resposta:** `AuthUserResponse` com `must_change_password: false` apos sucesso.
+- **Erros:** `400` senha atual invalida ou nova senha fora da politica; `401` nao autenticado.
+
+### 7.6 Flag `must_change_password`
+
+- Presente em login (`TokenResponse`), refresh (`TokenResponse`) e `/api/auth/me`.
+- Quando `true`, o frontend deve redirecionar para `/trocar-senha` antes do painel.
+- Usuarios novos ou com senha redefinida pelo admin iniciam com `must_change_password=true` (padrao no banco).
+
+### 7.7 Comportamento frontend em desenvolvimento
 
 - `credentials: "include"` habilitado nas chamadas.
 - Em dev, o frontend armazena `refresh_token` no `sessionStorage` como fallback local para portas diferentes (`localhost:8080` -> `localhost:8000`).
@@ -673,8 +691,40 @@ Rotas `/api/rbac/*` (validacao de permissoes e auditoria de exemplo) sao registr
 
 ---
 
+## 13) Permissoes de navegacao — `GET /api/permissions/me`
+
+Matriz **fixa** por `role_id` (nao editavel por tenant na Fase 1). Implementacao: `app/services/permission_service.py`. Documento de negocio: `_bmad-output/planning-artifacts/access-control-matrix.md`.
+
+- **Autenticacao:** Bearer obrigatorio.
+- **Resposta:**
+
+```json
+{
+  "role": "gerencia",
+  "role_id": 4,
+  "allowed_pages": ["dashboard", "pedidos", "entregas", "analises"],
+  "allowed_routes": [
+    "/dashboard",
+    "/pedidos",
+    "/logistica",
+    "/analise-vendas",
+    "/cancelamentos",
+    "/performance"
+  ]
+}
+```
+
+- **`allowed_pages`:** chaves logicas para agrupamento (ex.: submenu Analises).
+- **`allowed_routes`:** paths do React Router; o frontend usa em `RouteGuard` e sidebar.
+- **Operacional (`role_id=5`):** `allowed_routes` = `["/pedidos", "/performance"]` apenas.
+- **Dev/Admin Global (`role_id=1`):** inclui `/integracoes`; demais perfis de tenant nao.
+
+**Removido (maio/2026):** `GET/PUT /api/role-permissions/*` e tabelas `pages` / `role_permissions`.
+
+---
+
 ## Status desta especificacao
 
 - Este documento define somente contrato (referencia para frontend e integracoes).
-- Secoes **1 a 5**: dashboard e analytics; **6**: logistica; **7**: autenticacao; **8**: Saipos/sync; **9**: tenants; **10**: usuarios; **11**: politica de integracoes.
+- Secoes **1 a 5**: dashboard e analytics; **6**: logistica; **7**: autenticacao; **8**: Saipos/sync; **9**: tenants; **10**: usuarios; **11**: politica de integracoes; **13**: permissoes de navegacao (UI).
 - Para detalhes de schema JSON atualizados, use o OpenAPI gerado pela API (`/docs`).

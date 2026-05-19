@@ -96,15 +96,24 @@ O estado do lockout fica na memória do processo. Em ambiente multi-réplica (Do
 - ✅ Filtros automáticos em repositórios (`user.tenant_id`)
 
 ### Autorização (RBAC)
-**Perfis implementados:**
-- `dev_admin_global` - Acesso total (integrações, todos os tenants)
-- `admin_tenant` - Administrador do restaurante (cadastro de usuários)
-- `director` - Diretoria (leitura de todos os dados)
-- `manager` - Gerência (leitura + ações operacionais)
-- `operator` - Operacional (leitura básica)
+
+**Perfis implementados (código):**
+- `dev_admin_global` — acesso total (integrações, tenants, todas as rotas do painel)
+- `admin_tenant` — gestão de usuários do tenant; sem integrações
+- `diretoria` / `gerencia` — dashboard, pedidos, logística, todas as análises; sem configurações/integrações
+- `operacional` — apenas pedidos e performance (análises)
+
+**Navegação (UI):** matriz fixa por `role_id` em `permission_service.py`; exposta em `GET /api/permissions/me`. Documento: `_bmad-output/planning-artifacts/access-control-matrix.md`.
+
+**API (endpoints):** `require_permission()` — granular (`USER_MANAGE`, `SYSTEM_ADMIN`, `TENANT_CREATE`, etc.).
+
+**Senhas (maio/2026):**
+- Política forte validada em `password_policy.py` (8+, maiúscula, minúscula, número, especial)
+- `must_change_password` força troca em `/trocar-senha` antes do painel
+- `POST /api/auth/change-password` para conclusão da troca
 
 **Validação:**
-- ✅ `require_permission()` - Granular (ex: `user:manage`, `integrations:manage`)
+- ✅ `require_permission()` — endpoints de negócio e administração
 - ✅ `require_roles()` - Por perfil
 - ✅ Integrações restritas a `dev_admin_global`
 

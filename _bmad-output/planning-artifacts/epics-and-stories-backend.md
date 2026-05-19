@@ -33,15 +33,35 @@ Criterios de aceite:
 - Endpoints protegidos validam token.
 - Endpoint de refresh gera novo access token.
 
-### BE-Story 1.3 - RBAC por endpoint
+### BE-Story 1.3 - RBAC por endpoint (parcial)
 **Como** administrador  
 **Quero** aplicar permissao por perfil e acao  
 **Para** proteger recursos por responsabilidade.
 
 Criterios de aceite:
 - Perfis definidos no PRD aplicados no backend.
-- Middleware/autorizador valida permissao por rota.
+- Middleware/autorizador valida permissao por rota de API.
 - Retorno padrao para acesso negado.
+
+### BE-Story 1.3b - Permissoes fixas de navegacao ✅ (entregue)
+**Como** usuario autenticado  
+**Quero** saber quais paginas posso acessar  
+**Para** o frontend montar menu e guards corretamente.
+
+Criterios de aceite:
+- `GET /api/permissions/me` retorna `allowed_pages` e `allowed_routes` por `role_id`.
+- Logica em `permission_service.py` (sem tabelas `pages` / `role_permissions`).
+- Migracao `20260518_04` remove schema dinamico obsoleto.
+
+### BE-Story 1.3c - Troca de senha e politica ✅ (entregue)
+**Como** usuario  
+**Quero** trocar senha com requisitos claros  
+**Para** acessar o painel com seguranca.
+
+Criterios de aceite:
+- Coluna `must_change_password` em `users`.
+- `POST /api/auth/change-password` com validacao `password_policy.py`.
+- Login/refresh/me expõem flag; novos usuarios forcam troca.
 
 ### BE-Story 1.4 - Audit log de seguranca
 **Como** time tecnico  

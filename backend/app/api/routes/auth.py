@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
@@ -6,10 +8,12 @@ from app.core.security import decode_token
 from app.core.settings import Settings, get_settings
 from app.db.session import get_db_session
 from app.models.user import User
-from app.schemas.auth import AuthUserResponse, LoginRequest, TokenResponse
+from app.schemas.auth import AuthUserResponse, ChangePasswordRequest, LoginRequest, TokenResponse
 from app.services.audit_service import AuditService
 from app.services.auth_service import (
     authenticate_user_with_audit,
+    change_password,
+    get_user_by_id,
     issue_tokens,
     logout_refresh_token,
     refresh_access_token,
@@ -17,6 +21,7 @@ from app.services.auth_service import (
 from app.services.login_lockout_service import login_lockout_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+logger = logging.getLogger(__name__)
 
 REFRESH_COOKIE_PATH = "/api/auth/refresh"
 
@@ -84,10 +89,14 @@ async def login(
     }
     response.set_cookie(**cookie_kwargs)
     
-    response_data: dict[str, str] = {"access_token": access_token, "token_type": "bearer"}
+    response_data: dict[str, str | bool] = {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "must_change_password": user.must_change_password,
+    }
     if settings.environment == "development":
         response_data["refresh_token"] = refresh_token
-    
+
     return TokenResponse(**response_data)
 
 
@@ -121,6 +130,34 @@ async def refresh(
     try:
         access_token = await refresh_access_token(session, refresh_token)
     except Exception:
+        try:
+            await audit_service.log_event(
+                tenant_id=refresh_payload.get("tenant_id"),
+                user_id=refresh_payload.get("sub"),
+                action="auth.refresh",
+                resource="auth",
+                resource_id=refresh_payload.get("sub"),
+                ip_address=ip,
+                user_agent=user_agent,
+                result="failure",
+                detail={"jti": refresh_payload.get("jti")},
+            )
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            logger.exception("Falha ao registrar auditoria de refresh com erro")
+        raise
+
+    must_change_password = False
+    user_sub = refresh_payload.get("sub")
+    if isinstance(user_sub, str):
+        try:
+            user = await get_user_by_id(session, user_sub)
+            must_change_password = user.must_change_password
+        except Exception:
+            logger.exception("Falha ao carregar usuario no refresh: %s", user_sub)
+
+    try:
         await audit_service.log_event(
             tenant_id=refresh_payload.get("tenant_id"),
             user_id=refresh_payload.get("sub"),
@@ -129,26 +166,52 @@ async def refresh(
             resource_id=refresh_payload.get("sub"),
             ip_address=ip,
             user_agent=user_agent,
-            result="failure",
+            result="success",
             detail={"jti": refresh_payload.get("jti")},
         )
         await session.commit()
+    except Exception:
+        await session.rollback()
+        logger.exception("Falha ao registrar auditoria de refresh com sucesso")
+
+    return TokenResponse(access_token=access_token, must_change_password=must_change_password)
+
+
+@router.post("/change-password", response_model=AuthUserResponse)
+@limiter.limit("10/minute")
+async def change_password_endpoint(
+    request: Request,
+    payload: ChangePasswordRequest,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(get_current_user),
+) -> AuthUserResponse:
+    ip = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    try:
+        user = await change_password(
+            session,
+            user_id=current_user.id,
+            current_password=payload.current_password,
+            new_password=payload.new_password,
+            ip_address=ip,
+            user_agent=user_agent,
+        )
+        return AuthUserResponse(
+            id=user.id,
+            email=user.email,
+            full_name=user.full_name,
+            tenant_id=user.tenant_id,
+            role=user.role,
+            must_change_password=user.must_change_password,
+        )
+    except HTTPException:
         raise
-    
-    await audit_service.log_event(
-        tenant_id=refresh_payload.get("tenant_id"),
-        user_id=refresh_payload.get("sub"),
-        action="auth.refresh",
-        resource="auth",
-        resource_id=refresh_payload.get("sub"),
-        ip_address=ip,
-        user_agent=user_agent,
-        result="success",
-        detail={"jti": refresh_payload.get("jti")},
-    )
-    await session.commit()
-    
-    return TokenResponse(access_token=access_token)
+    except Exception as exc:
+        logger.exception("Falha ao trocar senha do usuario %s", current_user.id)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="Erro interno ao trocar senha. Tente fazer login novamente.",
+        ) from exc
 
 
 @router.post("/logout")

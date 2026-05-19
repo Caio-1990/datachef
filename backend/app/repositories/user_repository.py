@@ -5,6 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.audit_log import AuditLogORM
 from app.models.revoked_token import RevokedTokenORM
+from app.core.role_ids import ROLE_DEV_ADMIN_GLOBAL
 from app.models.user_account import UserAccountORM
 from app.models.user_role import UserRoleORM
 
@@ -17,13 +18,20 @@ class UserRepository:
         result = await self.session.execute(select(UserRoleORM).where(UserRoleORM.code == code))
         return result.scalar_one_or_none()
 
-    async def list_by_tenant(self, tenant_id: str) -> list[tuple[UserAccountORM, UserRoleORM]]:
-        result = await self.session.execute(
+    async def list_by_tenant(
+        self,
+        tenant_id: str,
+        *,
+        exclude_dev_admin_global: bool = False,
+    ) -> list[tuple[UserAccountORM, UserRoleORM]]:
+        query = (
             select(UserAccountORM, UserRoleORM)
             .join(UserRoleORM, UserRoleORM.id == UserAccountORM.role_id)
             .where(UserAccountORM.tenant_id == tenant_id)
-            .order_by(UserAccountORM.full_name.asc())
         )
+        if exclude_dev_admin_global:
+            query = query.where(UserAccountORM.role_id != ROLE_DEV_ADMIN_GLOBAL)
+        result = await self.session.execute(query.order_by(UserAccountORM.full_name.asc()))
         return list(result.all())
 
     async def get_by_id(self, user_id: str) -> tuple[UserAccountORM, UserRoleORM] | None:

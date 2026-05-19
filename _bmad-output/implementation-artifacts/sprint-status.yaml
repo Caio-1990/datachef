@@ -24,7 +24,7 @@
 #   - done: Retrospective has been completed
 
 generated: '2026-04-30T10:29:35-03:00'
-last_updated: '2026-05-08T17:25:00-03:00'
+last_updated: '2026-05-18T12:00:00-03:00'
 project: 'DataChef'
 project_key: 'NOKEY'
 tracking_system: 'file-system'
@@ -34,7 +34,7 @@ development_status:
   epic-1: backlog
   1-1-provisionamento-de-tenant-e-isolamento-de-dados: backlog
   1-2-autenticacao-jwt-com-refresh-token: done
-  1-3-rbac-por-perfil-e-permissao-de-acao: backlog
+  1-3-rbac-por-perfil-e-permissao-de-acao: in-progress
   1-4-auditoria-e-seguranca-de-segredos: backlog
   epic-1-retrospective: optional
   epic-2: backlog
@@ -93,12 +93,16 @@ development_status:
   epic-fe-4-retrospective: optional
   epic-fe-5: backlog
   fe-5-1-gestao-de-usuarios-do-tenant: backlog
-  fe-5-2-experiencia-baseada-em-permissao: backlog
+  fe-5-2-experiencia-baseada-em-permissao: done
+  fe-5-3-login-identidade-visual: done
+  fe-5-4-troca-senha-obrigatoria: done
   epic-fe-5-retrospective: optional
   epic-be-1: backlog
   be-1-1-provisionamento-de-tenant: backlog
   be-1-2-autenticacao-jwt-com-refresh: done
-  be-1-3-rbac-por-endpoint: backlog
+  be-1-3-rbac-por-endpoint: in-progress
+  be-1-3b-permissoes-fixas-navegacao: done
+  be-1-3c-troca-senha-e-politica: done
   be-1-4-audit-log-de-seguranca: backlog
   epic-be-1-retrospective: optional
   epic-be-2: backlog

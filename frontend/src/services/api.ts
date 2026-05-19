@@ -23,6 +23,7 @@ import type {
   TenantUser,
   UserRoleCode,
   RoleDefinition,
+  MyPermissionsResponse,
 } from "@/types/api";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
@@ -223,6 +224,9 @@ export function createApiService(apiRequest: ServiceRequest) {
     },
     fetchRoleDefinitions() {
       return apiRequest<{ roles: RoleDefinition[] }>("/api/users/roles");
+    },
+    fetchMyPermissions() {
+      return apiRequest<MyPermissionsResponse>("/api/permissions/me");
     },
   };
 }
