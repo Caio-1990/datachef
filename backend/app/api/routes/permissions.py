@@ -11,7 +11,7 @@ router = APIRouter(prefix="/permissions", tags=["permissions"])
 @router.get("/me", response_model=MyPermissionsResponse)
 async def get_my_permissions(current_user: User = Depends(get_current_user)) -> MyPermissionsResponse:
     """Retorna permissoes fixas do usuario logado."""
-    role_id = resolve_role_id(role_id=current_user.role_id, role=current_user.role)
+    role_id = resolve_role_id(role_id=getattr(current_user, "role_id", None), role=current_user.role)
     permissions = get_user_permissions(role_id)
     role_code = current_user.role.value if hasattr(current_user.role, "value") else str(current_user.role)
     return MyPermissionsResponse(

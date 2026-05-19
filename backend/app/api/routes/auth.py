@@ -119,7 +119,8 @@ async def refresh(
                 refresh_token = token_from_body
     
     if not refresh_token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Refresh token ausente.")
+        # Sessao inexistente/expirada: nao tratar como erro de servidor para evitar ruido no frontend.
+        return Response(status_code=status.HTTP_204_NO_CONTENT)
     
     audit_service = AuditService(session)
     ip = request.client.host if request.client else None
