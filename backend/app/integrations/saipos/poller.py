@@ -2,7 +2,7 @@
 from __future__ import annotations
 import asyncio
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import TypedDict
 from sqlalchemy.ext.asyncio import async_sessionmaker
 from app.core.settings import Settings
@@ -30,7 +30,7 @@ from app.services.integration_service import IntegrationService
 from app.services.order_service import OrderService
 logger = logging.getLogger(__name__)
 _PAGE_LIMIT = 1000
-_CHUNK_DAYS = 3  # NOVO: Janelas de 3 dias para evitar timeout
+_CHUNK_DAYS = 1  # Janelas de 1 dia para evitar timeout 504 em chunks grandes
 class SaiposSyncResult(TypedDict):
     success: bool
     message: str
@@ -101,7 +101,7 @@ class SaiposPollingService:
                 )
     async def run_polling_cycle(self) -> SaiposSyncResult:
         """
-        Sincroniza últimos 15 dias (created_at) em CHUNKS DE 3 DIAS.
+        Sincroniza últimos 15 dias (created_at) em chunks de 1 dia.
         Usado no botão manual e no job 08:30 UTC.
         """
         if not self.settings.saipos_polling_enabled:
@@ -127,7 +127,6 @@ class SaiposPollingService:
                 end_utc = datetime.now(UTC)
                 start_utc = end_utc - timedelta(days=15)
                 
-                # NOVO: Dividir em chunks de 3 dias
                 logger.info("Polling Saipos created_at [%s .. %s] em chunks de %s dias", 
                            start_utc.isoformat(), end_utc.isoformat(), _CHUNK_DAYS)
                 
@@ -174,7 +173,34 @@ class SaiposPollingService:
             logger.info("Saipos janela manual %s [%s .. %s]", date_column, start_utc.isoformat(), end_utc.isoformat())
             for tenant_id in tenant_ids:
                 await self._sync_tenant(tenant_id, start_utc=start_utc, end_utc=end_utc, date_column=date_column)
-    
+
+    async def reprocess_date_range(
+        self,
+        start_date: str,
+        end_date: str,
+        tenant_id: str = "t-platform-001",
+        date_column: DateColumnFilter = "created_at",
+    ) -> int:
+        """Reprocessa vendas Saipos num intervalo de datas inclusivo (meia-noite UTC)."""
+        start_d = date.fromisoformat(start_date.strip())
+        end_d = date.fromisoformat(end_date.strip())
+        start_utc = datetime.combine(start_d, time.min, tzinfo=UTC)
+        end_utc = datetime.combine(end_d + timedelta(days=1), time.min, tzinfo=UTC)
+        async with self._sync_lock:
+            logger.info(
+                "Saipos reprocessamento tenant=%s %s [%s .. %s]",
+                tenant_id,
+                date_column,
+                start_utc.isoformat(),
+                end_utc.isoformat(),
+            )
+            return await self._sync_tenant(
+                tenant_id,
+                start_utc=start_utc,
+                end_utc=end_utc,
+                date_column=date_column,
+            )
+
     async def _sync_tenant_chunked(
         self,
         tenant_id: str,

@@ -164,6 +164,7 @@ class SaiposClient:
     ) -> list[dict[str, Any]]:
         merged: list[dict[str, Any]] = []
         offset = 0
+        limit = min(max(1, page_limit), 1000)
         while True:
             while True:
                 try:
@@ -173,7 +174,7 @@ class SaiposClient:
                         date_column=date_column,
                         start=start,
                         end=end,
-                        limit=page_limit,
+                        limit=limit,
                         offset=offset,
                     )
                     batch = self._normalize_list_payload(payload)
@@ -187,11 +188,19 @@ class SaiposClient:
                         )
                         await asyncio.sleep(300)
                         continue
+                    if exc.status_code == 504:
+                        logger.warning(
+                            "Saipos HTTP 504 (gateway timeout); aguardando 300s antes de retentar path=%s offset=%s",
+                            path,
+                            offset,
+                        )
+                        await asyncio.sleep(300)
+                        continue
                     raise
             merged.extend(batch)
-            if len(batch) < page_limit:
+            if len(batch) < limit:
                 break
-            offset += page_limit
+            offset += limit
         return merged
 
     async def get_all_sales_with_items(
@@ -205,7 +214,7 @@ class SaiposClient:
     ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """
         Busca todas as páginas de vendas e de itens no período.
-        Em HTTP 429, aguarda 5 minutos, registra log e retenta a mesma página.
+        Em HTTP 429 ou 504, aguarda 5 minutos, registra log e retenta a mesma página.
         """
         sales = await self._fetch_all_pages_with_429_retry(
             token=token,
