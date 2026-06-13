@@ -11,6 +11,7 @@ import {
 } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { CancellationsData } from "@/types/api";
@@ -55,7 +56,7 @@ function KpiCard({ title, value, description, icon: Icon, accentClass, iconWrapC
 }
 
 export default function CancelamentosPage() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("cancelamentos");
   const api = useApiService();
   const [data, setData] = useState<CancellationsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -111,6 +112,7 @@ export default function CancelamentosPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold text-slate-900">Cancelamentos</h1>
+      <PageFiltersBar pageKey="cancelamentos" />
 
       <div className="grid gap-4 md:grid-cols-3">
         {loading ? (

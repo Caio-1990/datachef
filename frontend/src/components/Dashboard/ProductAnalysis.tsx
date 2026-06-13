@@ -12,14 +12,13 @@ const CHANNEL_COLORS: Record<string, string> = {
   ifood: "#ea1d2c",
   goomer: "#f97316",
   accon: "#22c55e",
-  food_delivery: "#3b82f6",
-  outros: "#8b5cf6",
+  saipos: "#6366f1",
 };
 
-const HIDDEN_CHANNEL_SOURCES = new Set(["saipos", "pdv", "acco"]);
+const HIDDEN_CHANNEL_SOURCES = new Set(["pdv", "acco", "food_delivery", "outros"]);
 
 export function ProductAnalysis() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("dashboard");
   const api = useApiService();
   const [data, setData] = useState<SalesData | null>(null);
 

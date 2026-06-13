@@ -1,4 +1,4 @@
-export type ApiSource = "all" | "ifood" | "goomer" | "food_delivery" | "accon" | "outros";
+export type ApiSource = "all" | "ifood" | "goomer" | "accon" | "saipos";
 export type ApiPeriod = "today" | "7d" | "30d" | "custom";
 
 export interface DateRange {
@@ -18,6 +18,17 @@ export interface LogisticsDashboardKpis {
   above_goal_pct: number;
   total_deliveries: number;
   goal_minutes: number;
+}
+
+export interface DeliveryPerformance {
+  period: {
+    start_date: string;
+    end_date: string;
+  };
+  total_deliveries: number;
+  on_time_count: number;
+  on_time_percentage: number;
+  average_delay_minutes: number;
 }
 
 export interface DashboardOverview {
@@ -237,9 +248,11 @@ export interface LogisticsOverview {
     end_date: string;
   };
   kpis: {
-    deliveries_today: number;
+    on_time_count: number;
+    off_time_count: number;
+    avg_bench_minutes: number;
+    avg_delivery_minutes: number;
     avg_total_minutes: number;
-    avg_dispatch_to_delivered_minutes: number;
     in_progress_now: number;
   };
   updated_at: string;
@@ -256,7 +269,6 @@ export interface CourierRanking {
     total_deliveries: number;
     in_progress: number;
     avg_total_minutes: number | null;
-    avg_dispatch_minutes?: number | null;
     avg_accept_minutes?: number | null;
     avg_delivery_minutes?: number | null;
   }>;

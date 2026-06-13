@@ -1,8 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Dialog,
@@ -11,6 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type {
@@ -21,7 +19,18 @@ import type {
   LogisticsOverview,
 } from "@/types/api";
 import { showError } from "@/utils/toast";
-import { Calendar, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Bike,
+  Calendar,
+  CheckCircle,
+  ChefHat,
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Timer,
+  XCircle,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 type SortKey =
   | "courier_name"
@@ -31,6 +40,75 @@ type SortKey =
   | "avg_accept_minutes"
   | "avg_delivery_minutes"
   | "avg_total_minutes";
+
+type KpiCardDef = {
+  key: string;
+  label: string;
+  subtitle: string;
+  icon: LucideIcon;
+  className: string;
+  iconClassName: string;
+  kind: "count" | "count_pct" | "minutes";
+  valueKey:
+    | "on_time_count"
+    | "off_time_count"
+    | "avg_bench_minutes"
+    | "avg_delivery_minutes"
+    | "avg_total_minutes";
+};
+
+const KPI_CARDS: KpiCardDef[] = [
+  {
+    key: "on_time",
+    label: "No prazo",
+    subtitle: "Entregas dentro do tempo esperado",
+    icon: CheckCircle,
+    className: "border-emerald-200 bg-emerald-50",
+    iconClassName: "text-emerald-600",
+    kind: "count_pct",
+    valueKey: "on_time_count",
+  },
+  {
+    key: "off_time",
+    label: "Fora do prazo",
+    subtitle: "Entregas após o tempo esperado",
+    icon: XCircle,
+    className: "border-red-200 bg-red-50",
+    iconClassName: "text-red-600",
+    kind: "count_pct",
+    valueKey: "off_time_count",
+  },
+  {
+    key: "bench",
+    label: "Tempo médio de bancada",
+    subtitle: "Despacho − pronto no restaurante",
+    icon: ChefHat,
+    className: "border-amber-200 bg-amber-50",
+    iconClassName: "text-amber-600",
+    kind: "minutes",
+    valueKey: "avg_bench_minutes",
+  },
+  {
+    key: "delivery",
+    label: "Tempo médio de entrega",
+    subtitle: "",
+    icon: Bike,
+    className: "border-blue-200 bg-blue-50",
+    iconClassName: "text-blue-600",
+    kind: "minutes",
+    valueKey: "avg_delivery_minutes",
+  },
+  {
+    key: "total",
+    label: "Tempo médio total",
+    subtitle: "",
+    icon: Timer,
+    className: "border-orange-200 bg-orange-50",
+    iconClassName: "text-orange-600",
+    kind: "minutes",
+    valueKey: "avg_total_minutes",
+  },
+];
 
 const DELIVERY_STATUS_PT: Record<string, string> = {
   open: "Aberto",
@@ -73,7 +151,6 @@ function formatDeliveryAddress(address: Record<string, unknown>): string {
   return parts.length ? parts.join(" · ") : "—";
 }
 
-/** Nulos sempre por ultimo; numeros ordenados por direcao. Sub-minuto: 1 casa decimal. */
 function formatRankingMinutes(value: number | null | undefined): string {
   if (value === null || value === undefined) return "—";
   const n = Number(value);
@@ -82,6 +159,17 @@ function formatRankingMinutes(value: number | null | undefined): string {
     return `${n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} min`;
   }
   return `${Math.round(n)} min`;
+}
+
+function formatKpiValue(kind: KpiCardDef["kind"], value: number): string {
+  if (kind === "count" || kind === "count_pct") {
+    return value.toLocaleString("pt-BR");
+  }
+  return `${value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} min`;
+}
+
+function formatKpiPercent(value: number): string {
+  return `${value.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 }
 
 function cmpNullableNum(a: number | null, b: number | null, dir: "asc" | "desc"): number {
@@ -95,7 +183,7 @@ function cmpNullableNum(a: number | null, b: number | null, dir: "asc" | "desc")
 }
 
 export default function LogisticaPage() {
-  const { period, setPeriod, dateRange, setCustomRange } = useFilters();
+  const { dateRange } = useFilters("logistica");
   const [logisticsOrigin, setLogisticsOrigin] = useState<LogisticsOriginSource>("all");
   const api = useApiService();
   const [overview, setOverview] = useState<LogisticsOverview | null>(null);
@@ -107,7 +195,7 @@ export default function LogisticaPage() {
   const [inProgressOpen, setInProgressOpen] = useState(false);
   const [inProgressData, setInProgressData] = useState<LogisticsDeliveriesResponse | null>(null);
 
-  const fetchMain = useCallback(async () => {
+  const fetchOverviewAndRanking = useCallback(async () => {
     const origin = logisticsOrigin;
     const [overviewResponse, rankingResponse] = await Promise.all([
       api.fetchLogisticsOverview({
@@ -129,7 +217,7 @@ export default function LogisticaPage() {
 
     const run = async () => {
       try {
-        const { overviewResponse, rankingResponse } = await fetchMain();
+        const { overviewResponse, rankingResponse } = await fetchOverviewAndRanking();
         if (!cancelled) {
           setOverview(overviewResponse);
           setRanking(rankingResponse);
@@ -150,7 +238,7 @@ export default function LogisticaPage() {
       cancelled = true;
       window.clearInterval(interval);
     };
-  }, [fetchMain]);
+  }, [fetchOverviewAndRanking]);
 
   const loadInProgress = useCallback(async () => {
     try {
@@ -230,6 +318,20 @@ export default function LogisticaPage() {
   );
 
   const kpis = overview?.kpis;
+  const inProgressNow = kpis?.in_progress_now ?? 0;
+
+  const timingPercentages = useMemo(() => {
+    const onTime = kpis?.on_time_count ?? 0;
+    const offTime = kpis?.off_time_count ?? 0;
+    const total = onTime + offTime;
+    if (total <= 0) {
+      return { on_time: 0, off_time: 0 };
+    }
+    return {
+      on_time: (100 * onTime) / total,
+      off_time: (100 * offTime) / total,
+    };
+  }, [kpis?.off_time_count, kpis?.on_time_count]);
 
   const renderDeliveryRow = (d: LogisticsDeliveryListItem) => (
     <tr key={d.id} className="border-b last:border-b-0 text-slate-700">
@@ -250,125 +352,65 @@ export default function LogisticaPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-slate-900">Logistica</h1>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant={period === "today" ? "default" : "outline"}
-              className={period === "today" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("today")}
-            >
-              Hoje
-            </Button>
-            <Button
-              variant={period === "7d" ? "default" : "outline"}
-              className={period === "7d" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("7d")}
-            >
-              7 dias
-            </Button>
-            <Button
-              variant={period === "30d" ? "default" : "outline"}
-              className={period === "30d" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("30d")}
-            >
-              30 dias
-            </Button>
-            <Button
-              variant={period === "custom" ? "default" : "outline"}
-              className={period === "custom" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("custom")}
-            >
-              Personalizado
-            </Button>
-          </div>
-          <div className="flex items-center gap-3">
-            <Select
-              value={logisticsOrigin}
-              onValueChange={(value) => setLogisticsOrigin(value as LogisticsOriginSource)}
-            >
-              <SelectTrigger className="w-[220px] bg-white border-slate-200">
-                <Calendar className="mr-2 h-4 w-4 text-slate-400" />
-                <SelectValue placeholder="Canal de origem" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="ifood">iFood</SelectItem>
-                <SelectItem value="accon">Accon</SelectItem>
-                <SelectItem value="goomer">Goomer</SelectItem>
-                <SelectItem value="none">Sem origem</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        {period === "custom" ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Input
-              type="date"
-              value={dateRange.startDate}
-              onChange={(event) => setCustomRange({ startDate: event.target.value, endDate: dateRange.endDate })}
-              className="bg-white border-slate-200"
-            />
-            <Input
-              type="date"
-              value={dateRange.endDate}
-              onChange={(event) => setCustomRange({ startDate: dateRange.startDate, endDate: event.target.value })}
-              className="bg-white border-slate-200"
-            />
-          </div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold text-slate-900">Logística</h1>
+        {inProgressNow > 0 ? (
+          <button
+            type="button"
+            className="inline-flex items-center gap-2 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 transition hover:bg-blue-100"
+            onClick={() => setInProgressOpen(true)}
+          >
+            <Clock className="h-4 w-4" aria-hidden />
+            {inProgressNow} em andamento agora
+          </button>
         ) : null}
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <Card className="border-none shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-500">Entregas hoje</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-slate-900">{kpis?.deliveries_today ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-500">Tempo medio total</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-slate-900">{(kpis?.avg_total_minutes ?? 0).toFixed(1)} min</p>
-          </CardContent>
-        </Card>
-        <Card className="border-none shadow-sm">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-500">Tempo medio desde despacho</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-slate-900">
-              {(kpis?.avg_dispatch_to_delivered_minutes ?? 0).toFixed(1)} min
-            </p>
-          </CardContent>
-        </Card>
-        <Card
-          role="button"
-          tabIndex={0}
-          className="border-none shadow-sm cursor-pointer transition hover:ring-2 hover:ring-orange-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
-          onClick={() => setInProgressOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              setInProgressOpen(true);
-            }
-          }}
+      <PageFiltersBar pageKey="logistica" showChannelFilter={false}>
+        <Select
+          value={logisticsOrigin}
+          onValueChange={(value) => setLogisticsOrigin(value as LogisticsOriginSource)}
         >
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm text-slate-500">Em andamento agora</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-slate-900">{kpis?.in_progress_now ?? 0}</p>
-            <p className="mt-1 text-xs text-slate-400">Clique para ver a lista</p>
-          </CardContent>
-        </Card>
-      </div>
+          <SelectTrigger className="w-[220px] bg-white border-slate-200">
+            <Calendar className="mr-2 h-4 w-4 text-slate-400" />
+            <SelectValue placeholder="Canal de origem" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Todos</SelectItem>
+            <SelectItem value="ifood">iFood</SelectItem>
+            <SelectItem value="accon">Accon</SelectItem>
+            <SelectItem value="goomer">Goomer</SelectItem>
+            <SelectItem value="none">Sem origem</SelectItem>
+          </SelectContent>
+        </Select>
+      </PageFiltersBar>
+
+      <Card className="border-none shadow-sm">
+        <CardHeader>
+          <CardTitle>Indicadores de entrega</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="overflow-x-auto pb-1">
+            <div className="grid min-w-[960px] grid-cols-5 gap-3">
+              {KPI_CARDS.map(({ key, label, subtitle, icon: Icon, className, iconClassName, kind, valueKey }) => (
+                <div key={key} className={`flex flex-col gap-2 rounded-xl border p-4 shadow-sm ${className}`}>
+                  <Icon className={`h-8 w-8 shrink-0 ${iconClassName}`} aria-hidden />
+                  <p className="text-2xl font-bold tabular-nums text-slate-900">
+                    {formatKpiValue(kind, kpis?.[valueKey] ?? 0)}
+                  </p>
+                  {kind === "count_pct" ? (
+                    <p className="text-lg font-semibold tabular-nums text-slate-700">
+                      {formatKpiPercent(timingPercentages[key as "on_time" | "off_time"] ?? 0)}
+                    </p>
+                  ) : null}
+                  <p className="text-sm font-medium leading-tight text-slate-700">{label}</p>
+                  {subtitle ? <p className="text-xs leading-snug text-slate-500">{subtitle}</p> : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       <Card className="border-none shadow-sm">
         <CardHeader>
@@ -380,55 +422,40 @@ export default function LogisticaPage() {
               <thead>
                 <tr className="border-b text-left text-slate-500">
                   <th className="py-0 pr-0">{thBtn("Nome", "courier_name")}</th>
-                  <th className="py-0 pr-0">{thBtn("Total no periodo", "total_entregas")}</th>
+                  <th className="py-0 pr-0">{thBtn("Total no período", "total_entregas")}</th>
                   <th className="py-0 pr-0">{thBtn("Total finalizadas", "total_deliveries")}</th>
                   <th className="py-0 pr-0">{thBtn("Em andamento", "in_progress")}</th>
-                  <th className="py-0 pr-0">{thBtn("Tempo aceite", "avg_accept_minutes")}</th>
-                  <th className="py-0 pr-0">
-                    <button
-                      type="button"
-                      className="inline-flex flex-wrap items-center gap-2 py-2 pr-4 text-left font-medium text-slate-500 hover:text-slate-800"
-                      onClick={() => onSortClick("avg_delivery_minutes")}
-                    >
-                      <span className="inline-flex flex-wrap items-center gap-2">
-                        Tempo entrega
-                        <Badge variant="outline" className="border-slate-300 font-normal text-slate-600">
-                          Meta: 15min
-                        </Badge>
-                      </span>
-                      <SortArrow column="avg_delivery_minutes" />
-                    </button>
-                  </th>
+                  <th className="py-0 pr-0">{thBtn("Tempo de aceite", "avg_accept_minutes")}</th>
+                  <th className="py-0 pr-0">{thBtn("Tempo de entrega", "avg_delivery_minutes")}</th>
                   <th className="py-0 pr-0">{thBtn("Tempo total", "avg_total_minutes")}</th>
                 </tr>
               </thead>
               <tbody>
-                {sortedCouriers.map((courier) => {
-                  const delivery = courier.avg_delivery_minutes;
-                  return (
-                  <tr key={courier.courier_name} className="border-b last:border-b-0">
-                    <td className="py-2 pr-4 text-slate-800">{courier.courier_name}</td>
-                    <td className="py-2 pr-4 text-slate-700">{courier.total_entregas}</td>
-                    <td className="py-2 pr-4 text-slate-700">{courier.total_deliveries}</td>
-                    <td className="py-2 pr-4 text-slate-700">{courier.in_progress}</td>
-                    <td className="py-2 pr-4 text-slate-700">{formatRankingMinutes(courier.avg_accept_minutes)}</td>
-                    <td className="py-2 pr-4 text-slate-700">
-                      {delivery === null || delivery === undefined ? (
-                        "—"
-                      ) : (
-                        <span
-                          className={
-                            delivery <= 15 ? "font-medium text-emerald-600" : "font-medium text-red-600"
-                          }
-                        >
-                          {formatRankingMinutes(delivery)}
-                        </span>
-                      )}
+                {sortedCouriers.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-6 text-center text-slate-500">
+                      Nenhum motoboy no período selecionado.
                     </td>
-                    <td className="py-2 text-slate-700">{formatRankingMinutes(courier.avg_total_minutes)}</td>
                   </tr>
-                  );
-                })}
+                ) : (
+                  sortedCouriers.map((courier) => (
+                    <tr key={courier.courier_name} className="border-b last:border-b-0">
+                      <td className="py-2 pr-4 font-medium text-slate-800">{courier.courier_name}</td>
+                      <td className="py-2 pr-4 tabular-nums text-slate-700">{courier.total_entregas}</td>
+                      <td className="py-2 pr-4 tabular-nums text-slate-700">{courier.total_deliveries}</td>
+                      <td className="py-2 pr-4 tabular-nums text-slate-700">{courier.in_progress}</td>
+                      <td className="py-2 pr-4 tabular-nums text-slate-700">
+                        {formatRankingMinutes(courier.avg_accept_minutes)}
+                      </td>
+                      <td className="py-2 pr-4 tabular-nums text-slate-700">
+                        {formatRankingMinutes(courier.avg_delivery_minutes)}
+                      </td>
+                      <td className="py-2 tabular-nums text-slate-700">
+                        {formatRankingMinutes(courier.avg_total_minutes)}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -453,7 +480,7 @@ export default function LogisticaPage() {
                   <th className="py-2 pr-3">Canal</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2 pr-3">Motoboy</th>
-                  <th className="py-2 pr-3">Endereco</th>
+                  <th className="py-2 pr-3">Endereço</th>
                   <th className="py-2">Pedido</th>
                 </tr>
               </thead>

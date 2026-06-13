@@ -1,4 +1,6 @@
-from sqlalchemy import DateTime, ForeignKey, Numeric, String, Text, text
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, ForeignKey, Numeric, String, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -34,4 +36,7 @@ class DeliveryORM(Base):
     collected_at = mapped_column(DateTime(timezone=True), nullable=True)
     delivered_at = mapped_column(DateTime(timezone=True), nullable=True)
     due_at = mapped_column(DateTime(timezone=True), nullable=True)
+    delivery_due_at = mapped_column(DateTime(timezone=True), nullable=True)
+    expected_delivery_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    on_time: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
     updated_at = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("CURRENT_TIMESTAMP"))

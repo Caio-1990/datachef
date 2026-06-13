@@ -10,6 +10,7 @@ from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.logistics import (
     CourierRankingResponse,
+    DeliveryPerformanceResponse,
     LogisticsDashboardKpisResponse,
     LogisticsDeliveriesResponse,
     LogisticsOverviewResponse,
@@ -60,6 +61,30 @@ async def logistics_dashboard_kpis(
         end_date=end_date,
     )
     return LogisticsDashboardKpisResponse(**payload)
+
+
+@router.get("/delivery-performance", response_model=DeliveryPerformanceResponse)
+@limiter.limit("60/minute", key_func=token_or_ip_key)
+async def logistics_delivery_performance(
+    request: Request,
+    response: Response,
+    start_date: date | None = Query(default=None),
+    end_date: date | None = Query(default=None),
+    origin_source: str | None = Query(
+        default=None,
+        description="ifood, accon (canal Accon), goomer ou none (sem origem)",
+    ),
+    session: AsyncSession = Depends(get_db_session),
+    user: User = Depends(require_permission(Permission.DASHBOARD_VIEW)),
+) -> DeliveryPerformanceResponse:
+    service = DeliveryService(session)
+    payload = await service.get_delivery_performance(
+        tenant_id=user.tenant_id,
+        start_date=start_date,
+        end_date=end_date,
+        origin_source=origin_source,
+    )
+    return DeliveryPerformanceResponse(**payload)
 
 
 @router.get("/couriers", response_model=CourierRankingResponse)

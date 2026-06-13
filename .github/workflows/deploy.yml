@@ -66,7 +66,13 @@ jobs:
               set +a
             fi
             echo "$GH_TOKEN" | docker login ghcr.io -u "$GH_ACTOR" --password-stdin
-            docker stack deploy -c docker-compose.prod.yml datachef --with-registry-auth
+            docker pull "${{ env.FRONTEND_IMAGE }}:latest"
+            docker pull "${{ env.BACKEND_IMAGE }}:latest"
+            docker stack deploy -c docker-compose.prod.yml datachef --with-registry-auth --resolve-image always
+            echo "Forcando rolling update dos servicos (tag :latest nao recria tasks automaticamente)..."
+            for svc in $(docker stack services datachef --format '{{.Name}}'); do
+              docker service update --force "$svc"
+            done
             echo "Aguardando servico backend..."
             sleep 15
             BACKEND_CID="$(docker ps -q -f name=datachef_backend | head -n1)"

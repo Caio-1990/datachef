@@ -4,7 +4,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import and_, func, or_, select, text
+from sqlalchemy import and_, case, extract, func, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.reporting_timezone import REPORT_TZ_NAME
@@ -22,6 +22,39 @@ AND (
     :origin_mode = 'exact'
     AND origin_source = :origin_value
   )
+)
+"""
+
+# deliveryDueDate (fim da entrega); fallback deliveryDate para histórico Foody.
+_SQL_DELIVERY_DUE_AT = """
+COALESCE(
+  delivery_due_at,
+  CASE
+    WHEN NULLIF(TRIM(raw_payload->>'deliveryDueDate'), '') IS NOT NULL
+    THEN (NULLIF(TRIM(raw_payload->>'deliveryDueDate'), ''))::timestamptz
+    ELSE NULL
+  END,
+  CASE
+    WHEN NULLIF(TRIM(raw_payload->>'deliveryDate'), '') IS NOT NULL
+    THEN (NULLIF(TRIM(raw_payload->>'deliveryDate'), ''))::timestamptz
+    ELSE NULL
+  END
+)
+"""
+
+_SQL_COLLECTED_AT = """
+COALESCE(
+  collected_at,
+  CASE
+    WHEN NULLIF(TRIM(raw_payload->>'collectedDate'), '') IS NOT NULL
+    THEN (NULLIF(TRIM(raw_payload->>'collectedDate'), ''))::timestamptz
+    ELSE NULL
+  END,
+  CASE
+    WHEN NULLIF(TRIM(raw_payload->>'collectedAt'), '') IS NOT NULL
+    THEN (NULLIF(TRIM(raw_payload->>'collectedAt'), ''))::timestamptz
+    ELSE NULL
+  END
 )
 """
 
@@ -77,6 +110,9 @@ class DeliveryRepository:
             collected_at=payload.get("collected_at"),
             delivered_at=payload.get("delivered_at"),
             due_at=payload.get("due_at"),
+            delivery_due_at=payload.get("delivery_due_at"),
+            expected_delivery_time=payload.get("expected_delivery_time"),
+            on_time=payload.get("on_time"),
             updated_at=now,
         )
         self.session.add(row)
@@ -108,6 +144,9 @@ class DeliveryRepository:
         delivery.collected_at = payload.get("collected_at")
         delivery.delivered_at = payload.get("delivered_at")
         delivery.due_at = payload.get("due_at")
+        delivery.delivery_due_at = payload.get("delivery_due_at")
+        delivery.expected_delivery_time = payload.get("expected_delivery_time")
+        delivery.on_time = payload.get("on_time")
         delivery.updated_at = datetime.now(UTC)
         await self.session.flush()
         await self.session.refresh(delivery)
@@ -154,40 +193,38 @@ class DeliveryRepository:
         total_today = await self.session.execute(
             text(
                 f"""
-                SELECT COUNT(id) AS deliveries_today
-                FROM deliveries
-                WHERE tenant_id = :tenant_id
-                  AND ((created_at AT TIME ZONE :report_tz)::date =
-                       (CURRENT_TIMESTAMP AT TIME ZONE :report_tz)::date)
-                  {_LOGISTICS_ORIGIN_SQL}
-                """
-            ),
-            params,
-        )
-        avg_total = await self.session.execute(
-            text(
-                f"""
-                SELECT AVG(EXTRACT(EPOCH FROM (delivered_at - created_at)) / 60.0) AS avg_total_minutes
+                SELECT
+                    COUNT(*) FILTER (
+                        WHERE on_time IS TRUE
+                          AND delivered_at IS NOT NULL
+                          AND expected_delivery_time IS NOT NULL
+                    ) AS on_time_count,
+                    COUNT(*) FILTER (
+                        WHERE on_time IS FALSE
+                          AND delivered_at IS NOT NULL
+                          AND expected_delivery_time IS NOT NULL
+                    ) AS off_time_count,
+                    AVG(EXTRACT(EPOCH FROM (dispatched_at - ready_at)) / 60.0) FILTER (
+                        WHERE dispatched_at IS NOT NULL
+                          AND ready_at IS NOT NULL
+                          AND dispatched_at >= ready_at
+                    ) AS avg_bench_minutes,
+                    AVG(
+                        EXTRACT(EPOCH FROM (({_SQL_DELIVERY_DUE_AT}) - ({_SQL_COLLECTED_AT}))) / 60.0
+                    ) FILTER (
+                        WHERE ({_SQL_DELIVERY_DUE_AT}) IS NOT NULL
+                          AND ({_SQL_COLLECTED_AT}) IS NOT NULL
+                          AND ({_SQL_DELIVERY_DUE_AT}) >= ({_SQL_COLLECTED_AT})
+                    ) AS avg_delivery_minutes,
+                    AVG(
+                        EXTRACT(EPOCH FROM (({_SQL_DELIVERY_DUE_AT}) - created_at)) / 60.0
+                    ) FILTER (
+                        WHERE ({_SQL_DELIVERY_DUE_AT}) IS NOT NULL
+                    ) AS avg_total_minutes
                 FROM deliveries
                 WHERE tenant_id = :tenant_id
                   AND created_at >= :start_dt
                   AND created_at < :end_dt
-                  AND delivered_at IS NOT NULL
-                  {_LOGISTICS_ORIGIN_SQL}
-                """
-            ),
-            params,
-        )
-        avg_from_dispatch = await self.session.execute(
-            text(
-                f"""
-                SELECT AVG(EXTRACT(EPOCH FROM (delivered_at - dispatched_at)) / 60.0) AS avg_dispatch_to_delivered_minutes
-                FROM deliveries
-                WHERE tenant_id = :tenant_id
-                  AND created_at >= :start_dt
-                  AND created_at < :end_dt
-                  AND delivered_at IS NOT NULL
-                  AND dispatched_at IS NOT NULL
                   {_LOGISTICS_ORIGIN_SQL}
                 """
             ),
@@ -206,11 +243,15 @@ class DeliveryRepository:
             params,
         )
 
+        kpi_row = total_today.one()
+
         return {
-            "deliveries_today": int(total_today.scalar() or 0),
+            "on_time_count": int(kpi_row.on_time_count or 0),
+            "off_time_count": int(kpi_row.off_time_count or 0),
+            "avg_bench_minutes": float(kpi_row.avg_bench_minutes or 0),
+            "avg_delivery_minutes": float(kpi_row.avg_delivery_minutes or 0),
+            "avg_total_minutes": float(kpi_row.avg_total_minutes or 0),
             "in_progress_now": int(in_progress_now.scalar() or 0),
-            "avg_total_minutes": float(avg_total.scalar() or 0),
-            "avg_dispatch_to_delivered_minutes": float(avg_from_dispatch.scalar() or 0),
         }
 
     async def get_courier_ranking(
@@ -238,22 +279,25 @@ class DeliveryRepository:
                     WHERE LOWER(status) IN ('open', 'ready', 'dispatched', 'accepted', 'ongoing')
                 ) AS in_progress,
                 COUNT(*) FILTER (WHERE delivered_at IS NOT NULL) AS total_deliveries,
-                AVG(EXTRACT(EPOCH FROM (accepted_at - dispatched_at)) / 60.0) FILTER (
-                    WHERE accepted_at IS NOT NULL
+                AVG(
+                    EXTRACT(EPOCH FROM (({_SQL_COLLECTED_AT}) - dispatched_at)) / 60.0
+                ) FILTER (
+                    WHERE ({_SQL_COLLECTED_AT}) IS NOT NULL
                       AND dispatched_at IS NOT NULL
-                      AND accepted_at >= dispatched_at
+                      AND ({_SQL_COLLECTED_AT}) >= dispatched_at
                 ) AS avg_accept_minutes,
-                AVG(EXTRACT(EPOCH FROM (delivered_at - collected_at)) / 60.0) FILTER (
-                    WHERE delivered_at IS NOT NULL
-                      AND collected_at IS NOT NULL
-                      AND delivered_at >= collected_at
+                AVG(
+                    EXTRACT(EPOCH FROM (({_SQL_DELIVERY_DUE_AT}) - ({_SQL_COLLECTED_AT}))) / 60.0
+                ) FILTER (
+                    WHERE ({_SQL_DELIVERY_DUE_AT}) IS NOT NULL
+                      AND ({_SQL_COLLECTED_AT}) IS NOT NULL
+                      AND ({_SQL_DELIVERY_DUE_AT}) >= ({_SQL_COLLECTED_AT})
                 ) AS avg_delivery_minutes,
-                AVG(EXTRACT(EPOCH FROM (delivered_at - created_at)) / 60.0) FILTER (
-                    WHERE delivered_at IS NOT NULL
-                ) AS avg_total_minutes,
-                AVG(EXTRACT(EPOCH FROM (delivered_at - dispatched_at)) / 60.0) FILTER (
-                    WHERE delivered_at IS NOT NULL AND dispatched_at IS NOT NULL
-                ) AS avg_dispatch_minutes
+                AVG(
+                    EXTRACT(EPOCH FROM (({_SQL_DELIVERY_DUE_AT}) - created_at)) / 60.0
+                ) FILTER (
+                    WHERE ({_SQL_DELIVERY_DUE_AT}) IS NOT NULL
+                ) AS avg_total_minutes
             FROM deliveries
             WHERE tenant_id = :tenant_id
               AND courier_name IS NOT NULL
@@ -276,7 +320,6 @@ class DeliveryRepository:
                 "avg_accept_minutes": float(row.avg_accept_minutes) if row.avg_accept_minutes is not None else None,
                 "avg_delivery_minutes": float(row.avg_delivery_minutes) if row.avg_delivery_minutes is not None else None,
                 "avg_total_minutes": float(row.avg_total_minutes) if row.avg_total_minutes is not None else None,
-                "avg_dispatch_minutes": float(row.avg_dispatch_minutes) if row.avg_dispatch_minutes is not None else None,
             }
             for row in rows
         ]
@@ -330,6 +373,52 @@ class DeliveryRepository:
             "above_goal_pct": above_pct,
             "total_deliveries": total,
             "goal_minutes": int(goal_minutes),
+        }
+
+    async def get_delivery_performance(
+        self,
+        *,
+        tenant_id: str,
+        start_dt: datetime,
+        end_dt: datetime,
+        origin_mode: str = "all",
+        origin_value: str | None = None,
+    ) -> dict[str, Any]:
+        filters: list[Any] = [
+            DeliveryORM.tenant_id == tenant_id,
+            DeliveryORM.delivered_at.isnot(None),
+            DeliveryORM.expected_delivery_time.isnot(None),
+            DeliveryORM.created_at >= start_dt,
+            DeliveryORM.created_at < end_dt,
+        ]
+        if origin_mode == "none":
+            filters.append(
+                or_(
+                    DeliveryORM.origin_source.is_(None),
+                    func.trim(DeliveryORM.origin_source) == "",
+                )
+            )
+        elif origin_mode == "exact" and origin_value:
+            filters.append(DeliveryORM.origin_source == origin_value)
+
+        result = await self.session.execute(
+            select(
+                func.count().label("total"),
+                func.sum(case((DeliveryORM.on_time.is_(True), 1), else_=0)).label("on_time_count"),
+                func.avg(
+                    extract("epoch", DeliveryORM.delivered_at - DeliveryORM.expected_delivery_time) / 60
+                ).label("avg_delay_minutes"),
+            ).where(*filters)
+        )
+        row = result.one()
+        total = int(row.total or 0)
+        on_time_count = int(row.on_time_count or 0)
+        avg_delay = float(row.avg_delay_minutes or 0)
+        return {
+            "total_deliveries": total,
+            "on_time_count": on_time_count,
+            "on_time_percentage": round(100.0 * on_time_count / total, 2) if total > 0 else 0.0,
+            "average_delay_minutes": round(avg_delay, 2),
         }
 
     async def list_deliveries(

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { SalesData } from "@/types/api";
@@ -19,7 +20,7 @@ function minMax(values: number[]): { min: number; max: number } {
 }
 
 export default function AnaliseVendasPage() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("analise-vendas");
   const api = useApiService();
   const [data, setData] = useState<SalesData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -92,6 +93,7 @@ export default function AnaliseVendasPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">Analise de Vendas</h1>
+      <PageFiltersBar pageKey="analise-vendas" />
       {error ? <p className="text-sm text-rose-600">{error}</p> : null}
 
       <Card className="border-none shadow-sm">

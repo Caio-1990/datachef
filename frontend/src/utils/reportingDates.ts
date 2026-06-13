@@ -9,6 +9,15 @@ export function formatYmdInBrt(d: Date): string {
   return d.toLocaleDateString("en-CA", { timeZone: REPORT_TZ });
 }
 
+export function todayYmdInBrt(): string {
+  return formatYmdInBrt(new Date());
+}
+
+/** Ontem (D-1) no calendário de São Paulo — limite para pedidos Saipos/Accon. */
+export function yesterdayYmdInBrt(): string {
+  return addBrtCalendarDays(todayYmdInBrt(), -1);
+}
+
 /**
  * Meio-dia em BRT como instante UTC estável (BRT = UTC−3, sem horário de verão).
  * Usado só para aritmética de dias corridos no calendário de SP.

@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.reporting_timezone import REPORT_TZ, resolve_analytics_period, today_local_date
 from app.integrations.food_delivery.notes_parser import parse_origin_from_notes
+from app.integrations.food_delivery.utils import compute_delivery_timing_fields
 from app.models.delivery import DeliveryORM
 from app.repositories.delivery_repository import DeliveryRepository
 
@@ -55,6 +56,15 @@ def _parse_datetime(value: Any) -> datetime | None:
     return dt.astimezone(UTC)
 
 
+def _parse_delivery_due_at_from_payload(payload: dict[str, Any]) -> datetime | None:
+    """deliveryDueDate (preferencial) ou deliveryDate (fallback histórico Foody)."""
+    return _parse_datetime(
+        payload.get("deliveryDueDate")
+        or payload.get("deliveryDueAt")
+        or payload.get("deliveryDate")
+    )
+
+
 def _str_or_none(value: Any) -> str | None:
     if value is None:
         return None
@@ -98,9 +108,14 @@ class DeliveryService:
         *,
         tenant_id: str,
         payload: dict[str, Any],
+        delivery_class: int = 1,
         commit: bool = True,
     ) -> DeliveryORM | None:
-        delivery = await self._upsert_foody_delivery_row(tenant_id=tenant_id, payload=payload)
+        delivery = await self._upsert_foody_delivery_row(
+            tenant_id=tenant_id,
+            payload=payload,
+            delivery_class=delivery_class,
+        )
         if delivery is not None and commit:
             await self.session.commit()
         return delivery
@@ -123,7 +138,13 @@ class DeliveryService:
             await self.session.commit()
         return len(payloads), persisted
 
-    async def _upsert_foody_delivery_row(self, *, tenant_id: str, payload: dict[str, Any]) -> DeliveryORM | None:
+    async def _upsert_foody_delivery_row(
+        self,
+        *,
+        tenant_id: str,
+        payload: dict[str, Any],
+        delivery_class: int = 1,
+    ) -> DeliveryORM | None:
         foody_uid = str(payload.get("uid") or payload.get("id") or "").strip()
         if not foody_uid:
             return None
@@ -143,6 +164,17 @@ class DeliveryService:
             origin_source=origin_source,
             origin_external_id=origin_external_id,
         )
+
+        expected_at, on_time = await compute_delivery_timing_fields(
+            self.session,
+            order_date=source_data["created_at"],
+            collection_point=source_data.get("collection_point"),
+            delivery_point=source_data.get("delivery_address"),
+            delivered_at=source_data.get("delivered_at"),
+            delivery_class=delivery_class,
+        )
+        source_data["expected_delivery_time"] = expected_at
+        source_data["on_time"] = on_time
 
         existing = await self.repository.get_by_foody_uid(tenant_id=tenant_id, foody_uid=foody_uid)
         if existing is None:
@@ -187,9 +219,11 @@ class DeliveryService:
         return {
             "period": {"start_date": resolved_start, "end_date": resolved_end},
             "kpis": {
-                "deliveries_today": raw["deliveries_today"],
+                "on_time_count": raw["on_time_count"],
+                "off_time_count": raw["off_time_count"],
+                "avg_bench_minutes": round(raw["avg_bench_minutes"], 1),
+                "avg_delivery_minutes": round(raw["avg_delivery_minutes"], 1),
                 "avg_total_minutes": round(raw["avg_total_minutes"], 1),
-                "avg_dispatch_to_delivered_minutes": round(raw["avg_dispatch_to_delivered_minutes"], 1),
                 "in_progress_now": raw["in_progress_now"],
             },
             "updated_at": datetime.now(UTC),
@@ -229,9 +263,6 @@ class DeliveryService:
                     "avg_total_minutes": round(row["avg_total_minutes"], 2)
                     if row["avg_total_minutes"] is not None
                     else None,
-                    "avg_dispatch_minutes": round(row["avg_dispatch_minutes"], 2)
-                    if row["avg_dispatch_minutes"] is not None
-                    else None,
                 }
                 for row in rows
             ],
@@ -260,6 +291,28 @@ class DeliveryService:
             "above_goal_pct": round(raw["above_goal_pct"], 1),
             "total_deliveries": raw["total_deliveries"],
             "goal_minutes": raw["goal_minutes"],
+        }
+
+    async def get_delivery_performance(
+        self,
+        *,
+        tenant_id: str,
+        start_date: date | None,
+        end_date: date | None,
+        origin_source: str | None = None,
+    ) -> dict[str, Any]:
+        resolved_start, resolved_end, start_dt, end_dt = self._resolve_period(start_date, end_date)
+        origin_mode, origin_value = normalize_logistics_origin_filter(origin_source)
+        raw = await self.repository.get_delivery_performance(
+            tenant_id=tenant_id,
+            start_dt=start_dt,
+            end_dt=end_dt,
+            origin_mode=origin_mode,
+            origin_value=origin_value,
+        )
+        return {
+            "period": {"start_date": resolved_start, "end_date": resolved_end},
+            **raw,
         }
 
     async def list_deliveries(
@@ -315,9 +368,13 @@ class DeliveryService:
         order_courier = payload.get("courier") if isinstance(payload.get("courier"), dict) else {}
         courier = _merge_foody_courier_dict(order_courier, payload.get("tracking"))
         customer = payload.get("customer") if isinstance(payload.get("customer"), dict) else {}
-        delivery_address = payload.get("deliveryAddress")
-        if not isinstance(delivery_address, dict):
-            delivery_address = payload.get("address") if isinstance(payload.get("address"), dict) else {}
+        delivery_point = payload.get("deliveryPoint")
+        if not isinstance(delivery_point, dict):
+            delivery_point = payload.get("deliveryAddress") if isinstance(payload.get("deliveryAddress"), dict) else {}
+        if not delivery_point:
+            legacy_address = payload.get("address")
+            delivery_point = legacy_address if isinstance(legacy_address, dict) else {}
+        delivery_address = delivery_point
         collection_point = payload.get("collectionPoint")
         if not isinstance(collection_point, dict):
             collection_point = {}
@@ -343,6 +400,7 @@ class DeliveryService:
             or payload.get("closedDate")
         )
         due_at = _parse_datetime(payload.get("dueDate") or payload.get("dueAt"))
+        delivery_due_at = _parse_delivery_due_at_from_payload(payload)
 
         return {
             "foody_uid": foody_uid,
@@ -386,6 +444,7 @@ class DeliveryService:
             "collected_at": collected_at,
             "delivered_at": delivered_at,
             "due_at": due_at,
+            "delivery_due_at": delivery_due_at,
         }
 
     @staticmethod
@@ -415,5 +474,8 @@ class DeliveryService:
             "collected_at": row.collected_at,
             "delivered_at": row.delivered_at,
             "due_at": row.due_at,
+            "delivery_due_at": row.delivery_due_at,
+            "expected_delivery_time": row.expected_delivery_time,
+            "on_time": row.on_time,
             "updated_at": row.updated_at,
         }

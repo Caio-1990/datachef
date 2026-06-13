@@ -2,16 +2,9 @@ import { CancellationAnalysis } from "@/components/Dashboard/CancellationAnalysi
 import { ProductAnalysis } from "@/components/Dashboard/ProductAnalysis";
 import { SalesCharts } from "@/components/Dashboard/SalesCharts";
 import { StatsCards } from "@/components/Dashboard/StatsCards";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useFilters } from "@/contexts/FilterContext";
-import type { ApiSource } from "@/types/api";
-import { Calendar } from "lucide-react";
+import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 
 const Index = () => {
-  const { period, source, dateRange, setCustomRange, setPeriod, setSource } = useFilters();
-
   return (
     <div className="space-y-8">
       <div>
@@ -21,72 +14,7 @@ const Index = () => {
         </p>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant={period === "today" ? "default" : "outline"}
-              className={period === "today" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("today")}
-            >
-              Hoje
-            </Button>
-            <Button
-              variant={period === "7d" ? "default" : "outline"}
-              className={period === "7d" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("7d")}
-            >
-              7 dias
-            </Button>
-            <Button
-              variant={period === "30d" ? "default" : "outline"}
-              className={period === "30d" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("30d")}
-            >
-              30 dias
-            </Button>
-            <Button
-              variant={period === "custom" ? "default" : "outline"}
-              className={period === "custom" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-              onClick={() => setPeriod("custom")}
-            >
-              Personalizado
-            </Button>
-          </div>
-          <div className="flex items-center gap-3">
-            <Select value={source} onValueChange={(value) => setSource(value as ApiSource)}>
-              <SelectTrigger className="w-[220px] bg-white border-slate-200">
-                <Calendar className="mr-2 h-4 w-4 text-slate-400" />
-                <SelectValue placeholder="Canal" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todos os canais</SelectItem>
-                <SelectItem value="ifood">iFood</SelectItem>
-                <SelectItem value="goomer">Goomer</SelectItem>
-                <SelectItem value="food_delivery">Food Delivery</SelectItem>
-                <SelectItem value="accon">Accon</SelectItem>
-                <SelectItem value="outros">Outros</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-        {period === "custom" ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Input
-              type="date"
-              value={dateRange.startDate}
-              onChange={(event) => setCustomRange({ startDate: event.target.value, endDate: dateRange.endDate })}
-              className="bg-white border-slate-200"
-            />
-            <Input
-              type="date"
-              value={dateRange.endDate}
-              onChange={(event) => setCustomRange({ startDate: dateRange.startDate, endDate: event.target.value })}
-              className="bg-white border-slate-200"
-            />
-          </div>
-        ) : null}
-      </div>
+      <PageFiltersBar pageKey="dashboard" />
 
       <StatsCards />
       <SalesCharts />

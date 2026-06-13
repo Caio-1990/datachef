@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.reporting_timezone import (
     REPORT_TZ,
     local_date_range_to_utc_half_open,
-    resolve_analytics_period,
+    resolve_orders_period,
     today_local_date,
 )
 from app.repositories.analytics_repository import AnalyticsRepository
@@ -107,7 +107,7 @@ class AnalyticsService:
 
     @staticmethod
     def resolve_period(start_date: date | None, end_date: date | None) -> tuple[date, date, datetime, datetime]:
-        return resolve_analytics_period(start_date, end_date)
+        return resolve_orders_period(start_date, end_date)
 
     async def get_dashboard_overview(
         self,

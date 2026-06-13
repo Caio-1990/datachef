@@ -10,6 +10,7 @@ import type {
   IntegrationTestResponse,
   IntegrationsHealth,
   LogisticsDashboardKpis,
+  DeliveryPerformance,
   LogisticsDeliveriesResponse,
   LogisticsOriginSource,
   LogisticsOverview,
@@ -101,6 +102,18 @@ export function createApiService(apiRequest: ServiceRequest) {
         end_date: filters.endDate,
       });
       return apiRequest<LogisticsDashboardKpis>(`/api/logistics/dashboard-kpis?${query.toString()}`);
+    },
+    fetchDeliveryPerformance(
+      filters: Pick<ApiFilters, "startDate" | "endDate"> & { originSource?: LogisticsOriginSource },
+    ) {
+      const query = new URLSearchParams({
+        start_date: filters.startDate,
+        end_date: filters.endDate,
+      });
+      if (filters.originSource && filters.originSource !== "all") {
+        query.set("origin_source", filters.originSource);
+      }
+      return apiRequest<DeliveryPerformance>(`/api/logistics/delivery-performance?${query.toString()}`);
     },
     fetchLogisticsOverview(filters: Pick<ApiFilters, "startDate" | "endDate"> & { originSource?: LogisticsOriginSource }) {
       const query = new URLSearchParams({

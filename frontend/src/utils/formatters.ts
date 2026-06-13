@@ -75,10 +75,11 @@ export function translateOrderStatus(status: string) {
 const ORDER_SOURCE_LABELS: Record<string, string> = {
   ifood: "iFood",
   goomer: "Goomer",
-  food_delivery: "Food Delivery",
-  outros: "Outros",
   accon: "Accon",
   acco: "Accon",
+  saipos: "Saipos",
+  food_delivery: "Food Delivery",
+  outros: "Outros",
 };
 
 export function formatOrderSourceLabel(source: string): string {

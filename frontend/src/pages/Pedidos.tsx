@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { OrdersSummary } from "@/types/api";
@@ -10,7 +11,7 @@ import { resolveWeekdayDistribution } from "@/utils/weekdayDistribution";
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 export default function PedidosPage() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("pedidos");
   const api = useApiService();
   const [data, setData] = useState<OrdersSummary | null>(null);
 
@@ -50,6 +51,7 @@ export default function PedidosPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">Pedidos</h1>
+      <PageFiltersBar pageKey="pedidos" />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="border-none shadow-sm">
           <CardHeader>

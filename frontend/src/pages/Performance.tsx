@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { TableHeatmap } from "@/components/analytics/TableHeatmap";
+import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
@@ -81,7 +82,7 @@ function prepVisualMeta(avg: number): { barColor: string; label: string; barWidt
 }
 
 export default function PerformancePage() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("performance");
   const { accessToken } = useAuth();
   const api = useApiService();
   const [data, setData] = useState<PerformanceData | null>(null);
@@ -147,6 +148,7 @@ export default function PerformancePage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold text-slate-900">Performance</h1>
+      <PageFiltersBar pageKey="performance" />
       <Card className="border-none shadow-sm">
         <CardHeader>
           <CardTitle>Distribuição por status</CardTitle>

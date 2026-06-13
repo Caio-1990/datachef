@@ -79,7 +79,7 @@ const THEMES = {
 } satisfies Record<string, CardTheme>;
 
 export function StatsCards() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("dashboard");
   const api = useApiService();
   const [data, setData] = useState<DashboardOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);

@@ -11,7 +11,7 @@ const ICONS = [Clock, XCircle, AlertCircle, UserX];
 const COLORS = ["bg-amber-500", "bg-rose-500", "bg-blue-500", "bg-slate-500"];
 
 export function CancellationAnalysis() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("dashboard");
   const api = useApiService();
   const [data, setData] = useState<CancellationsData | null>(null);
 

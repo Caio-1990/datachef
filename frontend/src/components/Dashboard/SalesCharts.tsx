@@ -26,7 +26,7 @@ function formatCurrencyTooltip(value: number) {
 }
 
 export function SalesCharts() {
-  const { dateRange, source } = useFilters();
+  const { dateRange, source } = useFilters("dashboard");
   const api = useApiService();
   const [revenuePeriod, setRevenuePeriod] = useState<RevenueByPeriodResponse | null>(null);
   const [revenueMonth, setRevenueMonth] = useState<RevenueByMonthResponse | null>(null);

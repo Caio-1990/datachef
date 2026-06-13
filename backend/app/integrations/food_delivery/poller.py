@@ -153,6 +153,7 @@ class FoodDeliveryPollingService:
             await delivery_service.upsert_foody_delivery(
                 tenant_id=tenant_id,
                 payload=raw_payload,
+                delivery_class=1,
             )
         return 1
 

@@ -4,9 +4,11 @@ from pydantic import BaseModel
 
 
 class LogisticsOverviewKpisResponse(BaseModel):
-    deliveries_today: int
+    on_time_count: int
+    off_time_count: int
+    avg_bench_minutes: float
+    avg_delivery_minutes: float
     avg_total_minutes: float
-    avg_dispatch_to_delivered_minutes: float
     in_progress_now: int
 
 
@@ -22,7 +24,6 @@ class CourierRankingItemResponse(BaseModel):
     total_deliveries: int
     in_progress: int
     avg_total_minutes: float | None = None
-    avg_dispatch_minutes: float | None = None
     avg_accept_minutes: float | None = None
     avg_delivery_minutes: float | None = None
 
@@ -40,6 +41,16 @@ class LogisticsDashboardKpisResponse(BaseModel):
     above_goal_pct: float
     total_deliveries: int
     goal_minutes: int = 15
+
+
+class DeliveryPerformanceResponse(BaseModel):
+    total_deliveries: int
+    on_time_count: int
+    on_time_percentage: float
+    average_delay_minutes: float
+
+    class Config:
+        from_attributes = True
 
 
 class DeliveryListItemResponse(BaseModel):
@@ -67,6 +78,8 @@ class DeliveryListItemResponse(BaseModel):
     collected_at: datetime | None
     delivered_at: datetime | None
     due_at: datetime | None
+    expected_delivery_time: datetime | None
+    on_time: bool | None
     updated_at: datetime
 
 
