@@ -1,5 +1,5 @@
 export type ApiSource = "all" | "ifood" | "goomer" | "accon" | "saipos";
-export type ApiPeriod = "today" | "7d" | "30d" | "custom";
+export type ApiPeriod = "7d" | "30d" | "custom";
 
 export interface DateRange {
   startDate: string;
@@ -48,6 +48,11 @@ export interface DashboardOverview {
     orders_count: number;
     cancellation_rate: number;
   };
+  delivery_prep: {
+    reference_date: string;
+    avg_minutes: number | null;
+    sample_count: number;
+  };
   updated_at: string;
 }
 
@@ -75,6 +80,10 @@ export interface OrdersSummary {
   weekday_distribution?: Array<{
     weekday: number;
     label: string;
+    orders_count: number;
+  }>;
+  hourly_distribution?: Array<{
+    hour: number;
     orders_count: number;
   }>;
 }

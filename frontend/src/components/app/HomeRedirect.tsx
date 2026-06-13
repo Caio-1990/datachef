@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate } from "react-router-dom";
 
-const HOME_PRIORITY = ["/dashboard", "/pedidos", "/performance", "/analise-vendas", "/cancelamentos", "/logistica"];
+const HOME_PRIORITY = ["/dashboard", "/pedidos", "/analise-vendas", "/cancelamentos", "/logistica"];
 
 export function HomeRedirect() {
   const { permissions } = useAuth();

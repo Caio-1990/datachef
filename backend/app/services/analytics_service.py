@@ -10,6 +10,7 @@ from app.core.reporting_timezone import (
     local_date_range_to_utc_half_open,
     resolve_orders_period,
     today_local_date,
+    yesterday_local_date,
 )
 from app.repositories.analytics_repository import AnalyticsRepository
 
@@ -130,6 +131,12 @@ class AnalyticsService:
         cancelled = int(raw["cancelled_count"] or 0)
         avg_ticket = _to_float(raw.get("avg_ticket") or 0)
         cancellation_rate = _to_float((cancelled * 100 / orders_count) if orders_count else 0)
+        prep_date = yesterday_local_date()
+        avg_prep, prep_n = await self.repository.get_delivery_avg_prep_minutes_for_date(
+            tenant_id=tenant_id,
+            source=source,
+            target_date=prep_date,
+        )
         return {
             "period": {"start_date": resolved_start, "end_date": resolved_end},
             "filters": {"source": source, "status": status},
@@ -140,6 +147,11 @@ class AnalyticsService:
                 "avg_ticket": avg_ticket,
                 "orders_count": orders_count,
                 "cancellation_rate": cancellation_rate,
+            },
+            "delivery_prep": {
+                "reference_date": prep_date,
+                "avg_minutes": _to_float(avg_prep) if avg_prep is not None else None,
+                "sample_count": int(prep_n),
             },
             "updated_at": _to_bucket_iso(datetime.now(UTC)),
         }
@@ -183,6 +195,18 @@ class AnalyticsService:
             }
             for dow in range(1, 8)
         ]
+        hourly_raw = await self.repository.get_performance_hourly_distribution(
+            tenant_id=tenant_id,
+            start_dt=start_dt,
+            end_dt=end_dt,
+            source=source,
+            hour_from=None,
+            hour_to=None,
+        )
+        hourly_by_hour = {hour: count for hour, count in hourly_raw}
+        hourly_distribution = [
+            {"hour": hour, "orders_count": int(hourly_by_hour.get(hour, 0))} for hour in range(24)
+        ]
         return {
             "period": {"start_date": resolved_start, "end_date": resolved_end},
             "group_by": "hour" if group_by == "hour" else "day",
@@ -198,6 +222,7 @@ class AnalyticsService:
             ],
             "timeseries": [{"bucket": _to_bucket_iso(bucket), "orders_count": count} for bucket, count in timeseries],
             "weekday_distribution": weekday_distribution,
+            "hourly_distribution": hourly_distribution,
         }
 
     async def get_revenue_by_period(
@@ -458,9 +483,10 @@ class AnalyticsService:
         for status, cnt in delivery_status_rows:
             merged_counts[str(status)] = merged_counts.get(str(status), 0) + int(cnt)
         status_snapshot = sorted(merged_counts.items(), key=lambda x: x[0])
-        avg_prep, prep_n = await self.repository.get_delivery_avg_prep_minutes_today(
+        avg_prep, prep_n = await self.repository.get_delivery_avg_prep_minutes_for_date(
             tenant_id=tenant_id,
             source=source,
+            target_date=today_local_date(),
         )
         hourly_distribution = await self.repository.get_performance_hourly_distribution(
             tenant_id=tenant_id,

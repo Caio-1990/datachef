@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
-import type { DashboardOverview, LogisticsDashboardKpis } from "@/types/api";
+import type { DashboardOverview, LogisticsOverview } from "@/types/api";
 import { Bike, CheckCircle, DollarSign, ShoppingBasket, Ticket, TrendingUp, XCircle } from "lucide-react";
 
 type CardTheme = {
@@ -83,7 +83,7 @@ export function StatsCards() {
   const api = useApiService();
   const [data, setData] = useState<DashboardOverview | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [logistics, setLogistics] = useState<LogisticsDashboardKpis | null>(null);
+  const [logistics, setLogistics] = useState<LogisticsOverview | null>(null);
   const [logisticsLoading, setLogisticsLoading] = useState(true);
 
   useEffect(() => {
@@ -118,7 +118,7 @@ export function StatsCards() {
     const run = async () => {
       setLogisticsLoading(true);
       try {
-        const response = await api.fetchLogisticsDashboardKpis({
+        const response = await api.fetchLogisticsOverview({
           startDate: dateRange.startDate,
           endDate: dateRange.endDate,
         });
@@ -172,9 +172,11 @@ export function StatsCards() {
     [cancellationRate, cancellationTheme, data],
   );
 
-  const goal = logistics?.goal_minutes ?? 15;
-  const avgDelivery = logistics?.avg_delivery_minutes ?? 0;
-  const avgOk = avgDelivery <= goal;
+  const logisticsKpis = logistics?.kpis;
+  const timingTotal = (logisticsKpis?.on_time_count ?? 0) + (logisticsKpis?.off_time_count ?? 0);
+  const onTimePct = timingTotal > 0 ? (100 * (logisticsKpis?.on_time_count ?? 0)) / timingTotal : 0;
+  const offTimePct = timingTotal > 0 ? (100 * (logisticsKpis?.off_time_count ?? 0)) / timingTotal : 0;
+  const avgDeliverySincePickup = logisticsKpis?.avg_delivery_minutes ?? 0;
 
   return (
     <div className="space-y-8">
@@ -213,67 +215,71 @@ export function StatsCards() {
                 </Card>
               ))}
             </>
-          ) : logistics ? (
+          ) : logisticsKpis ? (
             <>
-              <Card className="border-none shadow-sm bg-white overflow-hidden relative">
-                <div className={`absolute top-0 left-0 w-1 h-full ${avgOk ? "bg-emerald-500" : "bg-red-500"}`} />
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-slate-500">Tempo médio de entrega</CardTitle>
-                  <div className="p-2 bg-slate-50 rounded-lg">
-                    <Bike className={`h-4 w-4 ${avgOk ? "text-emerald-600" : "text-red-600"}`} />
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className={`text-2xl font-bold ${avgOk ? "text-emerald-600" : "text-red-600"}`}>
-                    {formatOneDecimalPt(avgDelivery)} min
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500">Meta: {goal} min</p>
-                </CardContent>
-              </Card>
-
               <Card className="border-none shadow-sm bg-white overflow-hidden relative">
                 <div className="absolute top-0 left-0 w-1 h-full bg-emerald-500" />
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-slate-500">Dentro da meta</CardTitle>
+                  <CardTitle className="text-sm font-medium text-slate-500">No prazo</CardTitle>
                   <div className="p-2 bg-emerald-50 rounded-lg">
                     <CheckCircle className="h-4 w-4 text-emerald-600" />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-slate-900">
-                    {logistics.below_goal_count.toLocaleString("pt-BR")} pedidos
+                    {(logisticsKpis.on_time_count ?? 0).toLocaleString("pt-BR")}
                   </div>
                   <p className="mt-1 text-sm font-medium text-emerald-600">
-                    {formatOneDecimalPt(logistics.below_goal_pct)}%
+                    {formatOneDecimalPt(onTimePct)}%
                   </p>
+                  <p className="mt-1 text-xs text-slate-500">Entregas dentro do tempo esperado</p>
                 </CardContent>
               </Card>
 
               <Card className="border-none shadow-sm bg-white overflow-hidden relative">
                 <div
                   className={`absolute top-0 left-0 w-1 h-full ${
-                    logistics.above_goal_count > 0 ? "bg-red-500" : "bg-slate-300"
+                    logisticsKpis.off_time_count > 0 ? "bg-red-500" : "bg-slate-300"
                   }`}
                 />
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium text-slate-500">Fora da meta</CardTitle>
-                  <div className={`p-2 rounded-lg ${logistics.above_goal_count > 0 ? "bg-red-50" : "bg-slate-50"}`}>
+                  <CardTitle className="text-sm font-medium text-slate-500">Fora do prazo</CardTitle>
+                  <div
+                    className={`p-2 rounded-lg ${logisticsKpis.off_time_count > 0 ? "bg-red-50" : "bg-slate-50"}`}
+                  >
                     <XCircle
-                      className={`h-4 w-4 ${logistics.above_goal_count > 0 ? "text-red-600" : "text-slate-400"}`}
+                      className={`h-4 w-4 ${logisticsKpis.off_time_count > 0 ? "text-red-600" : "text-slate-400"}`}
                     />
                   </div>
                 </CardHeader>
                 <CardContent>
                   <div className="text-2xl font-bold text-slate-900">
-                    {logistics.above_goal_count.toLocaleString("pt-BR")} pedidos
+                    {(logisticsKpis.off_time_count ?? 0).toLocaleString("pt-BR")}
                   </div>
                   <p
                     className={`mt-1 text-sm font-medium ${
-                      logistics.above_goal_count > 0 ? "text-red-600" : "text-slate-500"
+                      logisticsKpis.off_time_count > 0 ? "text-red-600" : "text-slate-500"
                     }`}
                   >
-                    {formatOneDecimalPt(logistics.above_goal_pct)}%
+                    {formatOneDecimalPt(offTimePct)}%
                   </p>
+                  <p className="mt-1 text-xs text-slate-500">Entregas após o tempo esperado</p>
+                </CardContent>
+              </Card>
+
+              <Card className="border-none shadow-sm bg-white overflow-hidden relative">
+                <div className="absolute top-0 left-0 w-1 h-full bg-blue-500" />
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-slate-500">Tempo médio de entrega</CardTitle>
+                  <div className="p-2 bg-blue-50 rounded-lg">
+                    <Bike className="h-4 w-4 text-blue-600" />
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold text-slate-900">
+                    {formatOneDecimalPt(avgDeliverySincePickup)} min
+                  </div>
+                  <p className="mt-1 text-xs text-slate-500">Desde a coleta até a entrega (Food Delivery)</p>
                 </CardContent>
               </Card>
             </>

@@ -55,13 +55,6 @@ export function PageFiltersBar({ pageKey, showChannelFilter = true, children }: 
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            variant={period === "today" ? "default" : "outline"}
-            className={period === "today" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
-            onClick={() => setPeriod("today")}
-          >
-            Hoje
-          </Button>
-          <Button
             variant={period === "7d" ? "default" : "outline"}
             className={period === "7d" ? "bg-orange-500 hover:bg-orange-600 text-white" : "bg-white border-slate-200"}
             onClick={() => setPeriod("7d")}

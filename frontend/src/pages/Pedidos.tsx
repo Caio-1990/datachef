@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
+import { OrdersHourlyChart } from "@/components/pedidos/OrdersHourlyChart";
 import { useFilters } from "@/contexts/FilterContext";
 import { useApiService } from "@/services/api";
 import type { OrdersSummary } from "@/types/api";
@@ -92,6 +93,8 @@ export default function PedidosPage() {
           </CardContent>
         </Card>
       </div>
+
+      <OrdersHourlyChart data={data?.hourly_distribution} loading={!data} />
 
       <Card className="border-none shadow-sm">
         <CardHeader>

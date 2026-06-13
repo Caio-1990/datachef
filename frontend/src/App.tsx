@@ -20,7 +20,6 @@ import LoginPage from "./pages/Login";
 import LogisticaPage from "./pages/Logistica";
 import NotFound from "./pages/NotFound";
 import PedidosPage from "./pages/Pedidos";
-import PerformancePage from "./pages/Performance";
 
 const queryClient = new QueryClient();
 
@@ -80,11 +79,7 @@ function AppRouter() {
         />
         <Route
           path="/performance"
-          element={
-            <RouteGuard requiredRoute="/performance">
-              <PerformancePage />
-            </RouteGuard>
-          }
+          element={<Navigate to="/pedidos" replace />}
         />
         <Route
           path="/logistica"

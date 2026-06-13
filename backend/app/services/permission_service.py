@@ -5,7 +5,7 @@ role_id 1 = dev_admin_global  -> acesso total
 role_id 2 = admin_tenant      -> tudo exceto integracoes
 role_id 3 = diretoria         -> mesmo escopo de gerencia (executivo)
 role_id 4 = gerencia          -> sem configuracoes/integracoes
-role_id 5 = operacional       -> pedidos + performance apenas
+role_id 5 = operacional       -> pedidos + OnePage apenas
 """
 
 from typing import TypedDict
@@ -19,7 +19,7 @@ from app.core.role_ids import (
 )
 from app.models.user import UserRole
 
-_ANALYTICS_ROUTES = ["/analise-vendas", "/cancelamentos", "/performance"]
+_ANALYTICS_ROUTES = ["/analise-vendas", "/cancelamentos"]
 _MANAGEMENT_ROUTES = [
     "/dashboard",
     "/pedidos",
@@ -47,8 +47,8 @@ PERMISSIONS: dict[int, dict[str, list[str]]] = {
         "routes": _MANAGEMENT_ROUTES,
     },
     ROLE_OPERACIONAL: {
-        "pages": ["pedidos", "analises"],
-        "routes": ["/pedidos", "/performance"],
+        "pages": ["pedidos", "dashboard"],
+        "routes": ["/pedidos", "/dashboard"],
     },
 }
 

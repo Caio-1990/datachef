@@ -5,7 +5,6 @@ import {
   Link2,
   Settings,
   ShoppingBag,
-  TrendingUp,
   Truck,
   XCircle,
 } from "lucide-react";
@@ -19,11 +18,10 @@ type NavItem = {
 };
 
 const TOP_LEVEL_ITEMS: NavItem[] = [
-  { label: "Dashboard", to: "/dashboard", icon: LayoutDashboard },
+  { label: "OnePage", to: "/dashboard", icon: LayoutDashboard },
   { label: "Pedidos", to: "/pedidos", icon: ShoppingBag },
   { label: "Analise de Vendas", to: "/analise-vendas", icon: BarChart3 },
   { label: "Cancelamentos", to: "/cancelamentos", icon: XCircle },
-  { label: "Performance", to: "/performance", icon: TrendingUp },
   { label: "Logistica", to: "/logistica", icon: Truck },
   { label: "Integracoes", to: "/integracoes", icon: Link2 },
   { label: "Configuracoes", to: "/configuracoes", icon: Settings },

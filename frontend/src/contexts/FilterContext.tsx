@@ -7,7 +7,6 @@ export const FILTER_PAGE_KEYS = [
   "pedidos",
   "analise-vendas",
   "cancelamentos",
-  "performance",
   "logistica",
 ] as const;
 
@@ -19,7 +18,6 @@ const ORDERS_PAGE_KEYS: ReadonlySet<FilterPageKey> = new Set([
   "pedidos",
   "analise-vendas",
   "cancelamentos",
-  "performance",
 ]);
 
 type PageFilterState = {
@@ -63,10 +61,6 @@ function getDateRange(pageKey: FilterPageKey, period: ApiPeriod, customRange: Da
     return clampRangeForPage(pageKey, customRange);
   }
 
-  if (period === "today") {
-    return { startDate: endDate, endDate };
-  }
-
   if (period === "7d") {
     return { startDate: addBrtCalendarDays(endDate, -6), endDate };
   }
@@ -88,7 +82,7 @@ function createInitialFiltersByPage(): Record<FilterPageKey, PageFilterState> {
   );
 }
 
-const VALID_PERIODS = new Set<ApiPeriod>(["today", "7d", "30d", "custom"]);
+const VALID_PERIODS = new Set<ApiPeriod>(["7d", "30d", "custom"]);
 
 export function FilterProvider({ children }: { children: React.ReactNode }) {
   const [filtersByPage, setFiltersByPage] = useState<Record<FilterPageKey, PageFilterState>>(createInitialFiltersByPage);
@@ -140,7 +134,9 @@ export function FilterProvider({ children }: { children: React.ReactNode }) {
       const endDate = params.get("endDate");
 
       const patch: Partial<PageFilterState> = {};
-      if (periodParam && VALID_PERIODS.has(periodParam as ApiPeriod)) {
+      if (periodParam === "today") {
+        patch.period = "30d";
+      } else if (periodParam && VALID_PERIODS.has(periodParam as ApiPeriod)) {
         patch.period = periodParam as ApiPeriod;
       }
       if (sourceParam === "all" || sourceParam === "ifood" || sourceParam === "goomer" || sourceParam === "accon" || sourceParam === "saipos") {

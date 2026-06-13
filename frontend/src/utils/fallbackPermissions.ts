@@ -12,7 +12,6 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
-      "/performance",
       "/configuracoes",
       "/integracoes",
     ],
@@ -27,7 +26,6 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
-      "/performance",
       "/configuracoes",
     ],
   },
@@ -41,7 +39,6 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
-      "/performance",
     ],
   },
   gerencia: {
@@ -54,14 +51,13 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
-      "/performance",
     ],
   },
   operacional: {
     role: "operacional",
     role_id: 5,
-    allowed_pages: ["pedidos", "analises"],
-    allowed_routes: ["/pedidos", "/performance"],
+    allowed_pages: ["pedidos", "dashboard"],
+    allowed_routes: ["/pedidos", "/dashboard"],
   },
 };
 

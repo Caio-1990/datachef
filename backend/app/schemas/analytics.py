@@ -22,10 +22,17 @@ class DashboardOverviewKpis(BaseModel):
     cancellation_rate: float
 
 
+class DeliveryPrepKpi(BaseModel):
+    reference_date: date
+    avg_minutes: float | None = None
+    sample_count: int = 0
+
+
 class DashboardOverviewResponse(BaseModel):
     period: PeriodResponse
     filters: DashboardOverviewFilters
     kpis: DashboardOverviewKpis
+    delivery_prep: DeliveryPrepKpi
     updated_at: str
 
 
@@ -54,6 +61,11 @@ class OrdersWeekdayDistributionItem(BaseModel):
     orders_count: int
 
 
+class OrdersHourlyDistributionItem(BaseModel):
+    hour: int
+    orders_count: int
+
+
 class OrdersSummaryResponse(BaseModel):
     period: PeriodResponse
     group_by: str
@@ -62,6 +74,7 @@ class OrdersSummaryResponse(BaseModel):
     status_distribution: list[StatusDistributionItem]
     timeseries: list[OrdersTimeseriesItem]
     weekday_distribution: list[OrdersWeekdayDistributionItem] = []
+    hourly_distribution: list[OrdersHourlyDistributionItem] = []
 
 
 class SalesFilters(BaseModel):

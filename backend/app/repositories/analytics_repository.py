@@ -1,9 +1,9 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import and_, case, extract, func, literal_column, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.reporting_timezone import REPORT_TZ_NAME
+from app.core.reporting_timezone import REPORT_TZ_NAME, today_local_date
 from app.models.order import OrderORM
 from app.models.order_enums import OrderSource
 from app.models.order_item import OrderItemORM
@@ -594,17 +594,22 @@ class AnalyticsRepository:
         rows = (await self.session.execute(stmt, params)).all()
         return [(str(row.canonical_status), int(row.orders_count or 0)) for row in rows]
 
-    async def get_delivery_avg_prep_minutes_today(
+    async def get_delivery_avg_prep_minutes_for_date(
         self,
         *,
         tenant_id: str,
         source: str | None,
+        target_date: date,
     ) -> tuple[float | None, int]:
-        """Tempo médio de preparo (ready/collected − criação) para entregas concluídas hoje (America/Sao_Paulo)."""
+        """Tempo médio de preparo (ready/collected − criação) para entregas concluídas no dia informado (BRT)."""
         src_sql = self._delivery_analytics_source_filter_sql(source)
         if src_sql == "AND 1=0":
             return None, 0
-        params: dict[str, object] = {"tenant_id": tenant_id, "report_tz": REPORT_TZ_NAME}
+        params: dict[str, object] = {
+            "tenant_id": tenant_id,
+            "report_tz": REPORT_TZ_NAME,
+            "target_date": target_date,
+        }
         stmt = text(
             f"""
             SELECT AVG(prep_mins) AS avg_prep, COUNT(*)::int AS n
@@ -615,8 +620,7 @@ class AnalyticsRepository:
                   AND delivered_at IS NOT NULL
                   AND created_at IS NOT NULL
                   AND COALESCE(ready_at, collected_at) IS NOT NULL
-                  AND (timezone(:report_tz, delivered_at))::date =
-                      (timezone(:report_tz, CURRENT_TIMESTAMP))::date
+                  AND (timezone(:report_tz, delivered_at))::date = :target_date
                   {src_sql}
             ) q
             WHERE prep_mins IS NOT NULL AND prep_mins >= 0 AND prep_mins <= 600
@@ -628,6 +632,18 @@ class AnalyticsRepository:
         if avg_prep is None or n == 0:
             return None, 0
         return float(avg_prep), n
+
+    async def get_delivery_avg_prep_minutes_today(
+        self,
+        *,
+        tenant_id: str,
+        source: str | None,
+    ) -> tuple[float | None, int]:
+        return await self.get_delivery_avg_prep_minutes_for_date(
+            tenant_id=tenant_id,
+            source=source,
+            target_date=today_local_date(),
+        )
 
     async def get_table_heatmap(
         self,
