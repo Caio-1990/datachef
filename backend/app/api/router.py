@@ -7,6 +7,7 @@ from app.api.routes.logistics import router as logistics_router
 from app.api.routes.rbac_demo import router as rbac_router
 from app.api.routes.tenants import router as tenants_router
 from app.api.routes.permissions import router as permissions_router
+from app.api.routes.stores import router as stores_router
 from app.api.routes.users import router as users_router
 from app.core.settings import get_settings
 
@@ -24,6 +25,7 @@ api_router.include_router(logistics_router)
 api_router.include_router(integrations_router)
 api_router.include_router(tenants_router)
 api_router.include_router(users_router, prefix="/users")
+api_router.include_router(stores_router)
 api_router.include_router(permissions_router)
 
 if get_settings().environment == "development":

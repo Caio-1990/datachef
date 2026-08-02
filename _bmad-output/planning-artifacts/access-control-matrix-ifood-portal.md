@@ -52,8 +52,10 @@ extends: "access-control-matrix.md"
 | GET analytics `/ifood-portal/*` | Sim | Sim | Sim | Não |
 | GET imports | Sim | Sim | Sim | Não |
 | POST imports | Sim | Sim | Não | Não |
-| Stores write | Sim | Sim | Não | Não |
-| Stores read | Sim | Sim | Sim (para filtros) | Não |
+| Stores write (`store:write` / `store:manage_external_identifiers`) | Sim | Sim | Não | Não |
+| Stores read (`store:read` — `/api/stores`) | Sim | Sim | Sim (filtros) | Não |
+
+**Implementado (Story 1.3):** permissões acima em `rbac.py`; rotas em `api/routes/stores.py`. UI `/ifood/lojas` ainda não.
 
 ## 5. Pendência de produto
 

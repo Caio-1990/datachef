@@ -31,7 +31,7 @@ phase0ApprovedDate: "2026-08-01"
 | RN-ST-05 | Importação **não** cria store |
 | RN-ST-06 | Loja não mapeada → `awaiting_store_mapping` até vínculo admin |
 | RN-ST-07 | `loja_id` / `loja_id_curto` / `ID DA LOJA` do Portal são IDs de **unidade** (podem gerar um ou mais registros em `store_external_identifiers`). **Não** confundir com IDs de pedido |
-| RN-ST-08 | `tenant_id` do vínculo deve coincidir com `store.tenant_id` (validação de **aplicação** na Story 1.3; sem CHECK SQL cross-table) |
+| RN-ST-08 | `tenant_id` do vínculo deve coincidir com `store.tenant_id` — enforced via `ensure_tenant_matches_store` nos writes da API Story 1.3 |
 
 ## 3. Arquivo e layout
 

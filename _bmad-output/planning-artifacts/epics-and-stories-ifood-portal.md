@@ -62,7 +62,7 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 ## Épico 1 — Modelo de lojas
 
 **Objetivo:** entidade `stores` + mapeamentos externos reutilizáveis.  
-**Status do épico:** em andamento (1.1 + 1.2 feitas; **1.3 pendente** — não concluído).
+**Status do épico:** **concluído** (Stories 1.1, 1.2 e 1.3 implementadas e testadas — 2026-08-02).
 
 ### Story 1.1 — Entidade store e isolamento por tenant
 **Status:** **implementada** (2026-08-02)
@@ -82,7 +82,7 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 **Modelo final:** ver `data-model-ifood-portal.md` §stores.
 
 ### Story 1.2 — Mapeamentos externos
-**Status:** **implementada** (2026-08-02) — somente modelo/migration/testes; sem endpoints.
+**Status:** **implementada** (2026-08-02) — modelo/migration/testes; endpoints na 1.3.
 
 **Como** Admin Tenant  
 **Quero** vincular IDs externos da **loja/unidade** (provider + external_id + external_name) à store  
@@ -96,19 +96,34 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - [x] Sem `UNIQUE (store_id, provider)` — vários `external_id` no mesmo provider permitidos.
 - [x] Helper `ensure_tenant_matches_store` (app); banco **não** garante `tenant_id` ↔ `store.tenant_id`.
 - [x] Migration `20260802_02`; downgrade dropa só a tabela nova.
-- [x] Testes modelo/constraints + import FastAPI (12 passed nesta story).
-- [ ] Fluxo `awaiting_store_mapping` / conflito HTTP claro → **Story 1.3** (+ épicos de import).
+- [x] Testes modelo/constraints + import FastAPI.
+- [x] Conflito HTTP 409 + `ensure_tenant_matches_store` nos writes → **Story 1.3**.
+- [ ] Fluxo import `awaiting_store_mapping` → épicos de import (usa `/api/stores`).
 
 **Modelo final:** ver `data-model-ifood-portal.md` §store_external_identifiers.
 
-### Story 1.3 — Filtros e permissões de store
-**Como** usuário analítico  
-**Quero** filtrar por loja nas telas iFood  
-**Para** analisar uma unidade ou a rede.
+### Story 1.3 — APIs, permissões e administração de stores
+**Status:** **implementada** (2026-08-02) — backend completo; **sem UI administrativa** nesta story.
+
+**Como** Admin Tenant / usuário analítico  
+**Quero** administrar stores e identificadores externos via API  
+**Para** mapear unidades e filtrar análises futuras.
 
 **Critérios de aceite:**
-- Endpoint de stores ativas para combobox.
-- Permissões conforme matriz (leitura ampla; escrita Admin/Dev).
+- [x] Endpoints sob `/api/stores` (domínio reutilizável; não sob `/api/ifood-portal`).
+- [x] CRUD lógico: list/create/get/patch + activate/deactivate (sem exclusão física).
+- [x] External identifiers: list/create/patch + activate/deactivate.
+- [x] Permissões RBAC: `store:read`, `store:write`, `store:manage_external_identifiers`.
+- [x] Isolamento por `current_user.tenant_id` (padrão existente; sem header inseguro).
+- [x] Slug: explícito ou gerado do nome; normalização (lowercase, acentos, `[a-z0-9-]`).
+- [x] Conflitos slug / external_id → `409` (mensagem sem expor outra loja).
+- [x] Metadata bloqueia chaves de segredo conhecidas (schema + service).
+- [x] `ensure_tenant_matches_store` em writes de identifiers.
+- [x] Audit log nas mutações.
+- [x] Testes service/API (`test_stores_api.py`) + suíte backend verde.
+- [ ] UI administrativa `/ifood/lojas` ou Configurações — **pendente** (Épico 2+).
+
+**Uso futuro `awaiting_store_mapping`:** o Portal listará stores (`GET /api/stores`), criará unidade se necessário (`POST`), vinculará `external_id` (`POST .../external-identifiers`) ou reativará vínculo (`.../activate`), sem auto-create na importação.
 
 ---
 

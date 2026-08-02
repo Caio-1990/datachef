@@ -7,6 +7,10 @@ class Permission:
     DASHBOARD_VIEW = "dashboard:view"
     OPERATIONS_VIEW = "operations:view"
     SYSTEM_ADMIN = "system:admin"
+    # Domínio stores (Story 1.3) — sem permissão de importação iFood.
+    STORE_READ = "store:read"
+    STORE_WRITE = "store:write"
+    STORE_MANAGE_EXTERNAL_IDENTIFIERS = "store:manage_external_identifiers"
 
 
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
@@ -16,18 +20,26 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.DASHBOARD_VIEW,
         Permission.OPERATIONS_VIEW,
         Permission.SYSTEM_ADMIN,
+        Permission.STORE_READ,
+        Permission.STORE_WRITE,
+        Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
     },
     UserRole.ADMIN_TENANT: {
         Permission.USER_MANAGE,
         Permission.DASHBOARD_VIEW,
         Permission.OPERATIONS_VIEW,
+        Permission.STORE_READ,
+        Permission.STORE_WRITE,
+        Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
     },
     UserRole.DIRETORIA: {
         Permission.DASHBOARD_VIEW,
+        Permission.STORE_READ,
     },
     UserRole.GERENCIA: {
         Permission.DASHBOARD_VIEW,
         Permission.OPERATIONS_VIEW,
+        Permission.STORE_READ,
     },
     UserRole.OPERACIONAL: {
         Permission.DASHBOARD_VIEW,

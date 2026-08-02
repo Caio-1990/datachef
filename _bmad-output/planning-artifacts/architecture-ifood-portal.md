@@ -47,8 +47,9 @@ Portal XLSX ──► ifood_portal_* (analítico; sem write em orders no MVP)
 
 - `stores` 1:N `tenant` — **Story 1.1 implementada** (migration `20260802_01`).  
 - Campos: `name`, `slug` (unique por tenant), `legal_name?`, `document_number?`, `is_active`, `timezone` default `America/Sao_Paulo`.  
-- `store_external_identifiers`: **Story 1.2 implementada** (migration `20260802_02`) — só IDs de unidade; unique `(tenant_id, provider, external_id)`; sem endpoints.  
-- Sem auto-create; loja não mapeada → `awaiting_store_mapping` (importações futuras / Story 1.3+).
+- `store_external_identifiers`: **Story 1.2 implementada** (migration `20260802_02`) — só IDs de unidade; unique `(tenant_id, provider, external_id)`.  
+- **Story 1.3:** API `/api/stores` + RBAC + audit; UI administrativa ainda pendente.  
+- Sem auto-create; loja não mapeada → `awaiting_store_mapping` (importações futuras usam `/api/stores`).
 
 ## 3. Domínio de pedidos Portal
 

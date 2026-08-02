@@ -23,7 +23,7 @@ phase0ApprovedDate: "2026-08-01"
 | 6 | `/api/ifood-portal`; libs futuras; job in-process | Aprovado |
 | 7 | `local-samples/` no `.gitignore` | Validado |
 | 8 | Story D.1 (remoção APIs) | **Implementada** (2026-08-02) |
-| 9 | Épico 1 — modelo de lojas | **1.1 + 1.2 implementadas** (2026-08-02); Story **1.3** pendente (endpoints/perms); Épico 1 **não** concluído |
+| 9 | Épico 1 — modelo de lojas | **Concluído** (1.1 + 1.2 + 1.3, 2026-08-02); UI stores pendente |
 
 ## 2. Riscos atualizados
 

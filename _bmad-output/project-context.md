@@ -150,7 +150,7 @@ Spreadsheet import from iFood Partner Portal is **approved for implementation pl
 
 **Source architecture:** Saipos = canonical orders for iFood/Goomer; Accon = own-site; Food Delivery = own deliveries; iFood Portal = complementary XLSX analytics (no `orders` writes in MVP). Direct iFood/Goomer APIs **removed** (Story D.1, 2026-08-02).
 
-**Data:** `tenant_id` = network; `stores` = units (Story 1.1 implemented 2026-08-02: table `stores`, unique `(tenant_id, slug)`, timezone default `America/Sao_Paulo`). `store_external_identifiers` = Story 1.2 (pending). Order IDs (`ifood_order_uuid`, `ifood_order_short_id`) live on portal orders. Financial lines: technical id `(import_id, source_row_number)`; business fingerprint signals repeats without auto-drop. API: `/api/ifood-portal`. Future libs: openpyxl, pandas, python-multipart. Samples: `local-samples/` (gitignored).
+**Data:** `tenant_id` = network; `stores` = units (Stories 1.1–1.3: model + API `/api/stores`, unique `(tenant_id, slug)`, external identifiers, RBAC). Order IDs (`ifood_order_uuid`, `ifood_order_short_id`) live on portal orders. Financial lines: technical id `(import_id, source_row_number)`; business fingerprint signals repeats without auto-drop. API Portal (futuro): `/api/ifood-portal`. Future libs: openpyxl, pandas, python-multipart. Samples: `local-samples/` (gitignored).
 
 ## 11. Constraints and Dependencies
 

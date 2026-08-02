@@ -70,7 +70,8 @@ ifood_portal_imports 1──* ifood_portal_financial_entries  (via import_id + s
 
 **ORM:** `StoreExternalIdentifierORM` + `StoreORM.external_identifiers`.  
 **Migration:** `backend/alembic/versions/20260802_02_create_store_external_identifiers.py`.  
-**Não nesta story:** endpoints admin, backfill, alteração de Saipos/Accon/Food Delivery, módulo Portal.
+**API (Story 1.3):** ver `api-contracts-ifood-portal.md` §Stores (`/api/stores`).  
+**Não no Portal ainda:** UI administrativa; auto-create; backfill.
 
 ## `ifood_portal_imports`
 
