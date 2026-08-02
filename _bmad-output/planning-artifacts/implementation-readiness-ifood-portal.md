@@ -1,0 +1,74 @@
+---
+createdDate: "2026-08-01"
+updatedDate: "2026-08-01"
+module: "ifood-portal"
+phase: "fase-0-aprovada"
+status: phase-0-approved
+phase0ApprovedDate: "2026-08-01"
+---
+
+# Prontidão para implementação — iFood Portal
+
+## 1. Status da Fase 0
+
+**Aprovada em 2026-08-01**, com correções conceituais registradas (IDs de loja vs pedido; fingerprint vs identidade de linha).
+
+| # | Item | Status |
+|---|------|--------|
+| 1 | PRD / regras / arquitetura / modelo / APIs / matriz / épicos | Aprovado |
+| 2 | Amostras analisadas + dicionário layouts v1 | Aprovado |
+| 3 | `store_external_identifiers` = só IDs de **unidade** | Aprovado (pendência dual-ID **encerrada**) |
+| 4 | Pedidos: `ifood_order_uuid` + `ifood_order_short_id` no domínio de pedidos | Aprovado |
+| 5 | Fingerprint financeiro não elimina linha automaticamente | Aprovado |
+| 6 | `/api/ifood-portal`; libs futuras; job in-process | Aprovado |
+| 7 | `local-samples/` no `.gitignore` | Validado |
+| 8 | Story D.1 (remoção APIs) | **Implementada** (2026-08-02) |
+| 9 | Épico 1 — modelo de lojas | **1.1 + 1.2 implementadas** (2026-08-02); Story **1.3** pendente (endpoints/perms); Épico 1 **não** concluído |
+
+## 2. Riscos atualizados
+
+| ID | Risco | Mitigação |
+|----|-------|-----------|
+| R1 | Layout Portal muda | layout_version + failed |
+| R2 | Confusão API vs Portal vs Saipos | namespaces; D.1 futura |
+| R3 | Job in-process órfão | reaper; Épico 9 |
+| R4 | Store não mapeada | `awaiting_store_mapping` |
+| R5 | Short ID de pedido colide | chave natural usa UUID; cancelamentos usam short+ordered_at+store |
+| R6 | Upload malicioso | size + openpyxl |
+| R7 | Fingerprints financeiros iguais | esperado; preservar linhas; dedupe cross-file só com regra auditável |
+| R8 | Rotas cancelamentos duplicadas | labels Portal |
+| R9 | Schedulers API ainda no lifespan | Story D.1 |
+| R10 | PII/CNPJ | mascarar; não logar |
+| R11 | Amostras no Git | `local-samples/` ignorado |
+| R12 | Soma `valor` ≠ depósito | não afirmar líquido depositado |
+
+### Bloqueios para Épico 1
+
+**Nenhum bloqueio conceitual restante** após esta correção.  
+Ainda fora do Épico 1: execução da D.1; install de libs; migrations (só quando iniciar implementação).
+
+## 3. Critérios Fase 0
+
+- [x] Amostras analisadas sem copiar para `_bmad-output`
+- [x] Dicionário criado/atualizado
+- [x] Inventário remoção iFood/Goomer (não executado)
+- [x] Matching cancelamentos documentado
+- [x] Correção store IDs vs order IDs
+- [x] Correção fingerprint vs identidade de linha
+- [x] `local-samples/` no `.gitignore` validado
+- [x] Fase 0 marcada como aprovada
+- [x] Remoção D.1 executada (runtime); limpeza DB connectors = ops separada
+- [x] Story 1.1 (`stores`) implementada
+- [ ] Stories 1.2 / 1.3 pendentes
+- [ ] Épico 1 **não** concluído (correto)
+
+## 4. `.gitignore` × `local-samples/`
+
+Entrada na raiz:
+
+```gitignore
+# Local files containing real operational and financial data
+local-samples/
+```
+
+Validação: arquivos existem localmente; `git check-ignore` aplica; não tracked; não staged; não aparecem como candidatos a commit.

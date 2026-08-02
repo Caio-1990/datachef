@@ -144,6 +144,14 @@ Primary KPI groups:
 - Sales analysis (channel mix, ticket, top items, ABC when data supports),
 - Operational performance view (aggregated, non-transactional).
 
+## 10.1 iFood Portal — Phase 0 approved (2026-08-01)
+
+Spreadsheet import from iFood Partner Portal is **approved for implementation planning**. Artifacts: `_bmad-output/planning-artifacts/*-ifood-portal.md`, `spreadsheet-data-dictionary-ifood-portal.md`, `deprecation-inventory-ifood-goomer-api.md`.
+
+**Source architecture:** Saipos = canonical orders for iFood/Goomer; Accon = own-site; Food Delivery = own deliveries; iFood Portal = complementary XLSX analytics (no `orders` writes in MVP). Direct iFood/Goomer APIs **removed** (Story D.1, 2026-08-02).
+
+**Data:** `tenant_id` = network; `stores` = units (Story 1.1 implemented 2026-08-02: table `stores`, unique `(tenant_id, slug)`, timezone default `America/Sao_Paulo`). `store_external_identifiers` = Story 1.2 (pending). Order IDs (`ifood_order_uuid`, `ifood_order_short_id`) live on portal orders. Financial lines: technical id `(import_id, source_row_number)`; business fingerprint signals repeats without auto-drop. API: `/api/ifood-portal`. Future libs: openpyxl, pandas, python-multipart. Samples: `local-samples/` (gitignored).
+
 ## 11. Constraints and Dependencies
 
 - External API credentials and final docs may arrive progressively.

@@ -1,0 +1,351 @@
+---
+createdDate: "2026-08-01"
+updatedDate: "2026-08-01"
+module: "ifood-portal"
+status: draft-for-review
+related:
+  - "prd-ifood-portal.md"
+  - "architecture-ifood-portal.md"
+  - "access-control-matrix-ifood-portal.md"
+  - "deprecation-inventory-ifood-goomer-api.md"
+  - "spreadsheet-data-dictionary-ifood-portal.md"
+---
+
+# Épicos e histórias — Módulo iFood Portal
+
+Padrão alinhado a `epics-and-stories.md` (Como/Quero/Para + critérios de aceite).  
+**Fase 0 aprovada** (2026-08-01). Implementação sob demanda após este marco.
+
+## Visão de priorização
+
+0. **Épico D** — Descontinuação APIs iFood + Goomer (pode paralelizar com Épico 1)  
+1. Modelo de lojas  
+2. Fundação do módulo  
+3. Importações  
+4. Pedidos / Operação básica  
+5. Financeiro  
+6. Cancelamentos  
+7. Entregas (UI completa — dados já preservados no import)  
+8. Promoções (UI completa — idem)  
+9. Endurecimento e escala  
+
+Prioridade de produto MVP: Importações → Visão Geral → Financeiro → Cancelamentos → Operação básica.  
+
+---
+
+## Épico D — Descontinuação APIs iFood e Goomer
+
+Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
+
+### Story D.1 — Remover runtime iFood Merchant API e Goomer Open Delivery
+**Status:** **implementada** (2026-08-02)
+
+**Como** equipe de plataforma  
+**Quero** desligar e remover as integrações diretas iFood API e Goomer  
+**Para** alinhar à arquitetura Saipos + iFood Portal e reduzir superfície operacional.
+
+**Critérios de aceite:** (resumo)
+- [x] Remover clients/pollers/schedulers/rotas sync/test-connection específicos.
+- [x] Lifespan sem init iFood/Goomer.
+- [x] Settings/env docs atualizados (sem exigir IFOOD_*/GOOMER_*).
+- [x] Conectores `ifood` e `goomer` **não** aparecem como configuráveis na UI.
+- [x] `OrderSource.IFOOD` / `GOOMER` e ingestão Saipos **permanecem**.
+- [x] Open Delivery base + Accon intactos.
+- [x] Nenhuma migration antiga apagada; sem DELETE de dados.
+- [x] Testes API iFood/Goomer removidos; suite backend verde (34 passed).
+- [x] Documentação BMAD/ops atualizada.
+
+**Não feito nesta story (por design):** Épico 1; limpeza automática de rows de connectors no banco.
+
+---
+
+## Épico 1 — Modelo de lojas
+
+**Objetivo:** entidade `stores` + mapeamentos externos reutilizáveis.  
+**Status do épico:** em andamento (1.1 + 1.2 feitas; **1.3 pendente** — não concluído).
+
+### Story 1.1 — Entidade store e isolamento por tenant
+**Status:** **implementada** (2026-08-02)
+
+**Como** Admin Tenant  
+**Quero** cadastrar lojas do meu tenant  
+**Para** filtrar e atribuir dados por unidade.
+
+**Critérios de aceite:**
+- [x] Tabela/modelo `stores` com `tenant_id`, `name`, `slug`, `is_active`, `timezone`, opcionais `legal_name`/`document_number`.
+- [x] Unique `(tenant_id, slug)`; FK para `tenants`; índices `tenant_id` e `is_active`.
+- [x] Soft-deactivate via `is_active` (sem soft-delete column; alinhado a `tenants`).
+- [x] Sem auto-criação via importação; sem endpoints admin (Story 1.3); sem `store_external_identifiers` (1.2).
+- [x] Migration Alembic aditiva `20260802_01`; downgrade dropa só `stores`.
+- [x] Testes de modelo/constraints + import FastAPI.
+
+**Modelo final:** ver `data-model-ifood-portal.md` §stores.
+
+### Story 1.2 — Mapeamentos externos
+**Status:** **implementada** (2026-08-02) — somente modelo/migration/testes; sem endpoints.
+
+**Como** Admin Tenant  
+**Quero** vincular IDs externos da **loja/unidade** (provider + external_id + external_name) à store  
+**Para** resolver unidades nas importações e futuras integrações.
+
+**Critérios de aceite:**
+- [x] Tabela `store_external_identifiers` com `tenant_id`, `store_id`, `provider`, `external_id`, `external_name?`, `is_active`, `metadata?`.
+- [x] Unique `(tenant_id, provider, external_id)` — `ux_store_ext_ids_tenant_provider_external`.
+- [x] **Não** armazena IDs de pedido (`ifood_order_uuid` / short).
+- [x] Providers (StrEnum app / String(50) DB): `ifood`, `saipos`, `accon`, `food_delivery`, `goomer` (histórico).
+- [x] Sem `UNIQUE (store_id, provider)` — vários `external_id` no mesmo provider permitidos.
+- [x] Helper `ensure_tenant_matches_store` (app); banco **não** garante `tenant_id` ↔ `store.tenant_id`.
+- [x] Migration `20260802_02`; downgrade dropa só a tabela nova.
+- [x] Testes modelo/constraints + import FastAPI (12 passed nesta story).
+- [ ] Fluxo `awaiting_store_mapping` / conflito HTTP claro → **Story 1.3** (+ épicos de import).
+
+**Modelo final:** ver `data-model-ifood-portal.md` §store_external_identifiers.
+
+### Story 1.3 — Filtros e permissões de store
+**Como** usuário analítico  
+**Quero** filtrar por loja nas telas iFood  
+**Para** analisar uma unidade ou a rede.
+
+**Critérios de aceite:**
+- Endpoint de stores ativas para combobox.
+- Permissões conforme matriz (leitura ampla; escrita Admin/Dev).
+
+---
+
+## Épico 2 — Fundação do módulo iFood
+
+**Objetivo:** shell navegável sem parsers completos.
+
+### Story 2.1 — Rotas e menu frontend
+**Como** Diretoria  
+**Quero** ver o menu iFood com as 7 áreas  
+**Para** navegar o módulo.
+
+**Critérios de aceite:**
+- Rotas `/ifood/*` registradas; placeholders ou empty states.
+- Menu filtrado por `allowed_routes`.
+- Operacional não vê o menu.
+
+### Story 2.2 — Permissões backend + `permissions/me`
+**Como** sistema  
+**Quero** expor rotas e ações do módulo na matriz fixa  
+**Para** guards de UI e API.
+
+**Critérios de aceite:**
+- `permission_service` / fallback atualizados.
+- Upload exige ação dedicada; leitura exige rota.
+
+### Story 2.3 — Estrutura backend do domínio
+**Como** desenvolvedor  
+**Quero** pacote `ifood_portal` e router montado  
+**Para** evoluir sem colidir com `integrations/ifood`.
+
+**Critérios de aceite:**
+- Prefixo `/api/ifood-portal`.
+- Health/list vazio de imports sem erro.
+- Nenhuma alteração no comportamento do poller iFood API nesta story (remoção = D.1).
+
+### Story 2.4 — Tabelas básicas de importação
+**Como** sistema  
+**Quero** persistir metadados de importação  
+**Para** histórico e status.
+
+**Critérios de aceite:**
+- Migrations de `ifood_portal_imports` + `ifood_portal_import_errors` (fase implementação).
+- Status enum documentado.
+
+---
+
+## Épico 3 — Importações
+
+### Story 3.1 — Upload e registro
+**Como** Admin Tenant  
+**Quero** enviar XLSX com tipo selecionado  
+**Para** iniciar o processamento.
+
+**Critérios de aceite:**
+- Multipart com `file_type`; rejeita > max size / extensão inválida.
+- Calcula SHA-256; cria registro `pending`.
+- Arquivo salvo em path controlado (UUID).
+
+### Story 3.2 — Validação de layout
+**Como** sistema  
+**Quero** validar colunas vs tipo e layout_version (`orders_v1` / `financial_reconciliation_v1` / `cancellations_v1`)  
+**Para** rejeitar arquivos incompatíveis.
+
+**Critérios de aceite:**
+- Tipo errado / colunas faltando → `failed` com mensagem acionável.
+- Colunas novas → warning + ignore.
+- Não grava fatos se layout inválido.
+- Nome do arquivo não influencia o tipo.
+- Loja não mapeada → `awaiting_store_mapping` (sem auto-create).
+
+### Story 3.3 — Job async + status
+**Como** Admin Tenant  
+**Quero** acompanhar status sem travar a UI  
+**Para** saber quando os dados estão prontos.
+
+**Critérios de aceite:**
+- Job via BackgroundTasks (ou equivalente in-process).
+- `GET /imports/{id}` reflete estados intermediários e finais.
+- Arquivo temporário removido em estado terminal.
+
+### Story 3.4 — Histórico, erros e duplicidades
+**Como** Admin Tenant  
+**Quero** ver histórico, erros por linha e contagem de duplicados  
+**Para** corrigir planilhas e remapeamentos.
+
+**Critérios de aceite:**
+- Lista paginada; detalhe de erros; contadores no resumo.
+- Duplicatas incrementam `duplicate_row_count`, não necessariamente `error_row_count`.
+
+### Story 3.5 — Retenção e auditoria
+**Como** auditor  
+**Quero** rastrear quem importou o quê  
+**Para** compliance mínima.
+
+**Critérios de aceite:**
+- `uploaded_by_user_id`, hash, parser_version, contagens persistidos.
+- Evento em `audit_log` (ou equivalente).
+- Blob não permanece após terminal.
+
+---
+
+## Épico 4 — Pedidos e operação
+
+### Story 4.1 — Parser de pedidos
+**Como** sistema  
+**Quero** normalizar linhas de pedidos  
+**Para** popular `ifood_portal_orders`.
+
+**Critérios de aceite:**
+- 1 linha = 1 pedido; exige `ifood_order_uuid`.
+- Persiste `ifood_order_short_id`, `store_id`, `tenant_id`, `ordered_at`.
+- Chave natural `(tenant_id, store_id, ifood_order_uuid)`.
+- Resolve `store_id` via `store_external_identifiers` (IDs de unidade); senão `awaiting_store_mapping` / erro de linha.
+- Upsert idempotente pela chave natural.
+- Não escreve em `orders`.
+- Não grava IDs de pedido em `store_external_identifiers`.
+
+### Story 4.2 — Indicadores de operação / visão geral (parcial)
+**Como** Gerência  
+**Quero** ver volume, GMV e ticket dos pedidos importados  
+**Para** acompanhar a operação iFood Portal.
+
+**Critérios de aceite:**
+- Endpoints KPI filtrados por período e store.
+- Empty state sem imports.
+
+---
+
+## Épico 5 — Financeiro e conciliação
+
+### Story 5.1 — Parser financeiro
+**Como** sistema  
+**Quero** gravar lançamentos por linha  
+**Para** conciliar custos e receitas do Portal.
+
+**Critérios de aceite:**
+- Órfãos (sem pedido) permitidos.
+- Toda linha persistida com identidade técnica `(import_id, source_row_number)`.
+- Fingerprint financeiro calculado e armazenado para **sinalizar** possíveis repetições; **não** drop automático por fingerprint igual.
+- SHA-256 do arquivo detecta reenvio do mesmo conteúdo.
+- Dedupe entre arquivos só se houver regra de negócio explícita e auditável (fora do default MVP, ou feature flag documentada).
+- Classificação mínima por fato/tipo/descrição.
+
+### Story 5.2 — KPIs financeiros
+**Como** Diretoria  
+**Quero** ver composição de custos e líquido estimado  
+**Para** decidir sobre margem do canal.
+
+**Critérios de aceite:**
+- Agregações por tipo de lançamento e período/loja.
+- Fórmulas documentadas no serviço (não no SQL procedural).
+
+---
+
+## Épico 6 — Cancelamentos
+
+### Story 6.1 — Parser e matching
+**Como** sistema  
+**Quero** importar cancelamentos e vincular ao pedido Portal  
+**Para** analisar motivos e impacto.
+
+**Critérios de aceite:**
+- Match (1) `(tenant_id, store_id, ifood_order_short_id, ordered_at)` exact → `exact`.
+- Match (2) fallback ±5 minutos somente com um candidato → `time_window`.
+- Zero ou vários candidatos → `unresolved`.
+- Persiste motivo/origem/contestação/itens/valores.
+- Não escreve em `orders`.
+
+### Story 6.2 — KPIs de cancelamentos do módulo
+**Como** Gerência  
+**Quero** ver taxa e top motivos  
+**Para** ações operacionais.
+
+**Critérios de aceite:**
+- KPIs no escopo `/ifood/cancelamentos` (não confundir com `/cancelamentos` global).
+
+---
+
+## Épico 7 — Entregas
+
+### Story 7.1 — Fatos de entrega a partir das planilhas
+**Como** Gerência  
+**Quero** ver tempos/distâncias/atrasos quando houver colunas  
+**Para** cruzar depois com Food Delivery.
+
+**Critérios de aceite:**
+- Se layout não tiver colunas: empty state explícito.
+- Não quebra o módulo.
+- Documentar ponte futura com `deliveries` (Foody) sem implementar merge.
+
+---
+
+## Épico 8 — Promoções e marketing
+
+### Story 8.1 — Subsídios e anúncios
+**Como** Diretoria  
+**Quero** ver impacto de promoções (loja vs iFood)  
+**Para** avaliar ROI de campanhas.
+
+**Critérios de aceite:**
+- Persistir campos se presentes nas planilhas financeiras/pedidos.
+- KPIs básicos ou empty state.
+
+---
+
+## Épico 9 — Endurecimento e escala
+
+### Story 9.1 — Object storage
+Arquivo em bucket; DB guarda key; worker baixa.
+
+### Story 9.2 — Redis + worker dedicado
+Fila, retry, claim, DLQ.
+
+### Story 9.3 — Observabilidade e carga
+Métricas, logs estruturados, teste de carga de upload/parse.
+
+### Story 9.4 — Recuperação de jobs
+Reaper de `processing` órfão; reprocessamento seguro.
+
+---
+
+## Ordem recomendada das histórias (MVP)
+
+0. **D.1** (paralelo permitido com Épico 1; não bloqueia stores)  
+1. 1.1 → 1.2 → 1.3  
+2. 2.3 → 2.4 → 2.2 → 2.1  
+3. 3.1 → 3.2 → 3.3 → 3.4 → 3.5 (incl. `awaiting_store_mapping`)  
+4. 4.1 → 4.2 (Visão Geral + operação básica)  
+5. 5.1 → 5.2  
+6. 6.1 → 6.2 (`exact` / `time_window` / `unresolved`)  
+7. 7.1 e 8.1 depois (dados já persistidos no parser de pedidos/financeiro)  
+8. Épico 9 após estabilização do MVP  
+
+## Critérios de aceite transversais (todos os épicos de dados)
+
+- Isolamento por `tenant_id`.  
+- Sem write em `orders` no MVP.  
+- Sem exposição de segredos em logs.  
+- Regras no backend (`services`), não em triggers.

@@ -1,0 +1,113 @@
+---
+createdDate: "2026-08-01"
+updatedDate: "2026-08-02"
+module: "ifood-portal"
+status: phase-0-approved
+phase0ApprovedDate: "2026-08-01"
+---
+
+# Modelo conceitual de dados — iFood Portal
+
+Fase 0 aprovada. Stories 1.1–1.2: migrations Alembic aditivas no backend.
+
+## Diagrama
+
+```text
+tenants 1──* stores 1──* store_external_identifiers
+                │
+                ├──* ifood_portal_imports
+                ├──* ifood_portal_orders
+                ├──* ifood_portal_financial_entries
+                └──* ifood_portal_cancellations
+
+ifood_portal_imports 1──* ifood_portal_import_errors
+ifood_portal_imports 1──* ifood_portal_financial_entries  (via import_id + source_row_number)
+```
+
+## `stores` (Story 1.1 — implementada 2026-08-02)
+
+| Campo | Tipo | Notas |
+|-------|------|-------|
+| id | String(36) PK | UUID, padrão do projeto |
+| tenant_id | String(36) FK → tenants.id | isolamento; index `ix_stores_tenant_id` |
+| name | String(150) | descrição para o usuário |
+| slug | String(120) | único **por tenant** (`ux_stores_tenant_slug`) |
+| legal_name | String(200) nullable | opcional |
+| document_number | String(32) nullable | opcional; sem validação fiscal nesta story |
+| is_active | Boolean | default true; desativação lógica |
+| timezone | String(64) | default `America/Sao_Paulo` |
+| created_at / updated_at | timestamptz | server default CURRENT_TIMESTAMP |
+
+**Constraints/índices:** PK `id`; FK `fk_stores_tenant_id`; UNIQUE `(tenant_id, slug)`; `ix_stores_tenant_id`; `ix_stores_is_active`.  
+**ORM:** `StoreORM` + `TenantORM.stores` relationship.  
+**Migration:** `backend/alembic/versions/20260802_01_create_stores_table.py`.  
+**Não nesta story:** endpoints, `store_external_identifiers`, `store_id` em orders/deliveries.
+
+## `store_external_identifiers` (Story 1.2 — implementada 2026-08-02)
+
+**Somente identificadores externos da loja/unidade** por integração.  
+**Não** guarda IDs de pedido, entrega ou lançamento financeiro.
+
+| Campo | Tipo | Notas |
+|-------|------|-------|
+| id | String(36) PK | UUID |
+| tenant_id | String(36) FK → tenants.id | denormalizado para unique + isolamento; index |
+| store_id | String(36) FK → stores.id | index; sem `ON DELETE CASCADE` |
+| provider | String(50) | valores conhecidos via `StoreExternalProvider` (`ifood`, `saipos`, `accon`, `food_delivery`, `goomer`); **não** é enum PG |
+| external_id | String(120) | ID da unidade no provedor |
+| external_name | String(200) nullable | auditoria; nome oficial continua em `stores.name` |
+| is_active | Boolean | default true; vínculo inativo não deve ser escolhido em imports (regra nas stories posteriores) |
+| metadata | JSONB nullable | complementar não sensível; ORM `extra_metadata` (coluna SQL `metadata`) |
+| created_at / updated_at | timestamptz | server default CURRENT_TIMESTAMP |
+
+**Decisões:**
+- **tenant_id mantido** (padrão multi-tenant + unique eficiente). Consistência com `store.tenant_id` **não** é CHECK SQL; app usa `StoreExternalIdentifierORM.ensure_tenant_matches_store` (obrigatório nos writes da Story 1.3).
+- **provider** = string controlada (StrEnum Python), não ENUM PostgreSQL — facilita novos providers sem migration de tipo.
+- **metadata** = JSONB opcional (padrão do projeto); proibido tokens/secrets/PII desnecessária.
+- Sem `UNIQUE (store_id, provider)` — vários IDs no mesmo provider OK.
+
+**Constraints/índices:** PK; FK `fk_store_ext_ids_tenant_id`, `fk_store_ext_ids_store_id` (NO ACTION); UNIQUE `ux_store_ext_ids_tenant_provider_external`; `ix_store_external_identifiers_tenant_id`; `ix_store_external_identifiers_store_id`. Sem índice só em `provider`; sem índice parcial em `is_active`.
+
+**ORM:** `StoreExternalIdentifierORM` + `StoreORM.external_identifiers`.  
+**Migration:** `backend/alembic/versions/20260802_02_create_store_external_identifiers.py`.  
+**Não nesta story:** endpoints admin, backfill, alteração de Saipos/Accon/Food Delivery, módulo Portal.
+
+## `ifood_portal_imports`
+
+Status: `pending`, `validating`, `processing`, `completed`, `completed_with_errors`, `failed`, `awaiting_store_mapping`.
+
+Metadados: `layout_version`, `parser_version`, `content_sha256`, size, contagens, `uploaded_by_user_id`.
+
+## `ifood_portal_orders`
+
+| Campo | Papel |
+|-------|-------|
+| tenant_id | isolamento |
+| store_id | unidade |
+| ifood_order_uuid | identificador **principal** do pedido (UUID completo) |
+| ifood_order_short_id | identificador **auxiliar** |
+| ordered_at | data/hora do pedido |
+| demais campos | financeiro/operacional/entrega/promo (payload) |
+| canonical_order_id | nullable — **sempre null no MVP** |
+
+**Chave natural:** `(tenant_id, store_id, ifood_order_uuid)`.
+
+## `ifood_portal_financial_entries`
+
+| Conceito | Campos |
+|----------|--------|
+| Identidade técnica da linha | `import_id` + `source_row_number` — preserva cada linha do arquivo |
+| Fingerprint de negócio | hash dos campos estáveis (tenant, store, competência, pedido, fato, tipo, descrição, valor, datas, apuração, …) — **sinaliza** possível repetição |
+| Pedido associado | `ifood_order_uuid` nullable (órfão permitido) |
+
+**Não** eliminar automaticamente uma linha só porque o fingerprint coincide. Dedupe entre arquivos exige regra de negócio explícita e auditável.
+
+## `ifood_portal_cancellations`
+
+- `ifood_order_short_id`, `ordered_at`, `store_id`, `tenant_id`
+- Matching sem UUID: `(tenant_id, store_id, ifood_order_short_id, ordered_at)` → `exact`; fallback ±5 min se único → `time_window`; senão `unresolved`
+- Após match: FK para `ifood_portal_orders` (+ `ifood_order_uuid` resolvido)
+
+## Relação com `orders`
+
+Sem write no MVP. Saipos = fonte canônica de pedidos iFood/Goomer no canônico.

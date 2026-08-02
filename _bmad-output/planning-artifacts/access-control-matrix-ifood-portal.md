@@ -1,0 +1,60 @@
+---
+createdDate: "2026-08-01"
+module: "ifood-portal"
+status: phase-0-approved
+extends: "access-control-matrix.md"
+---
+
+# Matriz de permissões — Módulo iFood Portal
+
+**Fase 0 aprovada.** Complementa `access-control-matrix.md` (Fase 1).
+
+## 1. Rotas de UI propostas
+
+| Rota | Descrição |
+|------|-----------|
+| `/ifood` | Redirect para visão geral ou primeira subrota permitida |
+| `/ifood/visao-geral` | Visão Geral |
+| `/ifood/financeiro` | Financeiro |
+| `/ifood/operacao` | Operação |
+| `/ifood/cancelamentos` | Cancelamentos (módulo iFood — distinto de `/cancelamentos` global) |
+| `/ifood/entregas` | Entregas |
+| `/ifood/promocoes` | Promoções |
+| `/ifood/importacoes` | Importações |
+| `/ifood/lojas` | Cadastro/mapeamento de stores (opcional submenu Configurações vs iFood) |
+
+## 2. Acesso por perfil (proposta MVP)
+
+| Rota / capacidade | Dev Global | Admin Tenant | Diretoria | Gerência | Operacional |
+|-------------------|------------|--------------|-----------|----------|-------------|
+| Visão Geral | Sim | Sim | Sim | Sim | Não |
+| Financeiro | Sim | Sim | Sim | Sim | Não |
+| Operação | Sim | Sim | Sim | Sim | Não |
+| Cancelamentos (módulo) | Sim | Sim | Sim | Sim | Não |
+| Entregas | Sim | Sim | Sim | Sim | Não |
+| Promoções | Sim | Sim | Sim | Sim | Não |
+| Importações (leitura histórico) | Sim | Sim | Sim | Sim | Não |
+| **Upload / reprocessar** | Sim | Sim | **Não** | **Não** | Não |
+| CRUD Stores / mapeamentos | Sim | Sim | Não | Não | Não |
+
+**Racional:** alinhado a Integrações (mutação restrita) e a analises executivas (leitura ampla). Operacional permanece fora do módulo no MVP.
+
+## 3. Menu
+
+- Item de topo **iFood** com submenu das áreas permitidas.
+- Visível se o usuário tiver ao menos uma rota `/ifood/*`.
+- Implementação futura: estender `allowed_routes` / `fallbackPermissions` / `AppSidebar`.
+
+## 4. API
+
+| Endpoint group | Dev Global | Admin Tenant | Diretoria / Gerência | Operacional |
+|----------------|------------|--------------|----------------------|-------------|
+| GET analytics `/ifood-portal/*` | Sim | Sim | Sim | Não |
+| GET imports | Sim | Sim | Sim | Não |
+| POST imports | Sim | Sim | Não | Não |
+| Stores write | Sim | Sim | Não | Não |
+| Stores read | Sim | Sim | Sim (para filtros) | Não |
+
+## 5. Pendência de produto
+
+Confirmar se **Gerência** deve poder importar (hoje: não). Se sim, ajustar linha Upload antes da implementação.
