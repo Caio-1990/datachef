@@ -13,7 +13,7 @@ class Permission:
     STORE_MANAGE_EXTERNAL_IDENTIFIERS = "store:manage_external_identifiers"
     # Fundação iFood Portal (Épico 2) — leitura.
     IFOOD_PORTAL_READ = "ifood_portal:read"
-    # Preparada para Story 3.2 (upload); ainda sem grants nem endpoints.
+    # Upload iFood Portal (Story 3.2) — Dev Global + Admin Tenant.
     IFOOD_PORTAL_IMPORT = "ifood_portal:import"
 
 
@@ -28,6 +28,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.STORE_WRITE,
         Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
         Permission.IFOOD_PORTAL_READ,
+        Permission.IFOOD_PORTAL_IMPORT,
     },
     UserRole.ADMIN_TENANT: {
         Permission.USER_MANAGE,
@@ -37,6 +38,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.STORE_WRITE,
         Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
         Permission.IFOOD_PORTAL_READ,
+        Permission.IFOOD_PORTAL_IMPORT,
     },
     UserRole.DIRETORIA: {
         Permission.DASHBOARD_VIEW,

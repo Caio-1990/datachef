@@ -76,6 +76,19 @@ class Settings(BaseSettings):
         description="Dias de historico a buscar na sincronizacao manual (API limita 15 dias por requisicao; aplicamos janelas encadeadas).",
     )
 
+    ifood_portal_max_upload_bytes: int = Field(
+        default=50 * 1024 * 1024,
+        ge=1024,
+        description="Limite maximo de upload XLSX do iFood Portal (bytes). Env: IFOOD_PORTAL_MAX_UPLOAD_BYTES",
+    )
+    ifood_portal_upload_root: str = Field(
+        default="var/ifood_portal_uploads",
+        description=(
+            "Diretorio raiz para arquivos temporarios do Portal. "
+            "Producao deve montar volume persistente. Env: IFOOD_PORTAL_UPLOAD_ROOT"
+        ),
+    )
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",

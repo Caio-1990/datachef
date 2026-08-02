@@ -25,21 +25,23 @@ Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` 
 | GET | `/api/ifood-portal/health` | `imports_enabled=false` |
 | GET | `/api/ifood-portal/modules` | 7 áreas; `data_available=false` (temporário; futuro derivado de imports reais) |
 
-## Importações — leitura (Story 3.1 — implementada)
+## Importações — leitura (Story 3.1) + upload (Story 3.2)
 
 | Método | Path | Permissão |
 |--------|------|-----------|
-| GET | `/api/ifood-portal/imports` | `ifood_portal:read` (filtros: type, status, created_from/to, limit/offset) |
+| GET | `/api/ifood-portal/imports` | `ifood_portal:read` |
 | GET | `/api/ifood-portal/imports/summary` | `ifood_portal:read` |
-| GET | `/api/ifood-portal/imports/{import_id}` | `ifood_portal:read` (404 cross-tenant) |
+| GET | `/api/ifood-portal/imports/{import_id}` | `ifood_portal:read` |
 | GET | `/api/ifood-portal/imports/{import_id}/errors` | `ifood_portal:read` |
+| POST | `/api/ifood-portal/imports` | `ifood_portal:import` (multipart `file` + `import_type`) |
 
-Sem POST/PATCH de status ou upload nesta story.
+**Upload:** max 50MB (`IFOOD_PORTAL_MAX_UPLOAD_BYTES`); root `IFOOD_PORTAL_UPLOAD_ROOT` (volume persistente em produção); `storage_key` interno; resposta 201 sem path físico.  
+**Duplicidade:** 409 se mesmo hash+tipo+tenant em status uploaded…completed*; failed/cancelled/pending não bloqueiam.  
+**Libs:** python-multipart + openpyxl (estrutura apenas). **Sem** pandas / layout / parsers de linha.
 
-## Imports / upload (Story 3.2+ — não iniciado)
+## Layout / processamento (Story 3.3+ — não iniciado)
 
-- Multipart, openpyxl, pandas, BackgroundTasks — **ainda não**.
-- Tabelas analíticas `ifood_portal_orders` etc. — épicos posteriores.
+- Validação de colunas, job async, parsers — **ainda não**.
 
 ## Fora deste módulo
 

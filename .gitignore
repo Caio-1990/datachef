@@ -69,3 +69,7 @@ backend/app/scripts/_etapa1_limpeza_fake_orders.sql
 
 # Local files containing real operational and financial data
 local-samples/
+# Uploads temporarios iFood Portal (Story 3.2)
+backend/var/ifood_portal_uploads/
+var/ifood_portal_uploads/
+

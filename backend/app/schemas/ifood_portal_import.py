@@ -82,5 +82,15 @@ class IfoodPortalImportSummaryResponse(BaseModel):
     by_status: dict[str, int] = Field(default_factory=dict)
     notes: str = (
         "Contagens por status no tenant autenticado. "
-        "Upload e processamento serao adicionados nas proximas stories."
+        "Upload disponivel via POST /api/ifood-portal/imports (Story 3.2)."
     )
+
+
+class IfoodPortalImportUploadResponse(BaseModel):
+    id: str
+    import_type: IfoodPortalImportType | str
+    status: IfoodPortalImportStatus | str
+    original_filename: str | None = None
+    file_size_bytes: int | None = None
+    file_sha256: str | None = None
+    created_at: datetime

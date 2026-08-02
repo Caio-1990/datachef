@@ -103,10 +103,14 @@ def test_status_transitions() -> None:
         assert_status_transition("pending", "completed")
 
 
-def test_ifood_portal_import_permission_constant_not_granted() -> None:
+def test_ifood_portal_import_permission_roles() -> None:
     assert Permission.IFOOD_PORTAL_IMPORT == "ifood_portal:import"
-    assert not has_permission(UserRole.ADMIN_TENANT, Permission.IFOOD_PORTAL_IMPORT)
-    assert has_permission(UserRole.ADMIN_TENANT, Permission.IFOOD_PORTAL_READ)
+    assert has_permission(UserRole.DEV_ADMIN_GLOBAL, Permission.IFOOD_PORTAL_IMPORT)
+    assert has_permission(UserRole.ADMIN_TENANT, Permission.IFOOD_PORTAL_IMPORT)
+    assert not has_permission(UserRole.DIRETORIA, Permission.IFOOD_PORTAL_IMPORT)
+    assert not has_permission(UserRole.GERENCIA, Permission.IFOOD_PORTAL_IMPORT)
+    assert not has_permission(UserRole.OPERACIONAL, Permission.IFOOD_PORTAL_IMPORT)
+    assert has_permission(UserRole.DIRETORIA, Permission.IFOOD_PORTAL_READ)
 
 
 @pytest.mark.asyncio
@@ -244,14 +248,15 @@ def test_fastapi_registers_import_routes() -> None:
 
 def test_no_public_status_mutation_routes() -> None:
     app = create_app()
-    mutating = [
-        (getattr(r, "path", ""), getattr(r, "methods", set()) or set())
-        for r in app.routes
-    ]
-    for path, methods in mutating:
-        if not path or "ifood-portal/imports" not in path:
+    for route in app.routes:
+        path = getattr(route, "path", "") or ""
+        methods = getattr(route, "methods", set()) or set()
+        if "ifood-portal/imports" not in path:
             continue
-        assert "POST" not in methods
+        if path.rstrip("/").endswith("/imports") and "POST" in methods:
+            continue  # upload Story 3.2
         assert "PATCH" not in methods
         assert "PUT" not in methods
         assert "DELETE" not in methods
+        if "{import_id}" in path:
+            assert "POST" not in methods

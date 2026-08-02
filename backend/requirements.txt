@@ -13,3 +13,5 @@ psycopg[binary]
 apscheduler
 cryptography
 slowapi
+python-multipart
+openpyxl

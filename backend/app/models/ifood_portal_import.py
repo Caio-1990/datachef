@@ -58,6 +58,8 @@ class IfoodPortalImportORM(Base):
         index=True,
     )
     original_filename: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # Chave relativa sob IFOOD_PORTAL_UPLOAD_ROOT — nunca retornar path absoluto na API.
+    storage_key: Mapped[str | None] = mapped_column(String(512), nullable=True)
     file_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     file_size_bytes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     layout_version: Mapped[str | None] = mapped_column(String(64), nullable=True)

@@ -7,7 +7,7 @@ from datetime import date, datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.ifood_portal_enums import ACTIVE_OR_SUCCESS_STATUSES_FOR_HASH
+from app.models.ifood_portal_enums import HASH_DEDUPE_STATUSES
 from app.models.ifood_portal_import import IfoodPortalImportErrorORM, IfoodPortalImportORM
 
 
@@ -131,7 +131,7 @@ class IfoodPortalImportRepository:
         exclude_id: str | None = None,
     ) -> IfoodPortalImportORM | None:
         """Mesmo hash + tipo + tenant em status ativo/sucesso (dedupe service — Story 3.2+)."""
-        statuses = [s.value for s in ACTIVE_OR_SUCCESS_STATUSES_FOR_HASH]
+        statuses = [s.value for s in HASH_DEDUPE_STATUSES]
         stmt = select(IfoodPortalImportORM).where(
             IfoodPortalImportORM.tenant_id == tenant_id,
             IfoodPortalImportORM.import_type == import_type,

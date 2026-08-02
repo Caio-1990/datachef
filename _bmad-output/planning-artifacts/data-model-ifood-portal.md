@@ -94,10 +94,11 @@ Controle de cada tentativa de importação (**sem** blob do arquivo).
 
 **Status:** `pending`, `uploaded`, `validating`, `awaiting_store_mapping`, `processing`, `completed`, `completed_with_errors`, `failed`, `cancelled`.  
 **Transições:** centralizadas em `IfoodPortalImportService.transition_status` (ver `ALLOWED_STATUS_TRANSITIONS`).  
-**SHA-256:** índice `(tenant_id, import_type, file_sha256)` **não** UNIQUE — dedupe de reenvio ativo/sucesso na camada de service (Story 3.2).  
-**awaiting_store_mapping:** import pausa até vínculo via `/api/stores` + external identifiers; tabela auxiliar `ifood_portal_import_stores` **não** criada nesta story.  
-**Migration:** `20260802_03_create_ifood_portal_imports.py`.  
-**API leitura:** `GET /api/ifood-portal/imports[+ /summary /{id} /{id}/errors]`.
+**SHA-256:** índice `(tenant_id, import_type, file_sha256)` **não** UNIQUE — dedupe na service (Story 3.2): bloqueia se status ∈ uploaded…completed*; **não** bloqueia pending/failed/cancelled.  
+**storage_key** (Story 3.2): caminho relativo `{tenant_id}/{import_id}/source.xlsx` sob `IFOOD_PORTAL_UPLOAD_ROOT`; **não** retornar na API.  
+**awaiting_store_mapping:** import pausa até vínculo via `/api/stores` (Story 3.3+).  
+**Migration:** `20260802_03` (+ `20260802_04` storage_key).  
+**API:** GET leitura (3.1); POST upload (3.2).
 
 ## `ifood_portal_import_errors` (Story 3.1)
 

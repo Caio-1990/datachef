@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_permission
@@ -19,8 +19,10 @@ from app.schemas.ifood_portal_import import (
     IfoodPortalImportListItem,
     IfoodPortalImportListResponse,
     IfoodPortalImportSummaryResponse,
+    IfoodPortalImportUploadResponse,
 )
 from app.services.ifood_portal_import_service import IfoodPortalImportService
+from app.services.ifood_portal_upload_service import IfoodPortalUploadService
 
 router = APIRouter(tags=["ifood-portal-imports"])
 
@@ -63,6 +65,27 @@ async def imports_summary(
     service = IfoodPortalImportService(session)
     by_status = await service.summary_by_status(current_user)
     return IfoodPortalImportSummaryResponse(by_status=by_status)
+
+
+@router.post(
+    "/imports",
+    response_model=IfoodPortalImportUploadResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_import(
+    import_type: str = Form(...),
+    file: UploadFile = File(...),
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalImportUploadResponse:
+    import_service = IfoodPortalImportService(session)
+    upload_service = IfoodPortalUploadService(import_service)
+    data = await upload_service.upload(
+        current_user,
+        import_type=import_type,
+        file=file,
+    )
+    return IfoodPortalImportUploadResponse(**data)
 
 
 @router.get("/imports", response_model=IfoodPortalImportListResponse)

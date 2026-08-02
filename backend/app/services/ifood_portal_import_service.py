@@ -39,6 +39,7 @@ def _import_dict(row: IfoodPortalImportORM) -> dict[str, Any]:
         "original_filename": row.original_filename,
         "file_sha256": row.file_sha256,
         "file_size_bytes": row.file_size_bytes,
+        "storage_key": row.storage_key,
         "layout_version": row.layout_version,
         "period_start": row.period_start,
         "period_end": row.period_end,

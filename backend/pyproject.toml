@@ -23,6 +23,8 @@ dependencies = [
   "psycopg[binary]",
   "apscheduler",
   "cryptography",
+  "python-multipart",
+  "openpyxl",
 ]
 
 [project.optional-dependencies]

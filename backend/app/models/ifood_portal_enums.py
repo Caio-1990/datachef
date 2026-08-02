@@ -82,10 +82,10 @@ TERMINAL_STATUSES: frozenset[IfoodPortalImportStatus] = frozenset(
     }
 )
 
-# Status em que um mesmo SHA-256 ainda “ocupa” o slot de dedupe (service, Story 3.2+).
-ACTIVE_OR_SUCCESS_STATUSES_FOR_HASH: frozenset[IfoodPortalImportStatus] = frozenset(
+# Status em que um mesmo SHA-256 bloqueia novo upload (Story 3.2).
+# pending / failed / cancelled NÃO bloqueiam.
+HASH_DEDUPE_STATUSES: frozenset[IfoodPortalImportStatus] = frozenset(
     {
-        IfoodPortalImportStatus.PENDING,
         IfoodPortalImportStatus.UPLOADED,
         IfoodPortalImportStatus.VALIDATING,
         IfoodPortalImportStatus.AWAITING_STORE_MAPPING,
@@ -94,3 +94,6 @@ ACTIVE_OR_SUCCESS_STATUSES_FOR_HASH: frozenset[IfoodPortalImportStatus] = frozen
         IfoodPortalImportStatus.COMPLETED_WITH_ERRORS,
     }
 )
+
+# Alias legado (Story 3.1 docs) — preferir HASH_DEDUPE_STATUSES.
+ACTIVE_OR_SUCCESS_STATUSES_FOR_HASH = HASH_DEDUPE_STATUSES

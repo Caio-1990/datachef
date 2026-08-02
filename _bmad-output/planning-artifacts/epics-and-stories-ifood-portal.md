@@ -209,17 +209,24 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - [x] `awaiting_store_mapping` documentado; tabela `ifood_portal_import_stores` **não** criada (futuro se necessário).
 - [x] Testes (`test_ifood_portal_imports_model.py`).
 
-### Story 3.2 — Upload e registro
-**(ex-Story 3.1 de upload)**  
+### Story 3.2 — Upload seguro e registro do arquivo
+**Status:** **implementada** (2026-08-02)
+
 **Como** Admin Tenant  
 **Quero** enviar XLSX com tipo selecionado  
-**Para** iniciar o processamento.
+**Para** iniciar o pipeline (`pending` → `uploaded`).
 
 **Critérios de aceite:**
-- Multipart com `file_type`; rejeita > max size / extensão inválida.
-- Calcula SHA-256; cria/atualiza registro (`pending` → `uploaded`).
-- Arquivo salvo em path controlado (UUID).
-- Usa `ifood_portal:import` (preparada na 3.1, concedida nesta story).
+- [x] `POST /api/ifood-portal/imports` multipart (`file` + `import_type`).
+- [x] Permissão `ifood_portal:import` (Dev Global + Admin Tenant).
+- [x] Limite `IFOOD_PORTAL_MAX_UPLOAD_BYTES` (default 50MB); gravação em chunks + SHA-256.
+- [x] Storage: `{root}/{tenant_id}/{import_id}/source.xlsx` + campo `storage_key` (não exposto na API).
+- [x] Validação estrutural XLSX (ZIP + openpyxl); **sem** validação de colunas/layout.
+- [x] Duplicidade por hash+tipo+tenant (bloqueia uploaded…completed*; não bloqueia failed/cancelled/pending).
+- [x] Falha: limpa arquivo, marca `failed`, sem stack/path na resposta.
+- [x] Deps: `python-multipart`, `openpyxl` (sem pandas).
+- [x] Produção: montar volume em `IFOOD_PORTAL_UPLOAD_ROOT` (documentado; Docker não alterado).
+- [ ] Layout/colunas → Story **3.3**; UI de upload → story futura.
 
 ### Story 3.3 — Validação de layout
 **(ex-3.2)**  
