@@ -41,21 +41,23 @@ extends: "access-control-matrix.md"
 
 ## 3. Menu
 
-- Item de topo **iFood** com submenu das áreas permitidas.
-- Visível se o usuário tiver ao menos uma rota `/ifood/*`.
-- Implementação futura: estender `allowed_routes` / `fallbackPermissions` / `AppSidebar`.
+- Item de topo **iFood** com **abas horizontais** internas (não sete itens no sidebar).
+- Visível se o usuário tiver `/ifood` ou qualquer `/ifood/*` em `allowed_routes`.
+- Implementado (Épico 2): `AppSidebar` + `IfoodTabNav` + `permission_service` / `fallbackPermissions`.
+- Operacional: **fora** do módulo.
 
 ## 4. API
 
 | Endpoint group | Dev Global | Admin Tenant | Diretoria / Gerência | Operacional |
 |----------------|------------|--------------|----------------------|-------------|
-| GET analytics `/ifood-portal/*` | Sim | Sim | Sim | Não |
-| GET imports | Sim | Sim | Sim | Não |
-| POST imports | Sim | Sim | Não | Não |
+| GET `/api/ifood-portal/modules` + `/health` (`ifood_portal:read`) | Sim | Sim | Sim | Não |
+| GET analytics `/ifood-portal/*` (futuro) | Sim | Sim | Sim | Não |
+| GET imports (futuro) | Sim | Sim | Sim | Não |
+| POST imports / upload (futuro) | Sim | Sim | Não | Não |
 | Stores write (`store:write` / `store:manage_external_identifiers`) | Sim | Sim | Não | Não |
 | Stores read (`store:read` — `/api/stores`) | Sim | Sim | Sim (filtros) | Não |
 
-**Implementado (Story 1.3):** permissões acima em `rbac.py`; rotas em `api/routes/stores.py`. UI `/ifood/lojas` ainda não.
+**Implementado:** Épico 1 (stores API) + Épico 2 (shell UI + fundação `/api/ifood-portal`). Sem upload.
 
 ## 5. Pendência de produto
 

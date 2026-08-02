@@ -20,11 +20,22 @@ from app.core.role_ids import (
 from app.models.user import UserRole
 
 _ANALYTICS_ROUTES = ["/analise-vendas", "/cancelamentos"]
+_IFOOD_ROUTES = [
+    "/ifood",
+    "/ifood/visao-geral",
+    "/ifood/financeiro",
+    "/ifood/operacao",
+    "/ifood/cancelamentos",
+    "/ifood/entregas",
+    "/ifood/promocoes",
+    "/ifood/importacoes",
+]
 _MANAGEMENT_ROUTES = [
     "/dashboard",
     "/pedidos",
     "/logistica",
     *_ANALYTICS_ROUTES,
+    *_IFOOD_ROUTES,
 ]
 _ADMIN_TENANT_ROUTES = [*_MANAGEMENT_ROUTES, "/configuracoes"]
 _DEV_ADMIN_ROUTES = [*_ADMIN_TENANT_ROUTES, "/integracoes"]

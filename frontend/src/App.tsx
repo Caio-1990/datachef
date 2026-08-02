@@ -20,6 +20,8 @@ import LoginPage from "./pages/Login";
 import LogisticaPage from "./pages/Logistica";
 import NotFound from "./pages/NotFound";
 import PedidosPage from "./pages/Pedidos";
+import IfoodIndexRedirect from "./pages/ifood/IfoodIndexRedirect";
+import IfoodModulePage from "./pages/ifood/IfoodModulePage";
 
 const queryClient = new QueryClient();
 
@@ -86,6 +88,70 @@ function AppRouter() {
           element={
             <RouteGuard requiredRoute="/logistica">
               <LogisticaPage />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood"
+          element={
+            <RouteGuard requiredRoute="/ifood">
+              <IfoodIndexRedirect />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood/visao-geral"
+          element={
+            <RouteGuard requiredRoute="/ifood/visao-geral">
+              <IfoodModulePage />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood/financeiro"
+          element={
+            <RouteGuard requiredRoute="/ifood/financeiro">
+              <IfoodModulePage />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood/operacao"
+          element={
+            <RouteGuard requiredRoute="/ifood/operacao">
+              <IfoodModulePage />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood/cancelamentos"
+          element={
+            <RouteGuard requiredRoute="/ifood/cancelamentos">
+              <IfoodModulePage />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood/entregas"
+          element={
+            <RouteGuard requiredRoute="/ifood/entregas">
+              <IfoodModulePage />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood/promocoes"
+          element={
+            <RouteGuard requiredRoute="/ifood/promocoes">
+              <IfoodModulePage />
+            </RouteGuard>
+          }
+        />
+        <Route
+          path="/ifood/importacoes"
+          element={
+            <RouteGuard requiredRoute="/ifood/importacoes">
+              <IfoodModulePage />
             </RouteGuard>
           }
         />

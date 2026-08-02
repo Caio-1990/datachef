@@ -5,16 +5,19 @@ import {
   Link2,
   Settings,
   ShoppingBag,
+  Store,
   Truck,
   XCircle,
 } from "lucide-react";
 import { useMemo } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 
 type NavItem = {
   label: string;
   to: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** Match por prefixo (ex.: /ifood cobre /ifood/financeiro). */
+  matchPrefix?: boolean;
 };
 
 const TOP_LEVEL_ITEMS: NavItem[] = [
@@ -23,6 +26,7 @@ const TOP_LEVEL_ITEMS: NavItem[] = [
   { label: "Analise de Vendas", to: "/analise-vendas", icon: BarChart3 },
   { label: "Cancelamentos", to: "/cancelamentos", icon: XCircle },
   { label: "Logistica", to: "/logistica", icon: Truck },
+  { label: "iFood", to: "/ifood", icon: Store, matchPrefix: true },
   { label: "Integracoes", to: "/integracoes", icon: Link2 },
   { label: "Configuracoes", to: "/configuracoes", icon: Settings },
 ];
@@ -37,8 +41,14 @@ function navLinkClass(isActive: boolean) {
 }
 
 export function AppSidebar({ allowedRoutes }: { allowedRoutes: string[] }) {
+  const location = useLocation();
   const allowed = useMemo(() => new Set(allowedRoutes), [allowedRoutes]);
-  const visibleTopLevel = TOP_LEVEL_ITEMS.filter((item) => allowed.has(item.to));
+  const visibleTopLevel = TOP_LEVEL_ITEMS.filter((item) => {
+    if (item.matchPrefix) {
+      return allowed.has(item.to) || [...allowed].some((route) => route.startsWith(`${item.to}/`));
+    }
+    return allowed.has(item.to);
+  });
 
   return (
     <aside className="w-72 bg-slate-950 text-white min-h-screen hidden md:flex flex-col">
@@ -50,12 +60,23 @@ export function AppSidebar({ allowedRoutes }: { allowedRoutes: string[] }) {
       </div>
 
       <nav className="p-4 space-y-1 flex-1 overflow-y-auto">
-        {visibleTopLevel.map((item) => (
-          <NavLink key={item.to} to={item.to} className={({ isActive }) => navLinkClass(isActive)}>
-            <item.icon className="h-4 w-4" />
-            {item.label}
-          </NavLink>
-        ))}
+        {visibleTopLevel.map((item) => {
+          const isActive = item.matchPrefix
+            ? location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
+            : undefined;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive: linkActive }) =>
+                navLinkClass(item.matchPrefix ? Boolean(isActive) : linkActive)
+              }
+            >
+              <item.icon className="h-4 w-4" />
+              {item.label}
+            </NavLink>
+          );
+        })}
       </nav>
     </aside>
   );

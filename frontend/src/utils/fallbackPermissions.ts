@@ -1,5 +1,16 @@
 import type { MyPermissionsResponse } from "@/types/api";
 
+const IFOOD_ROUTES = [
+  "/ifood",
+  "/ifood/visao-geral",
+  "/ifood/financeiro",
+  "/ifood/operacao",
+  "/ifood/cancelamentos",
+  "/ifood/entregas",
+  "/ifood/promocoes",
+  "/ifood/importacoes",
+] as const;
+
 /** Espelha permission_service.py — fallback se GET /api/permissions/me falhar (ex.: migracao pendente). */
 const BY_ROLE: Record<string, MyPermissionsResponse> = {
   dev_admin_global: {
@@ -12,6 +23,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
+      ...IFOOD_ROUTES,
       "/configuracoes",
       "/integracoes",
     ],
@@ -26,6 +38,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
+      ...IFOOD_ROUTES,
       "/configuracoes",
     ],
   },
@@ -39,6 +52,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
+      ...IFOOD_ROUTES,
     ],
   },
   gerencia: {
@@ -51,6 +65,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/logistica",
       "/analise-vendas",
       "/cancelamentos",
+      ...IFOOD_ROUTES,
     ],
   },
   operacional: {

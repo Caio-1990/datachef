@@ -129,44 +129,51 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ## Épico 2 — Fundação do módulo iFood
 
-**Objetivo:** shell navegável sem parsers completos.
+**Objetivo:** shell navegável sem parsers completos.  
+**Status do épico:** **concluído** (Stories 2.1–2.3, 2026-08-02). Story **2.4** (tabelas de importação) **adiada** para o Épico 3 — sem migrations nesta fase.
 
 ### Story 2.1 — Rotas e menu frontend
+**Status:** **implementada** (2026-08-02)
+
 **Como** Diretoria  
 **Quero** ver o menu iFood com as 7 áreas  
 **Para** navegar o módulo.
 
 **Critérios de aceite:**
-- Rotas `/ifood/*` registradas; placeholders ou empty states.
-- Menu filtrado por `allowed_routes`.
-- Operacional não vê o menu.
+- [x] Rotas `/ifood` + `/ifood/{aba}` registradas; shells com empty state (sem dados fake).
+- [x] Um item lateral **iFood** + abas horizontais internas.
+- [x] Menu filtrado por `allowed_routes`.
+- [x] Operacional **não** vê o menu.
 
 ### Story 2.2 — Permissões backend + `permissions/me`
+**Status:** **implementada** (2026-08-02)
+
 **Como** sistema  
 **Quero** expor rotas e ações do módulo na matriz fixa  
 **Para** guards de UI e API.
 
 **Critérios de aceite:**
-- `permission_service` / fallback atualizados.
-- Upload exige ação dedicada; leitura exige rota.
+- [x] `permission_service` + `fallbackPermissions.ts` com rotas `/ifood*`.
+- [x] RBAC `ifood_portal:read` para API de fundação.
+- [x] Upload **não** implementado (permissão de importação fica para Épico 3).
 
 ### Story 2.3 — Estrutura backend do domínio
+**Status:** **implementada** (2026-08-02)
+
 **Como** desenvolvedor  
-**Quero** pacote `ifood_portal` e router montado  
-**Para** evoluir sem colidir com `integrations/ifood`.
+**Quero** router `/api/ifood-portal` montado  
+**Para** evoluir sem colidir com integrações.
 
 **Critérios de aceite:**
-- Prefixo `/api/ifood-portal`.
-- Health/list vazio de imports sem erro.
-- Nenhuma alteração no comportamento do poller iFood API nesta story (remoção = D.1).
+- [x] Prefixo `/api/ifood-portal` (`GET /health`, `GET /modules`).
+- [x] Respostas sem métricas inventadas (`data_available=false`).
+- [x] Sem tabelas / migrations / pandas / openpyxl / multipart.
 
 ### Story 2.4 — Tabelas básicas de importação
-**Como** sistema  
-**Quero** persistir metadados de importação  
-**Para** histórico e status.
+**Status:** **adiada** → Épico 3 (upload/persistência).
 
-**Critérios de aceite:**
-- Migrations de `ifood_portal_imports` + `ifood_portal_import_errors` (fase implementação).
+**Critérios de aceite (futuros):**
+- Migrations de `ifood_portal_imports` + `ifood_portal_import_errors`.
 - Status enum documentado.
 
 ---

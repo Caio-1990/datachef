@@ -8,6 +8,7 @@ export const FILTER_PAGE_KEYS = [
   "analise-vendas",
   "cancelamentos",
   "logistica",
+  "ifood",
 ] as const;
 
 export type FilterPageKey = (typeof FILTER_PAGE_KEYS)[number];

@@ -380,5 +380,3 @@ def test_fastapi_registers_store_routes() -> None:
         getattr(r, "path", "") == "/api/stores/{store_id}/external-identifiers"
         for r in app.routes
     )
-    # Portal módulo não iniciado
-    assert not any("ifood-portal" in (getattr(r, "path", "") or "") for r in app.routes)

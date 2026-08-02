@@ -11,6 +11,8 @@ class Permission:
     STORE_READ = "store:read"
     STORE_WRITE = "store:write"
     STORE_MANAGE_EXTERNAL_IDENTIFIERS = "store:manage_external_identifiers"
+    # Fundação iFood Portal (Épico 2) — sem upload nesta fase.
+    IFOOD_PORTAL_READ = "ifood_portal:read"
 
 
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
@@ -23,6 +25,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.STORE_READ,
         Permission.STORE_WRITE,
         Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
+        Permission.IFOOD_PORTAL_READ,
     },
     UserRole.ADMIN_TENANT: {
         Permission.USER_MANAGE,
@@ -31,15 +34,18 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.STORE_READ,
         Permission.STORE_WRITE,
         Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
+        Permission.IFOOD_PORTAL_READ,
     },
     UserRole.DIRETORIA: {
         Permission.DASHBOARD_VIEW,
         Permission.STORE_READ,
+        Permission.IFOOD_PORTAL_READ,
     },
     UserRole.GERENCIA: {
         Permission.DASHBOARD_VIEW,
         Permission.OPERATIONS_VIEW,
         Permission.STORE_READ,
+        Permission.IFOOD_PORTAL_READ,
     },
     UserRole.OPERACIONAL: {
         Permission.DASHBOARD_VIEW,
