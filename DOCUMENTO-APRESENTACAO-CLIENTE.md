@@ -26,11 +26,9 @@ O DataChef consolida pedidos e entregas de **várias fontes** em um **modelo can
 ```mermaid
 flowchart LR
   subgraph fontes [Fontes externas]
-    IF[iFood API]
-    GM[Goomer Open Delivery]
+    SP[Saipos API data.saipos.io]
     AC[Accon Open Delivery]
     FD[Foody Delivery API]
-    SP[Saipos API data.saipos.io]
   end
 
   subgraph backend [Backend DataChef]
@@ -40,17 +38,17 @@ flowchart LR
     API[REST /api]
   end
 
-  subgraph painel [Frontend]
-    UI[Páginas do painel]
+  subgraph canais [Canais em orders.source]
+    CH1[ifood / goomer via Saipos]
+    CH2[accon]
+    CH3[food_delivery / outros]
   end
 
-  IF --> POLL
-  GM --> POLL
+  SP --> POLL
   AC --> POLL
   FD --> POLL
-  SP --> POLL
-  POLL --> MAP --> DB
-  DB --> API --> UI
+  POLL --> MAP --> DB --> API
+  SP --> CH1
 ```
 
 ---
@@ -61,13 +59,15 @@ flowchart LR
 
 | Fonte | API / protocolo | Como entra no sistema | Intervalo típico |
 |-------|-----------------|------------------------|------------------|
-| **iFood** | Merchant API — OAuth + `events:polling` | Variáveis de ambiente por tenant (`IFOOD_*`); eventos viram pedidos | ~45 s (configurável) |
-| **Goomer** | Open Delivery — `partner-api.goomer.app/opendelivery` | Credenciais na tela **Integrações** (Client ID, Secret, Merchant ID) | ~60 s |
-| **Accon** | Open Delivery — base URL `ACCO_API_BASE_URL` | Mesmo padrão Goomer + header `x-mid` | ~60 s |
+| **iFood** (canal) | Via **Saipos** (ERP) | Pedidos classificados como iFood no ERP; `orders.source=ifood` | Job Saipos diário + sync manual |
+| **Goomer / Abrão** (canal) | Via **Saipos** (ERP) | Pedidos classificados como Goomer no ERP; `orders.source=goomer` | Job Saipos diário + sync manual |
+| **Accon** | Open Delivery — base URL `ACCO_API_BASE_URL` | Credenciais na tela **Integrações** (Client ID, Secret, Merchant ID) | ~60 s |
 | **Food Delivery (Foody)** | `https://app.foodydelivery.com/rest/1.2/orders` | Token na Integrações; pedidos + tracking | ~30 s |
-| **Saipos (POS)** | `https://data.saipos.io/v1` — `GET /search_sales`, `GET /sales_items` | JWT na Integrações; job diário ~05:30 BRT + botão sync manual | Diário + manual |
+| **Saipos (POS / ERP)** | `https://data.saipos.io/v1` — `GET /search_sales`, `GET /sales_items` | JWT na Integrações; job diário ~05:30 BRT + botão sync manual | Diário + manual |
 
-**Observação importante (Saipos):** o Saipos é usado para vendas de salão e canais **iFood / Goomer / Outros** vindos do ERP. Vendas identificadas como **Accon no Saipos são ignoradas** (Accon entra pela API Open Delivery direta). Isso evita duplicar o mesmo pedido.
+**Observação (APIs diretas):** as integrações diretas Merchant API iFood e Goomer Open Delivery foram **descontinuadas** (Story D.1). Canais iFood/Goomer no painel continuam via Saipos.
+
+**Observação importante (Saipos):** o Saipos alimenta vendas de salão e canais **iFood / Goomer / Outros** vindos do ERP. Vendas identificadas como **Accon no Saipos são ignoradas** (Accon entra pela API Open Delivery direta). Isso evita duplicar o mesmo pedido.
 
 ### 3.2 Entregas (`deliveries`)
 
@@ -103,21 +103,15 @@ Cada registro em `orders` representa um pedido único por **tenant + source + ex
 
 ## 5. Campos utilizados por integração (origem → canônico)
 
-### 5.1 iFood
+### 5.1 iFood e Goomer (via Saipos)
 
-| Etapa | Endpoint / dado | Campos principais lidos |
-|-------|-----------------|-------------------------|
-| Auth | `POST` OAuth token URL | `accessToken`, `expiresIn` |
-| Eventos | `POST` events polling | Janela `createdFrom` / `createdTo` |
-| Pedido | Payload do evento | `orderId` / `id`, `status` / `eventType`, bloco `order` |
-| Financeiro | Parser dedicado | `grossValue`, `commissionValue`, `platformDiscount`, `storeDiscount`, totais em `order.total.*` |
-| Itens | Evento / order | `items[]` com `name`, `quantity`, preços |
+Pedidos com `source=ifood` ou `source=goomer` entram pelo pipeline **Saipos** (`channel_mapper` + `upsert_ifood_order` / `upsert_goomer_order`). Não há polling direto da Merchant API iFood nem da partner API Goomer.
 
-Credenciais: configuradas no servidor (não na UI de Integrações na Fase 1).
+Campos típicos do ERP: `id_sale`, textos de `partner_sale` (classificação de canal), valores e status mapeados para o canônico.
 
-### 5.2 Goomer e Accon (Open Delivery)
+### 5.2 Accon (Open Delivery)
 
-Padrão comum (Goomer e Accon):
+Padrão Open Delivery (Accon):
 
 | Etapa | Endpoint | Campos principais |
 |-------|----------|-------------------|
@@ -134,9 +128,7 @@ Padrão comum (Goomer e Accon):
 - Status em `lastEvent` (prioridade sobre `status` genérico)  
 - Valor bruto: `total.orderAmount.value`  
 - Comissão: soma de `otherFees[]`  
-- Descontos: soma de `discounts[]`  
-
-**Goomer — base URL padrão:** `https://partner-api.goomer.app/opendelivery`
+- Descontos: soma de `discounts[]`
 
 ### 5.3 Food Delivery (Foody)
 
@@ -246,8 +238,7 @@ Matriz detalhada: `_bmad-output/planning-artifacts/access-control-matrix.md`
 
 | Conector | Onde configurar | Credenciais típicas |
 |----------|-----------------|----------------------|
-| iFood | Ambiente servidor (`IFOOD_TENANT_CONFIGS`) | Client ID, Secret, Refresh Token |
-| Goomer | UI Integrações | Client ID, Client Secret, Merchant ID |
+| iFood / Goomer (canais) | Via **Saipos** (UI Integrações) | JWT Saipos — APIs diretas descontinuadas |
 | Accon | UI Integrações | Client ID, Client Secret, Merchant ID |
 | Food Delivery | UI Integrações | Token Foody |
 | Saipos | UI Integrações | JWT (label “Saipos JWT”) |

@@ -282,16 +282,6 @@ async def load_accon_historical(*, tenant_id: str, start: date, end: date) -> No
     )
 
 
-async def load_ifood_historical(*, tenant_id: str, start: date, end: date) -> None:
-    del tenant_id, start, end
-    raise NotImplementedError("Carga historica iFood: pendente de especificacao/API no script.")
-
-
-async def load_goomer_historical(*, tenant_id: str, start: date, end: date) -> None:
-    del tenant_id, start, end
-    raise NotImplementedError("Carga historica Goomer: pendente de especificacao/API no script.")
-
-
 async def main_async(args: argparse.Namespace) -> None:
     start = _parse_date(args.start_date)
     end = _parse_date(args.end_date)
@@ -309,18 +299,17 @@ async def main_async(args: argparse.Namespace) -> None:
     if source in ("accon", "acco"):
         await load_accon_historical(tenant_id=args.tenant_id, start=start, end=end)
         return
-    if source == "ifood":
-        await load_ifood_historical(tenant_id=args.tenant_id, start=start, end=end)
-        return
-    if source == "goomer":
-        await load_goomer_historical(tenant_id=args.tenant_id, start=start, end=end)
-        return
-    raise SystemExit(f"Fonte desconhecida: {args.source!r}. Use food_delivery, accon, ifood ou goomer.")
+    if source in ("ifood", "goomer"):
+        raise SystemExit(
+            f"Fonte {args.source!r} nao e mais suportada neste script: APIs diretas descontinuadas (Story D.1). "
+            "Pedidos iFood/Goomer entram via Saipos."
+        )
+    raise SystemExit(f"Fonte desconhecida: {args.source!r}. Use food_delivery ou accon.")
 
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Carga historica por canal (CLI).")
-    p.add_argument("--source", required=True, help="food_delivery | accon | ifood | goomer")
+    p.add_argument("--source", required=True, help="food_delivery | accon")
     p.add_argument("--start-date", required=True, help="YYYY-MM-DD (inicio do periodo, calendario BRT)")
     p.add_argument(
         "--end-date",

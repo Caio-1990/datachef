@@ -20,19 +20,13 @@ from app.integrations.accon.client import AcconClient
 from app.integrations.accon.poller import AcconPollingService
 from app.integrations.food_delivery.client import FoodDeliveryClient
 from app.integrations.food_delivery.poller import FoodDeliveryPollingService
-from app.integrations.goomer.client import GoomerClient
-from app.integrations.goomer.poller import GoomerPollingService
 from app.integrations.saipos.client import SaiposClient
 from app.integrations.saipos.poller import SaiposPollingService
-from app.integrations.ifood_client import IfoodClient
 from app.middleware.correlation import CorrelationIdMiddleware
 from app.middleware.security import SecurityHeadersMiddleware
-from app.services.ifood_polling_service import IfoodPollingService
 from app.workers.accon_scheduler import AcconPollingScheduler
 from app.workers.food_delivery_scheduler import FoodDeliveryPollingScheduler
-from app.workers.goomer_scheduler import GoomerPollingScheduler
 from app.workers.saipos_scheduler import SaiposPollingScheduler
-from app.workers.ifood_scheduler import IfoodPollingScheduler
 
 logger = logging.getLogger(__name__)
 
@@ -80,19 +74,6 @@ def create_app() -> FastAPI:
     async def lifespan(app: FastAPI):
         await wait_for_database_ready()
 
-        ifood_client = IfoodClient(
-            oauth_token_url=settings.ifood_oauth_token_url,
-            events_url=settings.ifood_events_url,
-        )
-        polling_service = IfoodPollingService(
-            session_factory=SessionLocal,
-            settings=settings,
-            client=ifood_client,
-        )
-        scheduler = IfoodPollingScheduler(
-            polling_service=polling_service,
-            settings=settings,
-        )
         accon_client = AcconClient(
             base_url=settings.acco_api_base_url or "http://127.0.0.1",
             timeout_seconds=settings.acco_request_timeout_seconds,
@@ -110,23 +91,6 @@ def create_app() -> FastAPI:
             polling_service=accon_polling_service,
             settings=settings,
         )
-        goomer_client = GoomerClient(
-            base_url=(settings.goomer_api_base_url or "").strip() or None,
-            timeout_seconds=settings.goomer_request_timeout_seconds,
-            oauth_token_path=settings.goomer_oauth_token_path,
-            events_polling_path=settings.goomer_events_polling_path,
-            events_ack_path=settings.goomer_events_ack_path,
-            order_detail_path_template=settings.goomer_order_detail_path_template,
-        )
-        goomer_polling_service = GoomerPollingService(
-            session_factory=SessionLocal,
-            settings=settings,
-            client=goomer_client,
-        )
-        goomer_scheduler = GoomerPollingScheduler(
-            polling_service=goomer_polling_service,
-            settings=settings,
-        )
         food_delivery_client = FoodDeliveryClient(
             base_url=settings.food_delivery_api_base_url,
             timeout_seconds=settings.food_delivery_request_timeout_seconds,
@@ -140,20 +104,13 @@ def create_app() -> FastAPI:
             polling_service=food_delivery_polling_service,
             settings=settings,
         )
-        app.state.ifood_polling_service = polling_service
-        app.state.ifood_scheduler = scheduler
         app.state.accon_polling_service = accon_polling_service
         app.state.accon_scheduler = accon_scheduler
-        app.state.goomer_polling_service = goomer_polling_service
-        app.state.goomer_scheduler = goomer_scheduler
         app.state.food_delivery_polling_service = food_delivery_polling_service
         app.state.food_delivery_scheduler = food_delivery_scheduler
-        scheduler.start()
         accon_scheduler.start()
-        goomer_scheduler.start()
         food_delivery_scheduler.start()
 
-        # Saipos
         saipos_client = SaiposClient(
             base_url=settings.saipos_api_base_url,
             timeout_seconds=settings.saipos_request_timeout_seconds,
@@ -175,9 +132,7 @@ def create_app() -> FastAPI:
         finally:
             saipos_scheduler.shutdown()
             food_delivery_scheduler.shutdown()
-            goomer_scheduler.shutdown()
             accon_scheduler.shutdown()
-            scheduler.shutdown()
 
     app = FastAPI(
         title=settings.app_name,

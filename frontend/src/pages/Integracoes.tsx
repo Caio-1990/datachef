@@ -26,6 +26,9 @@ type TestResultState = {
   message: string;
 };
 
+/** APIs diretas descontinuadas (Story D.1); canais iFood/Goomer chegam via Saipos. */
+const DEPRECATED_DIRECT_API_SLUGS = new Set(["ifood", "goomer"]);
+
 export default function IntegracoesPage() {
   const api = useApiService();
   const [health, setHealth] = useState<IntegrationsHealth | null>(null);
@@ -35,7 +38,7 @@ export default function IntegracoesPage() {
   const [selectedConnectorName, setSelectedConnectorName] = useState<string>("");
   const [credentialLabel, setCredentialLabel] = useState("");
   const [credentialValue, setCredentialValue] = useState("");
-  /** Campos compartilhados Accon / Goomer (Open Delivery OAuth2 + Merchant ID). */
+  /** Campos Accon (Open Delivery OAuth2 + Merchant ID). */
   const [odClientId, setOdClientId] = useState("");
   const [odClientSecret, setOdClientSecret] = useState("");
   const [odMerchantId, setOdMerchantId] = useState("");
@@ -73,20 +76,26 @@ export default function IntegracoesPage() {
 
   const cards = useMemo(
     () =>
-      (connectors?.connectors ?? []).map((connector) => {
-        const healthData = health?.integrations.find((item) => item.connector_slug === connector.slug);
-        return {
-          slug: connector.slug,
-          name: ["ACCO", "ACCON", "Accon", "Acco"].includes(connector.name) ? "Accon" : connector.name,
-          status: healthData?.status ?? connector.tenant_status,
-          lastSync: healthData?.last_sync_at ?? connector.last_sync_at,
-          ordersLast24h: healthData?.orders_last_24h ?? 0,
-        };
-      }),
+      (connectors?.connectors ?? [])
+        .filter((connector) => !DEPRECATED_DIRECT_API_SLUGS.has(connector.slug))
+        .map((connector) => {
+          const healthData = health?.integrations.find((item) => item.connector_slug === connector.slug);
+          return {
+            slug: connector.slug,
+            name: ["ACCO", "ACCON", "Accon", "Acco"].includes(connector.name) ? "Accon" : connector.name,
+            status: healthData?.status ?? connector.tenant_status,
+            lastSync: healthData?.last_sync_at ?? connector.last_sync_at,
+            ordersLast24h: healthData?.orders_last_24h ?? 0,
+          };
+        }),
     [connectors, health],
   );
 
   const openConfigModal = (slug: string, name: string) => {
+    if (DEPRECATED_DIRECT_API_SLUGS.has(slug)) {
+      showError("Integração direta descontinuada. Use a Saipos para canais iFood e Goomer.");
+      return;
+    }
     setSelectedConnectorSlug(slug);
     setSelectedConnectorName(["ACCO", "ACCON", "Accon", "Acco"].includes(name) ? "Accon" : name);
     setCredentialLabel("");
@@ -102,7 +111,11 @@ export default function IntegracoesPage() {
       showError("Conector inválido.");
       return;
     }
-    const isOpenDeliveryConnector = selectedConnectorSlug === "acco" || selectedConnectorSlug === "goomer";
+    if (DEPRECATED_DIRECT_API_SLUGS.has(selectedConnectorSlug)) {
+      showError("Integração direta descontinuada.");
+      return;
+    }
+    const isOpenDeliveryConnector = selectedConnectorSlug === "acco";
     const isFoodDelivery = selectedConnectorSlug === "food_delivery";
     const isSaipos = selectedConnectorSlug === "saipos";
     const isTokenOnlyConnector = isFoodDelivery || isSaipos;
@@ -122,41 +135,23 @@ export default function IntegracoesPage() {
     setIsSavingCredentials(true);
     try {
       const payload: IntegrationCredentialsPayload[] = isOpenDeliveryConnector
-        ? selectedConnectorSlug === "acco"
-          ? [
-              {
-                credential_type: "oauth2",
-                value: odClientId.trim(),
-                label: "Accon Client ID",
-              },
-              {
-                credential_type: "oauth2",
-                value: odClientSecret.trim(),
-                label: "Accon Client Secret",
-              },
-              {
-                credential_type: "api_key",
-                value: odMerchantId.trim(),
-                label: "Accon Merchant ID",
-              },
-            ]
-          : [
-              {
-                credential_type: "oauth2",
-                value: odClientId.trim(),
-                label: "Goomer Client ID",
-              },
-              {
-                credential_type: "oauth2",
-                value: odClientSecret.trim(),
-                label: "Goomer Client Secret",
-              },
-              {
-                credential_type: "api_key",
-                value: odMerchantId.trim(),
-                label: "Goomer Merchant ID",
-              },
-            ]
+        ? [
+            {
+              credential_type: "oauth2",
+              value: odClientId.trim(),
+              label: "Accon Client ID",
+            },
+            {
+              credential_type: "oauth2",
+              value: odClientSecret.trim(),
+              label: "Accon Client Secret",
+            },
+            {
+              credential_type: "api_key",
+              value: odMerchantId.trim(),
+              label: "Accon Merchant ID",
+            },
+          ]
         : [
             {
               credential_type: "api_key",
@@ -183,6 +178,10 @@ export default function IntegracoesPage() {
   };
 
   const handleTestConnection = async (slug: string) => {
+    if (DEPRECATED_DIRECT_API_SLUGS.has(slug)) {
+      showError("Integração direta descontinuada.");
+      return;
+    }
     setIsTestingBySlug((current) => ({ ...current, [slug]: true }));
     try {
       const response: IntegrationTestResponse = await api.testConnector(slug);
@@ -241,7 +240,7 @@ export default function IntegracoesPage() {
               {item.slug === "saipos" ? (
                 <p className="text-xs text-slate-500">
                   Coleta automática diária (~05h30). Use &quot;Sincronizar agora&quot; para atualizar os canais iFood,
-                  Goomer e Outros.
+                  Goomer e Outros vindos do ERP.
                 </p>
               ) : null}
               <div className="pt-3 flex flex-wrap gap-2">
@@ -300,13 +299,11 @@ export default function IntegracoesPage() {
             <DialogDescription>
               {selectedConnectorSlug === "acco"
                 ? `${selectedConnectorName || "Accon"} — credenciais OAuth2 (Open Delivery).`
-                : selectedConnectorSlug === "goomer"
-                  ? `${selectedConnectorName || "Goomer"} — credenciais OAuth2 (Open Delivery).`
-                  : selectedConnectorSlug === "food_delivery"
-                    ? `${selectedConnectorName || "Food Delivery"} — informe apenas o token da Foody Delivery API.`
-                    : selectedConnectorSlug === "saipos"
-                      ? `${selectedConnectorName || "Saipos"} — informe o token JWT da API Saipos (data.saipos.io).`
-                      : `${selectedConnectorName || "Conector"} — informe a API Key para integração.`}
+                : selectedConnectorSlug === "food_delivery"
+                  ? `${selectedConnectorName || "Food Delivery"} — informe apenas o token da Foody Delivery API.`
+                  : selectedConnectorSlug === "saipos"
+                    ? `${selectedConnectorName || "Saipos"} — informe o token JWT da API Saipos (data.saipos.io).`
+                    : `${selectedConnectorName || "Conector"} — informe a API Key para integração.`}
             </DialogDescription>
           </DialogHeader>
           <form
@@ -317,7 +314,7 @@ export default function IntegracoesPage() {
             }}
           >
             <div className="space-y-4">
-              {selectedConnectorSlug === "acco" || selectedConnectorSlug === "goomer" ? (
+              {selectedConnectorSlug === "acco" ? (
                 <>
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-slate-700" htmlFor="od-client-id">
@@ -329,11 +326,7 @@ export default function IntegracoesPage() {
                       autoComplete="off"
                       value={odClientId}
                       onChange={(event) => setOdClientId(event.target.value)}
-                      placeholder={
-                        selectedConnectorSlug === "acco"
-                          ? "Client ID fornecido pela Accon (Open Delivery)"
-                          : "Client ID fornecido pela Goomer (Open Delivery)"
-                      }
+                      placeholder="Client ID fornecido pela Accon (Open Delivery)"
                     />
                   </div>
                   <div className="space-y-2">
@@ -374,7 +367,11 @@ export default function IntegracoesPage() {
                     autoComplete="new-password"
                     value={credentialValue}
                     onChange={(event) => setCredentialValue(event.target.value)}
-                    placeholder={selectedConnectorSlug === "saipos" ? "Cole o JWT (pode incluir Bearer; quebras de linha sao removidas)" : "Foody Token"}
+                    placeholder={
+                      selectedConnectorSlug === "saipos"
+                        ? "Cole o JWT (pode incluir Bearer; quebras de linha sao removidas)"
+                        : "Foody Token"
+                    }
                   />
                 </div>
               ) : (

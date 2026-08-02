@@ -23,7 +23,7 @@ Backend service for DataChef Phase 1 pilot.
 - `app/schemas`: request/response schemas
 - `app/services`: business use cases
 - `app/repositories`: data access layer
-- `app/integrations`: provider integrations (iFood, Goomer, Food Delivery, Accon, Saipos, etc.)
+- `app/integrations`: provider integrations (Saipos, Accon, Food Delivery; Open Delivery base)
 - `app/workers`: scheduled jobs and async workers
 - `app/db`: database session/migrations bootstrap
 - `tests`: automated tests

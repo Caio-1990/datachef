@@ -14,19 +14,25 @@ from app.integrations.food_delivery.client import FoodDeliveryApiError, FoodDeli
 from app.integrations.food_delivery.constants import FOODY_LABEL_TOKEN
 from app.integrations.saipos.client import SaiposApiError, SaiposClient
 from app.integrations.saipos.constants import SAIPOS_LABEL_JWT, normalize_saipos_jwt
-from app.integrations.goomer.client import GoomerClient
-from app.integrations.goomer.constants import (
-    GOOMER_LABEL_CLIENT_ID,
-    GOOMER_LABEL_CLIENT_SECRET,
-    GOOMER_LABEL_MERCHANT_ID,
-)
-from app.integrations.ifood_client import IfoodApiError, IfoodClient
 from app.integrations.open_delivery.base_client import ClientCredentialsOpenDeliverySession, OpenDeliveryApiError
 from app.models.integration_credential import IntegrationCredentialORM
 from app.models.integration_enums import ConnectorSlug, IntegrationCredentialType, TenantConnectorStatus
 from app.models.order_enums import OrderSource
 from app.repositories.integration_repository import IntegrationRepository
 from app.repositories.integration_sync_log_repository import IntegrationSyncLogRepository
+
+# Conectores de API direta descontinuados (Story D.1). Slugs permanecem no enum/DB histórico.
+DEPRECATED_DIRECT_API_CONNECTOR_SLUGS = frozenset(
+    {
+        ConnectorSlug.IFOOD.value,
+        ConnectorSlug.GOOMER.value,
+    }
+)
+
+_DEPRECATED_CONNECTOR_DETAIL = (
+    "Integracao direta descontinuada. Pedidos iFood e Goomer chegam via Saipos. "
+    "Limpeza de credenciais legadas e atividade administrativa separada."
+)
 
 
 class IntegrationService:
@@ -54,12 +60,23 @@ class IntegrationService:
         tail = value[-4:] if len(value) > 4 else value
         return f"****{tail}"
 
+    @staticmethod
+    def _reject_deprecated_direct_api(connector_slug: str) -> None:
+        if connector_slug in DEPRECATED_DIRECT_API_CONNECTOR_SLUGS:
+            raise HTTPException(
+                status_code=status.HTTP_410_GONE,
+                detail=_DEPRECATED_CONNECTOR_DETAIL,
+            )
+
     async def list_connectors(self, *, tenant_id: str) -> list[dict[str, Any]]:
         connectors = await self.repository.list_active_connectors()
+        connectors = [c for c in connectors if c.slug not in DEPRECATED_DIRECT_API_CONNECTOR_SLUGS]
         await self.repository.ensure_tenant_connector_records(tenant_id=tenant_id, connectors=connectors)
         rows = await self.repository.list_connectors_with_state(tenant_id=tenant_id)
         payload: list[dict[str, Any]] = []
         for row in rows:
+            if row.connector.slug in DEPRECATED_DIRECT_API_CONNECTOR_SLUGS:
+                continue
             tenant_state = row.tenant_connector
             payload.append(
                 {
@@ -84,6 +101,7 @@ class IntegrationService:
         connector_slug: str,
         credentials: list[dict[str, str]],
     ) -> dict[str, Any]:
+        self._reject_deprecated_direct_api(connector_slug)
         connector = await self.repository.get_connector_by_slug(connector_slug)
         if connector is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conector nao encontrado.")
@@ -124,6 +142,7 @@ class IntegrationService:
         }
 
     async def test_connection(self, *, tenant_id: str, connector_slug: str) -> dict[str, Any]:
+        self._reject_deprecated_direct_api(connector_slug)
         connector = await self.repository.get_connector_by_slug(connector_slug)
         if connector is None:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Conector nao encontrado.")
@@ -144,16 +163,17 @@ class IntegrationService:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Credenciais nao configuradas.")
 
         try:
-            if connector.slug == ConnectorSlug.IFOOD.value:
-                await self._test_ifood_credentials(credentials=credentials)
-            elif connector.slug == ConnectorSlug.ACCON.value:
+            if connector.slug == ConnectorSlug.ACCON.value:
                 await self._test_accon_credentials(credentials=credentials)
-            elif connector.slug == ConnectorSlug.GOOMER.value:
-                await self._test_goomer_credentials(credentials=credentials)
             elif connector.slug == ConnectorSlug.FOOD_DELIVERY.value:
                 await self._test_food_delivery_credentials(credentials=credentials)
             elif connector.slug == ConnectorSlug.SAIPOS.value:
                 await self._test_saipos_credentials(credentials=credentials)
+            else:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Teste de conexao nao suportado para o conector '{connector.slug}'.",
+                )
             await self.repository.set_tenant_connector_status(
                 tenant_connector=tenant_connector,
                 status=TenantConnectorStatus.ACTIVE,
@@ -167,7 +187,7 @@ class IntegrationService:
                 "tested_at": datetime.now(UTC),
                 "message": "Conexao validada com sucesso.",
             }
-        except (IfoodApiError, OpenDeliveryApiError, FoodDeliveryApiError, SaiposApiError) as exc:
+        except (OpenDeliveryApiError, FoodDeliveryApiError, SaiposApiError) as exc:
             if isinstance(exc, SaiposApiError) and exc.status_code == 429:
                 connector_status = TenantConnectorStatus.RATE_LIMIT_ERROR
             else:
@@ -185,26 +205,6 @@ class IntegrationService:
                 "tested_at": datetime.now(UTC),
                 "message": f"Falha na validacao da conexao: {exc}",
             }
-
-    async def _test_ifood_credentials(self, *, credentials: list[IntegrationCredentialORM]) -> None:
-        by_type = {credential.credential_type.value: self._decrypt(credential.encrypted_value) for credential in credentials}
-        client_id = by_type.get(IntegrationCredentialType.API_KEY.value)
-        client_secret = by_type.get(IntegrationCredentialType.OAUTH2.value)
-        refresh_token = by_type.get(IntegrationCredentialType.WEBHOOK_SECRET.value)
-        if not client_id or not client_secret or not refresh_token:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="iFood exige credential types: api_key, oauth2 e webhook_secret.",
-            )
-        client = IfoodClient(
-            oauth_token_url=self.settings.ifood_oauth_token_url,
-            events_url=self.settings.ifood_events_url,
-        )
-        await client.refresh_access_token(
-            client_id=client_id,
-            client_secret=client_secret,
-            refresh_token=refresh_token,
-        )
 
     async def _test_accon_credentials(self, *, credentials: list[IntegrationCredentialORM]) -> None:
         by_label = {credential.label: self._decrypt(credential.encrypted_value) for credential in credentials}
@@ -298,39 +298,9 @@ class IntegrationService:
             offset=0,
         )
 
-    async def _test_goomer_credentials(self, *, credentials: list[IntegrationCredentialORM]) -> None:
-        by_label = {credential.label: self._decrypt(credential.encrypted_value) for credential in credentials}
-        client_id = by_label.get(GOOMER_LABEL_CLIENT_ID)
-        client_secret = by_label.get(GOOMER_LABEL_CLIENT_SECRET)
-        merchant_id = by_label.get(GOOMER_LABEL_MERCHANT_ID)
-        if not client_id or not client_secret or not merchant_id:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Goomer exige credenciais: Goomer Client ID, Goomer Client Secret e Goomer Merchant ID.",
-            )
-        if not (self.settings.goomer_api_base_url or "").strip():
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="GOOMER_API_BASE_URL nao configurada no servidor.",
-            )
-        client = GoomerClient(
-            base_url=self.settings.goomer_api_base_url,
-            timeout_seconds=self.settings.goomer_request_timeout_seconds,
-            oauth_token_path=self.settings.goomer_oauth_token_path,
-            events_polling_path=self.settings.goomer_events_polling_path,
-            events_ack_path=self.settings.goomer_events_ack_path,
-            order_detail_path_template=self.settings.goomer_order_detail_path_template,
-        )
-        session_od = ClientCredentialsOpenDeliverySession(
-            client,
-            client_id=client_id,
-            client_secret=client_secret,
-            merchant_id=merchant_id,
-        )
-        await session_od.poll_events()
-
     async def get_health(self, *, tenant_id: str) -> list[dict[str, Any]]:
         connectors = await self.repository.list_active_connectors()
+        connectors = [c for c in connectors if c.slug not in DEPRECATED_DIRECT_API_CONNECTOR_SLUGS]
         await self.repository.ensure_tenant_connector_records(tenant_id=tenant_id, connectors=connectors)
         rows = await self.repository.list_connectors_with_state(tenant_id=tenant_id)
         orders_last_24h_by_source = await self.repository.get_orders_count_last_24h_by_source(tenant_id=tenant_id)
@@ -355,6 +325,8 @@ class IntegrationService:
 
         payload: list[dict[str, Any]] = []
         for row in rows:
+            if row.connector.slug in DEPRECATED_DIRECT_API_CONNECTOR_SLUGS:
+                continue
             state = row.tenant_connector
             if state is None:
                 continue

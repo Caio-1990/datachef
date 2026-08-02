@@ -17,27 +17,9 @@ from app.schemas.integration import (
 )
 from app.integrations.food_delivery.poller import FoodDeliveryPollingService
 from app.integrations.saipos.poller import SaiposPollingService
-from app.services.ifood_polling_service import IfoodPollingService
 from app.services.integration_service import IntegrationService
 
 router = APIRouter(prefix="/integrations", tags=["integrations"])
-
-
-@router.post("/ifood/sync")
-@limiter.limit("30/minute", key_func=token_or_ip_key)
-async def sync_ifood_now(
-    request: Request,
-    response: Response,
-    _: User = Depends(require_permission(Permission.SYSTEM_ADMIN)),
-) -> JSONResponse:
-    polling_service: IfoodPollingService | None = getattr(request.app.state, "ifood_polling_service", None)
-    if polling_service is None:
-        return JSONResponse(
-            status_code=503,
-            content={"detail": "Servico de polling iFood nao inicializado."},
-        )
-    await polling_service.run_polling_cycle()
-    return JSONResponse(status_code=202, content={"message": "Sincronizacao iFood executada."})
 
 
 @router.post("/food_delivery/sync")

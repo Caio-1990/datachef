@@ -2,16 +2,9 @@ from functools import lru_cache
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
-from pydantic import BaseModel, Field
+from pydantic import Field
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
-
-class IfoodTenantConfig(BaseModel):
-    tenant_id: str
-    client_id: str
-    client_secret: str
-    refresh_token: str
 
 
 # Parâmetros de query estilo libpq que o asyncpg não trata como o psycopg2;
@@ -48,15 +41,6 @@ class Settings(BaseSettings):
         default=None,
         description="Domain opcional do cookie refresh (ex.: .flowbee.com.br) quando front e API nao compartilham o mesmo host.",
     )
-    ifood_polling_enabled: bool = True
-    ifood_polling_interval_seconds: int = 45
-    ifood_polling_window_seconds: int = 60
-    ifood_oauth_token_url: str = "https://merchant-api.ifood.com.br/authentication/v1.0/oauth/token"
-    ifood_events_url: str = "https://merchant-api.ifood.com.br/order/v1.0/events:polling"
-    ifood_max_retries: int = 3
-    ifood_backoff_base_seconds: float = 1.0
-    ifood_backoff_max_seconds: float = 30.0
-    ifood_tenant_configs: list[IfoodTenantConfig] = Field(default_factory=list)
     integration_credentials_fernet_key: str | None = None
 
     acco_polling_enabled: bool = True
@@ -67,15 +51,6 @@ class Settings(BaseSettings):
     acco_events_polling_path: str = "/v1/events:polling"
     acco_events_ack_path: str = "/v1/events/acknowledgment"
     acco_order_detail_path_template: str = "/v1/orders/{orderId}"
-
-    goomer_polling_enabled: bool = True
-    goomer_polling_interval_seconds: int = 60
-    goomer_api_base_url: str = "https://partner-api.goomer.app/opendelivery"
-    goomer_request_timeout_seconds: int = 20
-    goomer_oauth_token_path: str = "/oauth/token"
-    goomer_events_polling_path: str = "/events:polling"
-    goomer_events_ack_path: str = "/events/acknowledgment"
-    goomer_order_detail_path_template: str = "/orders/{orderId}"
 
     food_delivery_polling_enabled: bool = True
     food_delivery_polling_interval_seconds: int = 30
@@ -113,13 +88,6 @@ class Settings(BaseSettings):
     def validate_jwt_secret_key(cls, value: str) -> str:
         if len(value.encode("utf-8")) < 32:
             raise ValueError("JWT_SECRET_KEY deve ter no minimo 32 bytes.")
-        return value
-
-    @field_validator("ifood_tenant_configs", mode="before")
-    @classmethod
-    def validate_ifood_tenant_configs(cls, value: Any) -> Any:
-        if value in (None, "", []):
-            return []
         return value
 
     @property
