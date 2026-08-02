@@ -73,11 +73,42 @@ ifood_portal_imports 1──* ifood_portal_financial_entries  (via import_id + s
 **API (Story 1.3):** ver `api-contracts-ifood-portal.md` §Stores (`/api/stores`).  
 **Não no Portal ainda:** UI administrativa; auto-create; backfill.
 
-## `ifood_portal_imports`
+## `ifood_portal_imports` (Story 3.1 — implementada 2026-08-02)
 
-Status: `pending`, `validating`, `processing`, `completed`, `completed_with_errors`, `failed`, `awaiting_store_mapping`.
+Controle de cada tentativa de importação (**sem** blob do arquivo).
 
-Metadados: `layout_version`, `parser_version`, `content_sha256`, size, contagens, `uploaded_by_user_id`.
+| Campo | Notas |
+|-------|-------|
+| id | PK UUID |
+| tenant_id | FK tenants; isolamento |
+| uploaded_by_user_id | FK users nullable (preenchido no upload 3.2) |
+| import_type | `orders` / `financial_reconciliation` / `cancellations` (StrEnum app) |
+| status | ver enum + transições no service |
+| original_filename, file_sha256, file_size_bytes | nullable até upload |
+| layout_version, parser_version | nullable até validação/parser |
+| period_start / period_end | nullable até parsing |
+| started_at / completed_at | preenchidos nas transições |
+| total_rows, valid_rows, duplicate_rows, rejected_rows, detected_store_count | default 0 |
+| error_code / error_message | falha de job |
+| created_at / updated_at | |
+
+**Status:** `pending`, `uploaded`, `validating`, `awaiting_store_mapping`, `processing`, `completed`, `completed_with_errors`, `failed`, `cancelled`.  
+**Transições:** centralizadas em `IfoodPortalImportService.transition_status` (ver `ALLOWED_STATUS_TRANSITIONS`).  
+**SHA-256:** índice `(tenant_id, import_type, file_sha256)` **não** UNIQUE — dedupe de reenvio ativo/sucesso na camada de service (Story 3.2).  
+**awaiting_store_mapping:** import pausa até vínculo via `/api/stores` + external identifiers; tabela auxiliar `ifood_portal_import_stores` **não** criada nesta story.  
+**Migration:** `20260802_03_create_ifood_portal_imports.py`.  
+**API leitura:** `GET /api/ifood-portal/imports[+ /summary /{id} /{id}/errors]`.
+
+## `ifood_portal_import_errors` (Story 3.1)
+
+| Campo | Notas |
+|-------|-------|
+| id, tenant_id, import_id | isolamento + FK import |
+| source_row_number | opcional |
+| severity | `error` / `warning` / `info` |
+| error_code, field_name?, message | message ≤ 1000 |
+| raw_value_preview | ≤ 200, sanitizado; sem linha completa |
+| created_at | |
 
 ## `ifood_portal_orders`
 

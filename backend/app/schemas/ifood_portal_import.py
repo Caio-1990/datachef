@@ -1,0 +1,86 @@
+"""Schemas de resposta — importações iFood Portal (Story 3.1). Sem upload."""
+
+from __future__ import annotations
+
+from datetime import date, datetime
+
+from pydantic import BaseModel, Field
+
+from app.models.ifood_portal_enums import IfoodPortalImportStatus, IfoodPortalImportType
+
+
+class IfoodPortalImportCounters(BaseModel):
+    total_rows: int = 0
+    valid_rows: int = 0
+    duplicate_rows: int = 0
+    rejected_rows: int = 0
+    detected_store_count: int = 0
+
+
+class IfoodPortalImportListItem(BaseModel):
+    id: str
+    import_type: IfoodPortalImportType | str
+    status: IfoodPortalImportStatus | str
+    original_filename: str | None = None
+    file_sha256: str | None = None
+    created_at: datetime
+    completed_at: datetime | None = None
+    total_rows: int = 0
+    rejected_rows: int = 0
+    detected_store_count: int = 0
+
+
+class IfoodPortalImportDetail(BaseModel):
+    id: str
+    tenant_id: str
+    uploaded_by_user_id: str | None = None
+    import_type: IfoodPortalImportType | str
+    status: IfoodPortalImportStatus | str
+    original_filename: str | None = None
+    file_sha256: str | None = None
+    file_size_bytes: int | None = None
+    layout_version: str | None = None
+    period_start: date | None = None
+    period_end: date | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    counters: IfoodPortalImportCounters
+    error_code: str | None = None
+    error_message: str | None = None
+    parser_version: str | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class IfoodPortalImportListResponse(BaseModel):
+    imports: list[IfoodPortalImportListItem]
+    total: int
+    limit: int
+    offset: int
+
+
+class IfoodPortalImportErrorItem(BaseModel):
+    id: str
+    import_id: str
+    source_row_number: int | None = None
+    severity: str
+    error_code: str
+    field_name: str | None = None
+    message: str
+    raw_value_preview: str | None = None
+    created_at: datetime
+
+
+class IfoodPortalImportErrorListResponse(BaseModel):
+    errors: list[IfoodPortalImportErrorItem]
+    total: int
+    limit: int
+    offset: int
+
+
+class IfoodPortalImportSummaryResponse(BaseModel):
+    by_status: dict[str, int] = Field(default_factory=dict)
+    notes: str = (
+        "Contagens por status no tenant autenticado. "
+        "Upload e processamento serao adicionados nas proximas stories."
+    )

@@ -18,19 +18,28 @@ Isolamento: `current_user.tenant_id`.
 
 ## Fundação iFood Portal (Épico 2 — implementada)
 
-Permissão API: `ifood_portal:read`.
+Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` (**sem** grants até Story 3.2).
 
 | Método | Path | Notas |
 |--------|------|-------|
 | GET | `/api/ifood-portal/health` | `imports_enabled=false` |
-| GET | `/api/ifood-portal/modules` | 7 áreas; `data_available=false` (sem métricas fake) |
+| GET | `/api/ifood-portal/modules` | 7 áreas; `data_available=false` (temporário; futuro derivado de imports reais) |
 
-**Frontend:** `/ifood` + abas; empty states; período via `FilterContext` (`ifood`); store filter futuro via `/api/stores`.
+## Importações — leitura (Story 3.1 — implementada)
 
-## Imports / analytics (Épico 3+ — não iniciado)
+| Método | Path | Permissão |
+|--------|------|-----------|
+| GET | `/api/ifood-portal/imports` | `ifood_portal:read` (filtros: type, status, created_from/to, limit/offset) |
+| GET | `/api/ifood-portal/imports/summary` | `ifood_portal:read` |
+| GET | `/api/ifood-portal/imports/{import_id}` | `ifood_portal:read` (404 cross-tenant) |
+| GET | `/api/ifood-portal/imports/{import_id}/errors` | `ifood_portal:read` |
 
-- Upload multipart e tabelas `ifood_portal_*` ainda **não** existem.
-- Libs `openpyxl` / `pandas` / `python-multipart` **não** instaladas.
+Sem POST/PATCH de status ou upload nesta story.
+
+## Imports / upload (Story 3.2+ — não iniciado)
+
+- Multipart, openpyxl, pandas, BackgroundTasks — **ainda não**.
+- Tabelas analíticas `ifood_portal_orders` etc. — épicos posteriores.
 
 ## Fora deste módulo
 

@@ -17,8 +17,10 @@ class IfoodPortalModuleItem(BaseModel):
 class IfoodPortalModulesResponse(BaseModel):
     modules: list[IfoodPortalModuleItem]
     notes: str = (
-        "Fundacao do modulo. Dados analiticos e upload serao adicionados em epicos posteriores. "
-        "Filtro de loja futuro: GET /api/stores."
+        "Fundacao do modulo. data_available=false e temporario: no futuro sera derivado "
+        "de importacoes reais (ifood_portal_imports) ou disponibilidade por modulo/periodo. "
+        "Nao usar valores simulados. Filtro de loja futuro: GET /api/stores. "
+        "Leitura de importacoes: GET /api/ifood-portal/imports."
     )
 
 

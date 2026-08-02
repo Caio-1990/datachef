@@ -129,8 +129,11 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ## Épico 2 — Fundação do módulo iFood
 
-**Objetivo:** shell navegável sem parsers completos.  
-**Status do épico:** **concluído** (Stories 2.1–2.3, 2026-08-02). Story **2.4** (tabelas de importação) **adiada** para o Épico 3 — sem migrations nesta fase.
+**Objetivo:** shell navegável + namespace API, **sem** persistência de importações.  
+**Status do épico:** **concluído** (Stories **2.1–2.3**, 2026-08-02).
+
+**Escopo do épico (fechamento):** rotas UI `/ifood/*`, menu, permissões de navegação, `GET /api/ifood-portal/modules|health`.  
+**Fora do escopo de fechamento:** tabelas de importação (eram 2.4) — ver decisão abaixo.
 
 ### Story 2.1 — Rotas e menu frontend
 **Status:** **implementada** (2026-08-02)
@@ -167,30 +170,59 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 **Critérios de aceite:**
 - [x] Prefixo `/api/ifood-portal` (`GET /health`, `GET /modules`).
 - [x] Respostas sem métricas inventadas (`data_available=false`).
-- [x] Sem tabelas / migrations / pandas / openpyxl / multipart.
+- [x] Sem tabelas / migrations / pandas / openpyxl / multipart nesta story.
 
 ### Story 2.4 — Tabelas básicas de importação
-**Status:** **adiada** → Épico 3 (upload/persistência).
+**Status:** **movida formalmente** para o **Épico 3** e **absorvida pela Story 3.1** (2026-08-02).
 
-**Critérios de aceite (futuros):**
-- Migrations de `ifood_portal_imports` + `ifood_portal_import_errors`.
-- Status enum documentado.
+| Item | Decisão |
+|------|---------|
+| Escopo original | Migrations `ifood_portal_imports` + `ifood_portal_import_errors` + status enum |
+| Por que saiu do Épico 2 | Épico 2 = fundação de **navegação/namespace**; persistência de importação pertence ao fluxo de upload/processamento (Épico 3). Incluí-la no 2 misturaria “shell vazio” com modelo de job. |
+| Para onde foi | **Story 3.1** — Fundação persistente das importações |
+| Épico 2 concluído? | **Sim** — critério de aceite do épico reafirmado como 2.1–2.3 apenas |
+| Critério para encerrar a pendência | Story **3.1** implementada e testada (tabelas + APIs de leitura + transições documentadas) |
 
 ---
 
 ## Épico 3 — Importações
 
-### Story 3.1 — Upload e registro
+**Status do épico:** **em andamento** (Story 3.1; demais stories não iniciadas).
+
+### Story 3.1 — Fundação persistente das importações
+**Status:** **implementada** (2026-08-02)  
+**Absorve:** Story 2.4 (tabelas de controle).
+
+**Como** Admin Tenant / sistema  
+**Quero** persistir e consultar o controle de cada importação e seus erros  
+**Para** acompanhar o pipeline antes e depois do upload.
+
+**Critérios de aceite:**
+- [x] Tabelas `ifood_portal_imports` + `ifood_portal_import_errors` (migration `20260802_03`).
+- [x] Status + transições no service (sem alteração livre via API).
+- [x] `GET /api/ifood-portal/imports` (+ detail + errors + summary).
+- [x] Sem upload, multipart, parsers ou BackgroundTasks.
+- [x] Isolamento por tenant (404 cross-tenant).
+- [x] `ifood_portal:import` cadastrada, **sem** grants (Story 3.2).
+- [x] Helpers internos: create_pending, transition, counters, register_error, finalize.
+- [x] Dedupe de SHA-256: índice composto + regra de service (sem UNIQUE rígida).
+- [x] `awaiting_store_mapping` documentado; tabela `ifood_portal_import_stores` **não** criada (futuro se necessário).
+- [x] Testes (`test_ifood_portal_imports_model.py`).
+
+### Story 3.2 — Upload e registro
+**(ex-Story 3.1 de upload)**  
 **Como** Admin Tenant  
 **Quero** enviar XLSX com tipo selecionado  
 **Para** iniciar o processamento.
 
 **Critérios de aceite:**
 - Multipart com `file_type`; rejeita > max size / extensão inválida.
-- Calcula SHA-256; cria registro `pending`.
+- Calcula SHA-256; cria/atualiza registro (`pending` → `uploaded`).
 - Arquivo salvo em path controlado (UUID).
+- Usa `ifood_portal:import` (preparada na 3.1, concedida nesta story).
 
-### Story 3.2 — Validação de layout
+### Story 3.3 — Validação de layout
+**(ex-3.2)**  
 **Como** sistema  
 **Quero** validar colunas vs tipo e layout_version (`orders_v1` / `financial_reconciliation_v1` / `cancellations_v1`)  
 **Para** rejeitar arquivos incompatíveis.
@@ -202,7 +234,8 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - Nome do arquivo não influencia o tipo.
 - Loja não mapeada → `awaiting_store_mapping` (sem auto-create).
 
-### Story 3.3 — Job async + status
+### Story 3.4 — Job async + status
+**(ex-3.3)**  
 **Como** Admin Tenant  
 **Quero** acompanhar status sem travar a UI  
 **Para** saber quando os dados estão prontos.
@@ -212,16 +245,18 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - `GET /imports/{id}` reflete estados intermediários e finais.
 - Arquivo temporário removido em estado terminal.
 
-### Story 3.4 — Histórico, erros e duplicidades
+### Story 3.5 — Histórico, erros e duplicidades (UI)
+**(ex-3.4)**  
 **Como** Admin Tenant  
 **Quero** ver histórico, erros por linha e contagem de duplicados  
 **Para** corrigir planilhas e remapeamentos.
 
 **Critérios de aceite:**
-- Lista paginada; detalhe de erros; contadores no resumo.
-- Duplicatas incrementam `duplicate_row_count`, não necessariamente `error_row_count`.
+- Lista paginada na UI; detalhe de erros; contadores no resumo.
+- Duplicatas incrementam `duplicate_rows`, não necessariamente `rejected_rows`.
 
-### Story 3.5 — Retenção e auditoria
+### Story 3.6 — Retenção e auditoria
+**(ex-3.5)**  
 **Como** auditor  
 **Quero** rastrear quem importou o quê  
 **Para** compliance mínima.
@@ -358,7 +393,7 @@ Reaper de `processing` órfão; reprocessamento seguro.
 0. **D.1** (paralelo permitido com Épico 1; não bloqueia stores)  
 1. 1.1 → 1.2 → 1.3  
 2. 2.3 → 2.4 → 2.2 → 2.1  
-3. 3.1 → 3.2 → 3.3 → 3.4 → 3.5 (incl. `awaiting_store_mapping`)  
+3. 3.1 (persistência) → 3.2 (upload) → 3.3 → 3.4 → 3.5 → 3.6 (incl. `awaiting_store_mapping`)  
 4. 4.1 → 4.2 (Visão Geral + operação básica)  
 5. 5.1 → 5.2  
 6. 6.1 → 6.2 (`exact` / `time_window` / `unresolved`)  

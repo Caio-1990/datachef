@@ -11,8 +11,10 @@ class Permission:
     STORE_READ = "store:read"
     STORE_WRITE = "store:write"
     STORE_MANAGE_EXTERNAL_IDENTIFIERS = "store:manage_external_identifiers"
-    # Fundação iFood Portal (Épico 2) — sem upload nesta fase.
+    # Fundação iFood Portal (Épico 2) — leitura.
     IFOOD_PORTAL_READ = "ifood_portal:read"
+    # Preparada para Story 3.2 (upload); ainda sem grants nem endpoints.
+    IFOOD_PORTAL_IMPORT = "ifood_portal:import"
 
 
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {

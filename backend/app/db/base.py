@@ -18,6 +18,7 @@ from app.models import (  # noqa: E402, F401, I001
     revoked_token,
     store,
     store_external_identifier,
+    ifood_portal_import,
     tenant,
     tenant_connector,
     user_account,
