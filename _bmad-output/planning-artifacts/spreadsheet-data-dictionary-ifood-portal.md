@@ -122,11 +122,19 @@ IDs de pedido (`ifood_order_uuid`, `ifood_order_short_id`) ficam em `ifood_porta
 | NEGOCIAÇÃO ENVIADA PELA LOJA… | store_post_delivery_offer | string | não | pode ser pessoal | pessoal |
 | RESPOSTA DO CLIENTE NA NEGOCIAÇÃO… | customer_post_delivery_response | string | não | pessoal | pessoal |
 
-**Mensagens de erro (exemplos)**
+**PII / sensível (MVP Story 4.1 — não persistir em `ifood_portal_orders`):**
 
-- `LAYOUT_MISSING_COLUMNS`: faltam colunas obrigatórias: …
-- `ORDER_MISSING_FULL_ID`: linha sem ID completo
-- `STORE_UNMAPPED`: ID da loja sem mapeamento → import/`awaiting_store_mapping`
+| Coluna (conceitual) | Motivo |
+|---------------------|--------|
+| CLIENTE SOLICITOU NOVA PREVISÃO… | pessoal/operacional |
+| RESPOSTA DO CLIENTE SOBRE A NOVA PREVISÃO… | pessoal |
+| CLIENTE INFORMOU PROBLEMA… | pessoal |
+| NEGOCIAÇÃO ENVIADA PELA LOJA… | potencial pessoal |
+| RESPOSTA DO CLIENTE NA NEGOCIAÇÃO… | pessoal |
+| nome/telefone/endereço do consumidor | não presentes de forma estruturada na amostra de pedidos; se aparecerem, ignorar |
+| dados pessoais de entregador | não persistir |
+
+Campos operacionais de loja (nome da loja, motivo de cancelamento genérico) **podem** ser persistidos.
 
 ---
 

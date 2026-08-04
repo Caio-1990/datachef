@@ -25,7 +25,9 @@ phase0ApprovedDate: "2026-08-01"
 | 8 | Story D.1 (remoção APIs) | **Implementada** (2026-08-02) |
 | 9 | Épico 1 — modelo de lojas | **Concluído** (1.1 + 1.2 + 1.3, 2026-08-02) |
 | 10 | Épico 2 — fundação UI/API Portal | **Concluído** (2.1–2.3; 2.4 movida → Story 3.1) |
-| 11 | Épico 3 — importações | **Em andamento** — 3.1–**3.4** feitas; 3.5+ (job async / parsers) não iniciadas |
+| 11 | Épico 3 — importações | **Em andamento** — 3.1–**3.4** feitas; 3.5+ (job async) não iniciadas |
+| 12 | Épico 4 — pedidos | **Em andamento** — **4.1** parser feitos; dashboards/parsers restantes pendentes |
+
 
 ## 2. Riscos atualizados
 

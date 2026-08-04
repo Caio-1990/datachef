@@ -174,6 +174,100 @@ def _orders_v1() -> LayoutDefinition:
                 required=False,
                 conceptual_type="string",
             ),
+            ColumnDef(
+                key="service_fee",
+                canonical_names=("TAXA DE SERVIÇO (R$)", "TAXA DE SERVICO (R$)"),
+                required=False,
+                conceptual_type="decimal",
+            ),
+            ColumnDef(
+                key="promo_incentive_ifood",
+                canonical_names=("INCENTIVO PROMOCIONAL DO IFOOD (R$)",),
+                required=False,
+                conceptual_type="decimal",
+            ),
+            ColumnDef(
+                key="promo_incentive_store",
+                canonical_names=("INCENTIVO PROMOCIONAL DA LOJA (R$)",),
+                required=False,
+                conceptual_type="decimal",
+            ),
+            ColumnDef(
+                key="promo_incentive_network",
+                canonical_names=("INCENTIVO PROMOCIONAL DA REDE (R$)",),
+                required=False,
+                conceptual_type="decimal",
+            ),
+            ColumnDef(
+                key="cancelled_items_value",
+                canonical_names=("VALOR DOS ITENS CANCELADOS",),
+                aliases=("VALOR DOS ITENS CANCELADOS (R$)",),
+                required=False,
+                conceptual_type="decimal",
+            ),
+            ColumnDef(
+                key="shift",
+                canonical_names=("TURNO",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="is_scheduled",
+                canonical_names=("PEDIDO AGENDADO",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="cancellation_type",
+                canonical_names=("TIPO DE CANCELAMENTO",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="cancellation_origin",
+                canonical_names=("ORIGEM DO CANCELAMENTO",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="prep_time_min",
+                canonical_names=("TEMPO DE PREPARO DO PEDIDO (MIN)",),
+                required=False,
+                conceptual_type="duration_min",
+            ),
+            ColumnDef(
+                key="promised_delivery_min",
+                canonical_names=("TEMPO PROMETIDO DE ENTREGA (MIN)",),
+                required=False,
+                conceptual_type="duration_min",
+            ),
+            ColumnDef(
+                key="actual_delivery_min",
+                canonical_names=("TEMPO DA ENTREGA REALIZADA (MIN)",),
+                required=False,
+                conceptual_type="duration_min",
+            ),
+            ColumnDef(
+                key="delivery_delay_min",
+                canonical_names=("TEMPO DE ATRASO DA ENTREGA (MIN)",),
+                aliases=("TEMPO DE ATRASO (MIN)",),
+                required=False,
+                conceptual_type="duration_min",
+            ),
+            ColumnDef(
+                key="distance_km",
+                canonical_names=("DISTÂNCIA PERCORRIDA ATÉ O CLIENTE (KM)",),
+                aliases=(
+                    "DISTANCIA PERCORRIDA ATE O CLIENTE (KM)",
+                    "DISTÂNCIA PERCORRIDA ATE O CLIENTE (KM)",
+                ),
+                required=False,
+                conceptual_type="decimal",
+            ),
+            # PII / sensível — presentes no dicionário mas NÃO mapeados no parser MVP.
+            # customer_requested_new_eta, customer_response_new_eta,
+            # customer_reported_issue, store_post_delivery_offer,
+            # customer_post_delivery_response
         ),
     )
 

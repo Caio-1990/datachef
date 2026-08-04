@@ -176,3 +176,19 @@ class IfoodPortalContinueResponse(BaseModel):
     period_end: date | None = None
     pending_detected_store_ids: list[str] = Field(default_factory=list)
     notes: str | None = None
+
+
+class IfoodPortalProcessOrdersResponse(BaseModel):
+    id: str
+    status: IfoodPortalImportStatus | str
+    layout_version: str | None = None
+    parser_version: str | None = None
+    total_rows: int = 0
+    valid_rows: int = 0
+    duplicate_rows: int = 0
+    rejected_rows: int = 0
+    inserted: int = 0
+    updated: int = 0
+    error_code: str | None = None
+    error_message: str | None = None
+    notes: str | None = None

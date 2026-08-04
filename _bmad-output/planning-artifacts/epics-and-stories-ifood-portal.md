@@ -302,18 +302,21 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 ## Épico 4 — Pedidos e operação
 
 ### Story 4.1 — Parser de pedidos
+**Status:** **implementada** (2026-08-04)
+
 **Como** sistema  
 **Quero** normalizar linhas de pedidos  
 **Para** popular `ifood_portal_orders`.
 
 **Critérios de aceite:**
-- 1 linha = 1 pedido; exige `ifood_order_uuid`.
-- Persiste `ifood_order_short_id`, `store_id`, `tenant_id`, `ordered_at`.
-- Chave natural `(tenant_id, store_id, ifood_order_uuid)`.
-- Resolve `store_id` via `store_external_identifiers` (IDs de unidade); senão `awaiting_store_mapping` / erro de linha.
-- Upsert idempotente pela chave natural.
-- Não escreve em `orders`.
-- Não grava IDs de pedido em `store_external_identifiers`.
+- [x] Tabela `ifood_portal_orders` + migration `20260802_06`; chave `(tenant_id, store_id, ifood_order_uuid)`.
+- [x] `POST /api/ifood-portal/imports/{id}/process-orders` (`ifood_portal:import`); somente `processing` + `orders` + `orders_v1`.
+- [x] Parser openpyxl streaming (`orders_parser` / mapper / normalizers); sem Pandas; sem BackgroundTasks.
+- [x] Upsert com `first_import_id` / `last_import_id`; duplicatas no arquivo → última válida + `duplicate_rows`.
+- [x] Contadores `valid_rows` / `duplicate_rows` / `rejected_rows`; status `completed` | `completed_with_errors` | `failed`.
+- [x] PII de cliente/negociação **não** persistida; `canonical_order_id` sempre null; **sem** write em `orders`.
+- [x] Durações em **segundos** (origem minutos na planilha).
+- [ ] Dashboards / listagem de pedidos / parsers financeiro e cancelamentos → stories posteriores.
 
 ### Story 4.2 — Indicadores de operação / visão geral (parcial)
 **Como** Gerência  

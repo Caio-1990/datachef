@@ -20,6 +20,7 @@ from app.models import (  # noqa: E402, F401, I001
     store_external_identifier,
     ifood_portal_import,
     ifood_portal_import_store,
+    ifood_portal_order,
     tenant,
     tenant_connector,
     user_account,

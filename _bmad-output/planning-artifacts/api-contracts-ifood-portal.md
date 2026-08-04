@@ -48,12 +48,11 @@ Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` 
 | POST | `/api/ifood-portal/imports/{import_id}/stores/{detected_store_id}/map` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/stores/{detected_store_id}/unmap` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/continue` | `ifood_portal:import` |
+| POST | `/api/ifood-portal/imports/{import_id}/process-orders` | `ifood_portal:import` |
 
-**Validate:** somente `uploaded` → …  
-**Map:** somente `awaiting_store_mapping`; payload `{store_id, reactivate_existing?, external_name?}` — sem tenant/provider/external_id no body.  
-**Unmap:** remove vínculo só do detected store da importação; **não** desativa `store_external_identifiers`.  
-**Continue:** todas mapped + identifiers/stores ativos → `processing`; se já `processing`, resposta idempotente. 409 com `pending_detected_store_ids` se pendências.  
-**Não nesta story:** BackgroundTasks, parsers, UI de resolução, Pandas.
+**Process-orders (Story 4.1):** somente `processing` + tipo `orders` + `orders_v1`; lojas mapped ativas.  
+Resultado: `completed` / `completed_with_errors` / `failed`. Sem listagem de pedidos nesta story. Sem Pandas/BackgroundTasks. Sem write em `orders`.  
+Limitação: sem lock distribuído — um processo por backend.
 
 ## Fora deste módulo
 

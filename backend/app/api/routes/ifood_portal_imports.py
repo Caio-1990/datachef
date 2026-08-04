@@ -26,10 +26,12 @@ from app.schemas.ifood_portal_import import (
     IfoodPortalImportValidateResponse,
     IfoodPortalMapStoreRequest,
     IfoodPortalMapStoreResponse,
+    IfoodPortalProcessOrdersResponse,
     IfoodPortalUnmapStoreResponse,
 )
 from app.services.ifood_portal_import_service import IfoodPortalImportService
 from app.services.ifood_portal_mapping_service import IfoodPortalMappingService
+from app.services.ifood_portal_orders_process_service import IfoodPortalOrdersProcessService
 from app.services.ifood_portal_upload_service import IfoodPortalUploadService
 from app.services.ifood_portal_validation_service import IfoodPortalValidationService
 
@@ -282,3 +284,19 @@ async def continue_import(
     mapping = IfoodPortalMappingService(IfoodPortalImportService(session))
     data = await mapping.continue_import(current_user, import_id)
     return IfoodPortalContinueResponse(**data)
+
+
+@router.post(
+    "/imports/{import_id}/process-orders",
+    response_model=IfoodPortalProcessOrdersResponse,
+)
+async def process_orders(
+    import_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalProcessOrdersResponse:
+    """Persiste pedidos do Portal (orders_v1). Sem BackgroundTasks; sem write em orders."""
+    import_service = IfoodPortalImportService(session)
+    processor = IfoodPortalOrdersProcessService(import_service)
+    data = await processor.process_orders(current_user, import_id)
+    return IfoodPortalProcessOrdersResponse(**data)

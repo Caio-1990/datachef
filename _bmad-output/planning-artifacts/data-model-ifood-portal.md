@@ -131,19 +131,27 @@ Mapping: tenant + provider `ifood` + external_id; ativo → mapped; inativo → 
 **Story 3.4:** `POST .../map` cria/reutiliza/reativa identifier; `unmap` só limpa o registro da importação; `continue` exige todas mapped → `processing` (explícito).  
 **Migration:** `20260802_05_create_ifood_portal_import_stores.py`.
 
-## `ifood_portal_orders`
+## `ifood_portal_orders` (Story 4.1 — implementada 2026-08-04)
 
 | Campo | Papel |
 |-------|-------|
-| tenant_id | isolamento |
-| store_id | unidade |
-| ifood_order_uuid | identificador **principal** do pedido (UUID completo) |
-| ifood_order_short_id | identificador **auxiliar** |
-| ordered_at | data/hora do pedido |
-| demais campos | financeiro/operacional/entrega/promo (payload) |
-| canonical_order_id | nullable — **sempre null no MVP** |
+| tenant_id / store_id | isolamento + unidade |
+| ifood_order_uuid | identificador **principal** (UUID completo) |
+| ifood_order_short_id | auxiliar (matching futuro de cancelamentos) |
+| ordered_at | timestamptz (interpretado em TZ da store → UTC) |
+| status | CONCLUIDO / CANCELADO / CANCELAMENTO PARCIAL |
+| import_id / first_import_id / last_import_id / source_row_number | rastreio |
+| valores Decimal | items, total pago, taxas, promoções, cancelamento, líquido |
+| operação/entrega | payment, delivery_type, logistics, shift, durações em **segundos**, distance_km |
+| canonical_order_id | sempre null no MVP |
+| layout_version | ex. orders_v1 |
 
-**Chave natural:** `(tenant_id, store_id, ifood_order_uuid)`.
+**Chave natural:** `UNIQUE (tenant_id, store_id, ifood_order_uuid)`.  
+**Upsert:** preserva `first_import_id`; atualiza `last_import_id`; `None` não apaga campos existentes.  
+**PII descartada no MVP:** colunas de negociação/resposta do cliente (ver dicionário).  
+**Migration:** `20260802_06_create_ifood_portal_orders.py`.  
+**API:** `POST .../process-orders` — sem listagem pública nesta story.  
+**Não** escreve na tabela canônica `orders`.
 
 ## `ifood_portal_financial_entries`
 
