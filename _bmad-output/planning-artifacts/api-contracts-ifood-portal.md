@@ -1,6 +1,6 @@
 ---
 createdDate: "2026-08-01"
-updatedDate: "2026-08-02"
+updatedDate: "2026-08-04"
 module: "ifood-portal"
 status: phase-0-approved
 ---
@@ -39,9 +39,18 @@ Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` 
 **Duplicidade:** 409 se mesmo hash+tipo+tenant em status uploaded…completed*; failed/cancelled/pending não bloqueiam.  
 **Libs:** python-multipart + openpyxl (estrutura apenas). **Sem** pandas / layout / parsers de linha.
 
-## Layout / processamento (Story 3.3+ — não iniciado)
+## Layout / processamento (Story 3.3 — validação; parsers 3.4+)
 
-- Validação de colunas, job async, parsers — **ainda não**.
+| Método | Path | Permissão |
+|--------|------|-----------|
+| POST | `/api/ifood-portal/imports/{import_id}/validate` | `ifood_portal:import` |
+| GET | `/api/ifood-portal/imports/{import_id}/stores` | `ifood_portal:read` |
+
+**Validate:** somente `uploaded` → `validating` → `awaiting_store_mapping` \| `processing` \| `failed`.  
+`processing` = layout OK e lojas mapeadas (pronto para parser; **sem** gravar fatos nesta story).  
+Revalidação de `failed` / `awaiting_store_mapping` / outros: **409**. Arquivo permanece no storage.  
+Layouts: `orders_v1`, `financial_reconciliation_v1`, `cancellations_v1` (registry; identificação por colunas).  
+**Não nesta story:** BackgroundTasks, parsers de pedidos/conciliação/cancelamentos, endpoint de resolução de mapping, Pandas.
 
 ## Fora deste módulo
 

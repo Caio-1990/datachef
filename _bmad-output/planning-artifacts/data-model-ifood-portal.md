@@ -1,6 +1,6 @@
 ---
 createdDate: "2026-08-01"
-updatedDate: "2026-08-02"
+updatedDate: "2026-08-04"
 module: "ifood-portal"
 status: phase-0-approved
 phase0ApprovedDate: "2026-08-01"
@@ -97,8 +97,8 @@ Controle de cada tentativa de importação (**sem** blob do arquivo).
 **SHA-256:** índice `(tenant_id, import_type, file_sha256)` **não** UNIQUE — dedupe na service (Story 3.2): bloqueia se status ∈ uploaded…completed*; **não** bloqueia pending/failed/cancelled.  
 **storage_key** (Story 3.2): caminho relativo `{tenant_id}/{import_id}/source.xlsx` sob `IFOOD_PORTAL_UPLOAD_ROOT`; **não** retornar na API.  
 **awaiting_store_mapping:** import pausa até vínculo via `/api/stores` (Story 3.3+).  
-**Migration:** `20260802_03` (+ `20260802_04` storage_key).  
-**API:** GET leitura (3.1); POST upload (3.2).
+**Migration:** `20260802_03` (+ `20260802_04` storage_key; `20260802_05` import_stores).  
+**API:** GET leitura (3.1); POST upload (3.2); POST validate + GET stores (3.3).
 
 ## `ifood_portal_import_errors` (Story 3.1)
 
@@ -110,6 +110,26 @@ Controle de cada tentativa de importação (**sem** blob do arquivo).
 | error_code, field_name?, message | message ≤ 1000 |
 | raw_value_preview | ≤ 200, sanitizado; sem linha completa |
 | created_at | |
+
+## `ifood_portal_import_stores` (Story 3.3 — implementada 2026-08-04)
+
+Uma linha por `external_store_id` detectado na validação.
+
+| Campo | Notas |
+|-------|-------|
+| id, tenant_id, import_id | isolamento + FK import |
+| external_store_id | ID unidade no Portal |
+| external_store_name | opcional |
+| store_id | preenchido só se vínculo ativo |
+| mapping_status | `mapped` / `unmapped` / `inactive_mapping` (`ambiguous` reservado) |
+| matched_external_identifier_id | FK opcional para `store_external_identifiers` |
+| source_row_count | linhas com este ID |
+| created_at / updated_at | |
+
+**UNIQUE** `(import_id, external_store_id)`. **Não** cria `stores` nem identifiers.  
+Mapping: tenant + provider `ifood` + external_id; ativo → mapped; inativo → inactive_mapping; ausente → unmapped.  
+**Migration:** `20260802_05_create_ifood_portal_import_stores.py`.  
+**Próximo:** endpoint/UI para resolver vínculos e continuar importação (não nesta story).
 
 ## `ifood_portal_orders`
 

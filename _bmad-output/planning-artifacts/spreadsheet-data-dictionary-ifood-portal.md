@@ -1,6 +1,6 @@
 ---
 createdDate: "2026-08-01"
-updatedDate: "2026-08-01"
+updatedDate: "2026-08-04"
 module: "ifood-portal"
 status: phase-0-approved
 phase0ApprovedDate: "2026-08-01"
@@ -8,7 +8,7 @@ samplesAnalyzed:
   - "local-samples/ifood/pedidos.xlsx"
   - "local-samples/ifood/consiliacao.xlsx"
   - "local-samples/ifood/cancelamento.xlsx"
-note: "Sem valores de linhas. Amostras em local-samples/ (gitignore). IDs de pedido ≠ store_external_identifiers."
+note: "Sem valores de linhas. Amostras em local-samples/ (gitignore). IDs de pedido ≠ store_external_identifiers. Layouts v1 implementados no registry Story 3.3 (app/integrations/ifood_portal/)."
 ---
 
 # Dicionário de dados — Planilhas iFood Portal

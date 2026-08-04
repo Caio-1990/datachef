@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import datetime
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.ifood_portal_enums import HASH_DEDUPE_STATUSES
 from app.models.ifood_portal_import import IfoodPortalImportErrorORM, IfoodPortalImportORM
+from app.models.ifood_portal_import_store import IfoodPortalImportStoreORM
+from app.models.store_enums import StoreExternalProvider
+from app.models.store_external_identifier import StoreExternalIdentifierORM
 
 
 class IfoodPortalImportRepository:
@@ -170,3 +173,49 @@ class IfoodPortalImportRepository:
         await self.session.flush()
         await self.session.refresh(error)
         return error
+
+    async def delete_detected_stores(self, *, tenant_id: str, import_id: str) -> int:
+        rows = await self.list_detected_stores(tenant_id=tenant_id, import_id=import_id)
+        for row in rows:
+            await self.session.delete(row)
+        await self.session.flush()
+        return len(rows)
+
+    async def list_detected_stores(
+        self,
+        *,
+        tenant_id: str,
+        import_id: str,
+    ) -> list[IfoodPortalImportStoreORM]:
+        result = await self.session.execute(
+            select(IfoodPortalImportStoreORM)
+            .where(
+                IfoodPortalImportStoreORM.tenant_id == tenant_id,
+                IfoodPortalImportStoreORM.import_id == import_id,
+            )
+            .order_by(IfoodPortalImportStoreORM.external_store_id)
+        )
+        return list(result.scalars().all())
+
+    async def add_detected_store(
+        self, row: IfoodPortalImportStoreORM
+    ) -> IfoodPortalImportStoreORM:
+        self.session.add(row)
+        await self.session.flush()
+        await self.session.refresh(row)
+        return row
+
+    async def find_ifood_external_identifier(
+        self,
+        *,
+        tenant_id: str,
+        external_id: str,
+    ) -> StoreExternalIdentifierORM | None:
+        result = await self.session.execute(
+            select(StoreExternalIdentifierORM).where(
+                StoreExternalIdentifierORM.tenant_id == tenant_id,
+                StoreExternalIdentifierORM.provider == StoreExternalProvider.IFOOD.value,
+                StoreExternalIdentifierORM.external_id == external_id,
+            )
+        )
+        return result.scalar_one_or_none()

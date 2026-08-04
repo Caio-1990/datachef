@@ -242,8 +242,11 @@ def test_fastapi_registers_import_routes() -> None:
     assert "/api/ifood-portal/imports/summary" in paths
     assert "/api/ifood-portal/imports/{import_id}" in paths
     assert "/api/ifood-portal/imports/{import_id}/errors" in paths
+    assert "/api/ifood-portal/imports/{import_id}/validate" in paths
+    assert "/api/ifood-portal/imports/{import_id}/stores" in paths
     assert "ifood_portal_imports" in Base.metadata.tables
     assert "ifood_portal_import_errors" in Base.metadata.tables
+    assert "ifood_portal_import_stores" in Base.metadata.tables
 
 
 def test_no_public_status_mutation_routes() -> None:
@@ -255,6 +258,8 @@ def test_no_public_status_mutation_routes() -> None:
             continue
         if path.rstrip("/").endswith("/imports") and "POST" in methods:
             continue  # upload Story 3.2
+        if path.rstrip("/").endswith("/validate") and "POST" in methods:
+            continue  # validate Story 3.3 (não muta status arbitrário via body)
         assert "PATCH" not in methods
         assert "PUT" not in methods
         assert "DELETE" not in methods

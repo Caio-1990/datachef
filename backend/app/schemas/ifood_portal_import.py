@@ -94,3 +94,39 @@ class IfoodPortalImportUploadResponse(BaseModel):
     file_size_bytes: int | None = None
     file_sha256: str | None = None
     created_at: datetime
+
+
+class IfoodPortalDetectedStoreItem(BaseModel):
+    id: str
+    external_store_id: str
+    external_store_name: str | None = None
+    store_id: str | None = None
+    mapping_status: str
+    matched_external_identifier_id: str | None = None
+    source_row_count: int = 0
+
+
+class IfoodPortalImportValidateResponse(BaseModel):
+    id: str
+    import_type: IfoodPortalImportType | str
+    status: IfoodPortalImportStatus | str
+    layout_version: str | None = None
+    period_start: date | None = None
+    period_end: date | None = None
+    total_rows: int = 0
+    valid_rows: int = 0
+    duplicate_rows: int = 0
+    rejected_rows: int = 0
+    detected_store_count: int = 0
+    error_code: str | None = None
+    error_message: str | None = None
+    matched_sheet: str | None = None
+    stores: list[IfoodPortalDetectedStoreItem] = Field(default_factory=list)
+    notes: str | None = None
+
+
+class IfoodPortalImportStoresResponse(BaseModel):
+    import_id: str
+    status: IfoodPortalImportStatus | str
+    stores: list[IfoodPortalDetectedStoreItem]
+    total: int

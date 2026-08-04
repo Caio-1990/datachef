@@ -27,6 +27,15 @@ class IfoodPortalImportErrorSeverity(StrEnum):
     INFO = "info"
 
 
+class IfoodPortalStoreMappingStatus(StrEnum):
+    """Status do vínculo loja externa → store interna (Story 3.3)."""
+
+    MAPPED = "mapped"
+    UNMAPPED = "unmapped"
+    INACTIVE_MAPPING = "inactive_mapping"
+    AMBIGUOUS = "ambiguous"  # reservado; constraint atual torna improvável
+
+
 # Transições permitidas (service). Destino `failed` / `cancelled` documentados à parte.
 ALLOWED_STATUS_TRANSITIONS: dict[IfoodPortalImportStatus, frozenset[IfoodPortalImportStatus]] = {
     IfoodPortalImportStatus.PENDING: frozenset(

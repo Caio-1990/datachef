@@ -230,16 +230,23 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ### Story 3.3 — Validação de layout
 **(ex-3.2)**  
+**Status:** **implementada** (2026-08-04)
+
 **Como** sistema  
 **Quero** validar colunas vs tipo e layout_version (`orders_v1` / `financial_reconciliation_v1` / `cancellations_v1`)  
 **Para** rejeitar arquivos incompatíveis.
 
 **Critérios de aceite:**
-- Tipo errado / colunas faltando → `failed` com mensagem acionável.
-- Colunas novas → warning + ignore.
-- Não grava fatos se layout inválido.
-- Nome do arquivo não influencia o tipo.
-- Loja não mapeada → `awaiting_store_mapping` (sem auto-create).
+- [x] `POST /api/ifood-portal/imports/{id}/validate` (`ifood_portal:import`); somente status `uploaded` → `validating` → …
+- [x] Registry `backend/app/integrations/ifood_portal/` (layouts v1, normalizer, detector, store scan).
+- [x] Tipo errado / colunas faltando → `failed` com códigos controlados (sem stack).
+- [x] Colunas novas → warning + ignore.
+- [x] Tabela `ifood_portal_import_stores` + mapping via `store_external_identifiers` (provider `ifood`); sem auto-create.
+- [x] Loja não mapeada / vínculo inativo → `awaiting_store_mapping`; todas mapeadas → `processing` (= pronto para parser).
+- [x] `GET .../imports/{id}/stores` (`ifood_portal:read`).
+- [x] Período + `total_rows` (sem cabeçalho) + `detected_store_count`; sem parsers de fatos / Pandas / BackgroundTasks.
+- [x] Nome do arquivo não influencia o tipo.
+- [ ] Job async / parsers / UI de mapeamento → Stories **3.4+**.
 
 ### Story 3.4 — Job async + status
 **(ex-3.3)**  

@@ -96,6 +96,11 @@ class IfoodPortalImportORM(Base):
         back_populates="import_row",
         cascade="all, delete-orphan",
     )
+    detected_stores = relationship(
+        "IfoodPortalImportStoreORM",
+        back_populates="import_row",
+        cascade="all, delete-orphan",
+    )
 
     @staticmethod
     def default_type_value(import_type: IfoodPortalImportType | str) -> str:

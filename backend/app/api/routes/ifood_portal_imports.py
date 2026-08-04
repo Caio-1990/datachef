@@ -12,17 +12,21 @@ from app.core.rbac import Permission
 from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.ifood_portal_import import (
+    IfoodPortalDetectedStoreItem,
     IfoodPortalImportCounters,
     IfoodPortalImportDetail,
     IfoodPortalImportErrorItem,
     IfoodPortalImportErrorListResponse,
     IfoodPortalImportListItem,
     IfoodPortalImportListResponse,
+    IfoodPortalImportStoresResponse,
     IfoodPortalImportSummaryResponse,
     IfoodPortalImportUploadResponse,
+    IfoodPortalImportValidateResponse,
 )
 from app.services.ifood_portal_import_service import IfoodPortalImportService
 from app.services.ifood_portal_upload_service import IfoodPortalUploadService
+from app.services.ifood_portal_validation_service import IfoodPortalValidationService
 
 router = APIRouter(tags=["ifood-portal-imports"])
 
@@ -148,4 +152,58 @@ async def list_import_errors(
         total=total,
         limit=limit,
         offset=offset,
+    )
+
+
+@router.post(
+    "/imports/{import_id}/validate",
+    response_model=IfoodPortalImportValidateResponse,
+)
+async def validate_import(
+    import_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalImportValidateResponse:
+    """Valida layout/cabeçalhos/lojas. Somente status uploaded. Sem BackgroundTasks."""
+    import_service = IfoodPortalImportService(session)
+    validation = IfoodPortalValidationService(import_service)
+    data = await validation.validate(current_user, import_id)
+    return IfoodPortalImportValidateResponse(
+        id=data["id"],
+        import_type=data["import_type"],
+        status=data["status"],
+        layout_version=data.get("layout_version"),
+        period_start=data.get("period_start"),
+        period_end=data.get("period_end"),
+        total_rows=data.get("total_rows", 0),
+        valid_rows=data.get("valid_rows", 0),
+        duplicate_rows=data.get("duplicate_rows", 0),
+        rejected_rows=data.get("rejected_rows", 0),
+        detected_store_count=data.get("detected_store_count", 0),
+        error_code=data.get("error_code"),
+        error_message=data.get("error_message"),
+        matched_sheet=data.get("matched_sheet"),
+        stores=[IfoodPortalDetectedStoreItem(**s) for s in data.get("stores", [])],
+        notes=data.get("notes"),
+    )
+
+
+@router.get(
+    "/imports/{import_id}/stores",
+    response_model=IfoodPortalImportStoresResponse,
+)
+async def list_import_stores(
+    import_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_READ)),
+) -> IfoodPortalImportStoresResponse:
+    """Lista lojas detectadas na validação. Sem endpoint de resolução nesta story."""
+    import_service = IfoodPortalImportService(session)
+    validation = IfoodPortalValidationService(import_service)
+    data = await validation.list_stores(current_user, import_id)
+    return IfoodPortalImportStoresResponse(
+        import_id=data["import_id"],
+        status=data["status"],
+        stores=[IfoodPortalDetectedStoreItem(**s) for s in data["stores"]],
+        total=data["total"],
     )
