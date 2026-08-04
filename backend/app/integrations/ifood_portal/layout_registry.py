@@ -64,8 +64,10 @@ def _orders_v1() -> LayoutDefinition:
         version="orders_v1",
         preferred_sheet_names=("Página 1", "Pagina 1", "Sheet1"),
         identification_notes=(
-            "Identificação por conjunto de colunas (não por nome de arquivo nem posição). "
-            "total_rows exclui o cabeçalho."
+            "Identificacao por conjunto minimo de colunas "
+            "(UUID/short, loja, data/hora, status, valores principais). "
+            "Campos logisticos/canal/pagamento sao opcionais no layout minimo. "
+            "total_rows exclui o cabecalho."
         ),
         columns=(
             ColumnDef(
@@ -90,7 +92,7 @@ def _orders_v1() -> LayoutDefinition:
             ColumnDef(
                 key="store_name_raw",
                 canonical_names=("NOME DA LOJA",),
-                required=True,
+                required=False,
                 conceptual_type="string",
                 role="store_name",
             ),
@@ -124,26 +126,26 @@ def _orders_v1() -> LayoutDefinition:
             ColumnDef(
                 key="payment_method",
                 canonical_names=("FORMA DE PAGAMENTO",),
-                required=True,
+                required=False,
                 conceptual_type="string",
             ),
             ColumnDef(
                 key="delivery_type",
                 canonical_names=("TIPO DE ENTREGA",),
-                required=True,
+                required=False,
                 conceptual_type="string",
             ),
             ColumnDef(
                 key="logistics_product",
                 canonical_names=("PRODUTO LOGISTICO",),
                 aliases=("PRODUTO LOGÍSTICO",),
-                required=True,
+                required=False,
                 conceptual_type="string",
             ),
             ColumnDef(
                 key="sales_channel",
                 canonical_names=("CANAL DE VENDA",),
-                required=True,
+                required=False,
                 conceptual_type="string",
             ),
             # Opcionais úteis (não exigidos no layout mínimo)
@@ -184,7 +186,7 @@ def _financial_v1() -> LayoutDefinition:
         identification_notes=(
             "Mapeamento de loja usa loja_id_curto "
             "(mesmo formato tipico de ID DA LOJA em pedidos). "
-            "loja_id (UUID) e obrigatorio no layout mas nao e o vinculo principal. "
+            "loja_id (UUID) e opcional no layout minimo — preservado quando presente. "
             "Competencia YYYY-MM preenche period_start/end do mes; "
             "valores financeiros nao sao interpretados nesta story. "
             "total_rows exclui o cabecalho."
@@ -227,7 +229,7 @@ def _financial_v1() -> LayoutDefinition:
             ColumnDef(
                 key="external_store_id_uuid",
                 canonical_names=("loja_id",),
-                required=True,
+                required=False,
                 conceptual_type="uuid",
             ),
             ColumnDef(
@@ -299,13 +301,13 @@ def _cancellations_v1() -> LayoutDefinition:
             ColumnDef(
                 key="brand_name",
                 canonical_names=("Nome da marca",),
-                required=True,
+                required=False,
                 conceptual_type="string",
             ),
             ColumnDef(
                 key="store_name_raw",
                 canonical_names=("Nome da loja",),
-                required=True,
+                required=False,
                 conceptual_type="string",
                 role="store_name",
             ),

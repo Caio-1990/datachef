@@ -112,6 +112,20 @@ class StoreRepository:
         )
         return result.scalar_one_or_none()
 
+    async def get_identifier_by_id_and_tenant(
+        self,
+        *,
+        tenant_id: str,
+        identifier_id: str,
+    ) -> StoreExternalIdentifierORM | None:
+        result = await self.session.execute(
+            select(StoreExternalIdentifierORM).where(
+                StoreExternalIdentifierORM.id == identifier_id,
+                StoreExternalIdentifierORM.tenant_id == tenant_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def find_identifier_conflict(
         self,
         *,

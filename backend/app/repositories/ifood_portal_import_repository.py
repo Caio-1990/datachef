@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.ifood_portal_enums import HASH_DEDUPE_STATUSES
+from app.models.ifood_portal_enums import HASH_DEDUPE_STATUSES, IfoodPortalStoreMappingStatus
 from app.models.ifood_portal_import import IfoodPortalImportErrorORM, IfoodPortalImportORM
 from app.models.ifood_portal_import_store import IfoodPortalImportStoreORM
 from app.models.store_enums import StoreExternalProvider
@@ -197,6 +197,22 @@ class IfoodPortalImportRepository:
         )
         return list(result.scalars().all())
 
+    async def get_detected_store(
+        self,
+        *,
+        tenant_id: str,
+        import_id: str,
+        detected_store_id: str,
+    ) -> IfoodPortalImportStoreORM | None:
+        result = await self.session.execute(
+            select(IfoodPortalImportStoreORM).where(
+                IfoodPortalImportStoreORM.id == detected_store_id,
+                IfoodPortalImportStoreORM.tenant_id == tenant_id,
+                IfoodPortalImportStoreORM.import_id == import_id,
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def add_detected_store(
         self, row: IfoodPortalImportStoreORM
     ) -> IfoodPortalImportStoreORM:
@@ -204,6 +220,30 @@ class IfoodPortalImportRepository:
         await self.session.flush()
         await self.session.refresh(row)
         return row
+
+    async def save_detected_store(
+        self, row: IfoodPortalImportStoreORM
+    ) -> IfoodPortalImportStoreORM:
+        await self.session.flush()
+        await self.session.refresh(row)
+        return row
+
+    async def count_pending_mappings(self, *, tenant_id: str, import_id: str) -> int:
+        pending = [
+            IfoodPortalStoreMappingStatus.UNMAPPED.value,
+            IfoodPortalStoreMappingStatus.INACTIVE_MAPPING.value,
+            IfoodPortalStoreMappingStatus.AMBIGUOUS.value,
+        ]
+        result = await self.session.execute(
+            select(func.count())
+            .select_from(IfoodPortalImportStoreORM)
+            .where(
+                IfoodPortalImportStoreORM.tenant_id == tenant_id,
+                IfoodPortalImportStoreORM.import_id == import_id,
+                IfoodPortalImportStoreORM.mapping_status.in_(pending),
+            )
+        )
+        return int(result.scalar_one())
 
     async def find_ifood_external_identifier(
         self,

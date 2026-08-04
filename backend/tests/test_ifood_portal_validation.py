@@ -625,3 +625,23 @@ def test_get_layout_orders_required_not_all_56() -> None:
     assert layout is not None
     assert len(layout.required_columns) < 30
     assert any(c.key == "ifood_order_uuid" for c in layout.required_columns)
+    required_keys = {c.key for c in layout.required_columns}
+    assert required_keys == {
+        "ifood_order_uuid",
+        "ifood_order_short_id",
+        "external_store_id",
+        "ordered_at",
+        "status_final",
+        "items_value",
+        "total_paid_by_customer",
+    }
+    assert "logistics_product" not in required_keys
+    assert "sales_channel" not in required_keys
+
+
+def test_financial_loja_id_optional_curto_required() -> None:
+    layout = get_layout("financial_reconciliation_v1")
+    assert layout is not None
+    by_key = {c.key: c for c in layout.columns}
+    assert by_key["external_store_id_short"].required is True
+    assert by_key["external_store_id_uuid"].required is False

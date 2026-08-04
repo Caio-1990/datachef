@@ -246,10 +246,27 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - [x] `GET .../imports/{id}/stores` (`ifood_portal:read`).
 - [x] Período + `total_rows` (sem cabeçalho) + `detected_store_count`; sem parsers de fatos / Pandas / BackgroundTasks.
 - [x] Nome do arquivo não influencia o tipo.
-- [ ] Job async / parsers / UI de mapeamento → Stories **3.4+**.
+- [x] Layout mínimo revisado na Story **3.4** (campos logísticos opcionais; conciliação: só `loja_id_curto` obrigatório).
+- [ ] Job async / parsers / UI completa → Stories **3.5+**.
 
-### Story 3.4 — Job async + status
-**(ex-3.3)**  
+### Story 3.4 — Resolver lojas pendentes e continuar
+**Status:** **implementada** (2026-08-04)
+
+**Como** Admin Tenant  
+**Quero** vincular lojas externas detectadas e continuar a importação  
+**Para** sair de `awaiting_store_mapping` sem auto-create de store.
+
+**Critérios de aceite:**
+- [x] `GET .../stores` enriquecido (nome store, provider, ações, pending).
+- [x] `POST .../stores/{detected_store_id}/map` (`ifood_portal:import`); provider fixo `ifood`; external_id do detected.
+- [x] Cria / reutiliza / reativa (`reactivate_existing`) identifier; 409 se aponta outra store; store inativa 409.
+- [x] `POST .../unmap` — só desvincula o registro da importação (não desativa identifier global).
+- [x] `POST .../continue` — só com todas `mapped` + identifiers/stores ativos → `processing` (idempotente se já processing).
+- [x] Sem auto-advance após último map; sem parser/Pandas/BackgroundTasks; UI shell mantida.
+- [x] Auditoria sem dados financeiros; isolamento tenant 404.
+
+### Story 3.5 — Job async + status
+**(ex-3.4)**  
 **Como** Admin Tenant  
 **Quero** acompanhar status sem travar a UI  
 **Para** saber quando os dados estão prontos.
@@ -259,8 +276,8 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - `GET /imports/{id}` reflete estados intermediários e finais.
 - Arquivo temporário removido em estado terminal.
 
-### Story 3.5 — Histórico, erros e duplicidades (UI)
-**(ex-3.4)**  
+### Story 3.6 — Histórico, erros e duplicidades (UI)
+**(ex-3.5)**  
 **Como** Admin Tenant  
 **Quero** ver histórico, erros por linha e contagem de duplicados  
 **Para** corrigir planilhas e remapeamentos.
@@ -269,8 +286,8 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - Lista paginada na UI; detalhe de erros; contadores no resumo.
 - Duplicatas incrementam `duplicate_rows`, não necessariamente `rejected_rows`.
 
-### Story 3.6 — Retenção e auditoria
-**(ex-3.5)**  
+### Story 3.7 — Retenção e auditoria
+**(ex-3.6)**  
 **Como** auditor  
 **Quero** rastrear quem importou o quê  
 **Para** compliance mínima.
@@ -407,7 +424,7 @@ Reaper de `processing` órfão; reprocessamento seguro.
 0. **D.1** (paralelo permitido com Épico 1; não bloqueia stores)  
 1. 1.1 → 1.2 → 1.3  
 2. 2.3 → 2.4 → 2.2 → 2.1  
-3. 3.1 (persistência) → 3.2 (upload) → 3.3 → 3.4 → 3.5 → 3.6 (incl. `awaiting_store_mapping`)  
+3. 3.1 → 3.2 → 3.3 (layout) → 3.4 (mapping/continue) → 3.5 (job) → 3.6–3.7
 4. 4.1 → 4.2 (Visão Geral + operação básica)  
 5. 5.1 → 5.2  
 6. 6.1 → 6.2 (`exact` / `time_window` / `unresolved`)  

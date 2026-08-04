@@ -12,6 +12,7 @@ from app.core.rbac import Permission
 from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.ifood_portal_import import (
+    IfoodPortalContinueResponse,
     IfoodPortalDetectedStoreItem,
     IfoodPortalImportCounters,
     IfoodPortalImportDetail,
@@ -23,8 +24,12 @@ from app.schemas.ifood_portal_import import (
     IfoodPortalImportSummaryResponse,
     IfoodPortalImportUploadResponse,
     IfoodPortalImportValidateResponse,
+    IfoodPortalMapStoreRequest,
+    IfoodPortalMapStoreResponse,
+    IfoodPortalUnmapStoreResponse,
 )
 from app.services.ifood_portal_import_service import IfoodPortalImportService
+from app.services.ifood_portal_mapping_service import IfoodPortalMappingService
 from app.services.ifood_portal_upload_service import IfoodPortalUploadService
 from app.services.ifood_portal_validation_service import IfoodPortalValidationService
 
@@ -197,13 +202,83 @@ async def list_import_stores(
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_READ)),
 ) -> IfoodPortalImportStoresResponse:
-    """Lista lojas detectadas na validação. Sem endpoint de resolução nesta story."""
+    """Lista lojas detectadas (Story 3.3+) com ações conceituais (Story 3.4)."""
     import_service = IfoodPortalImportService(session)
-    validation = IfoodPortalValidationService(import_service)
-    data = await validation.list_stores(current_user, import_id)
+    mapping = IfoodPortalMappingService(import_service)
+    data = await mapping.list_stores(current_user, import_id)
     return IfoodPortalImportStoresResponse(
         import_id=data["import_id"],
         status=data["status"],
         stores=[IfoodPortalDetectedStoreItem(**s) for s in data["stores"]],
         total=data["total"],
+        pending_count=data.get("pending_count", 0),
+        pending_detected_store_ids=data.get("pending_detected_store_ids", []),
+        can_continue=data.get("can_continue", False),
     )
+
+
+@router.post(
+    "/imports/{import_id}/stores/{detected_store_id}/map",
+    response_model=IfoodPortalMapStoreResponse,
+)
+async def map_detected_store(
+    import_id: str,
+    detected_store_id: str,
+    body: IfoodPortalMapStoreRequest,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalMapStoreResponse:
+    mapping = IfoodPortalMappingService(IfoodPortalImportService(session))
+    data = await mapping.map_store(
+        current_user,
+        import_id,
+        detected_store_id,
+        store_id=body.store_id,
+        reactivate_existing=body.reactivate_existing,
+        external_name=body.external_name,
+    )
+    return IfoodPortalMapStoreResponse(
+        import_id=data["import_id"],
+        import_status=data["import_status"],
+        identifier_action=data["identifier_action"],
+        store=IfoodPortalDetectedStoreItem(**data["store"]),
+        pending_count=data.get("pending_count", 0),
+        notes=data.get("notes"),
+    )
+
+
+@router.post(
+    "/imports/{import_id}/stores/{detected_store_id}/unmap",
+    response_model=IfoodPortalUnmapStoreResponse,
+)
+async def unmap_detected_store(
+    import_id: str,
+    detected_store_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalUnmapStoreResponse:
+    """Desvincula só o registro da importação; não desativa identifier global."""
+    mapping = IfoodPortalMappingService(IfoodPortalImportService(session))
+    data = await mapping.unmap_store(current_user, import_id, detected_store_id)
+    return IfoodPortalUnmapStoreResponse(
+        import_id=data["import_id"],
+        import_status=data["import_status"],
+        store=IfoodPortalDetectedStoreItem(**data["store"]),
+        pending_count=data.get("pending_count", 0),
+        notes=data.get("notes"),
+    )
+
+
+@router.post(
+    "/imports/{import_id}/continue",
+    response_model=IfoodPortalContinueResponse,
+)
+async def continue_import(
+    import_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalContinueResponse:
+    """Avança awaiting_store_mapping → processing. Sem parser nesta story."""
+    mapping = IfoodPortalMappingService(IfoodPortalImportService(session))
+    data = await mapping.continue_import(current_user, import_id)
+    return IfoodPortalContinueResponse(**data)

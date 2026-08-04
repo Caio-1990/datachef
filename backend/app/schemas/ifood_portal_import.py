@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.ifood_portal_enums import IfoodPortalImportStatus, IfoodPortalImportType
 
@@ -101,9 +101,14 @@ class IfoodPortalDetectedStoreItem(BaseModel):
     external_store_id: str
     external_store_name: str | None = None
     store_id: str | None = None
+    store_name: str | None = None
+    store_is_active: bool | None = None
     mapping_status: str
     matched_external_identifier_id: str | None = None
+    provider: str | None = None
+    is_mapping_active: bool | None = None
     source_row_count: int = 0
+    allowed_actions: list[str] = Field(default_factory=list)
 
 
 class IfoodPortalImportValidateResponse(BaseModel):
@@ -130,3 +135,44 @@ class IfoodPortalImportStoresResponse(BaseModel):
     status: IfoodPortalImportStatus | str
     stores: list[IfoodPortalDetectedStoreItem]
     total: int
+    pending_count: int = 0
+    pending_detected_store_ids: list[str] = Field(default_factory=list)
+    can_continue: bool = False
+
+
+class IfoodPortalMapStoreRequest(BaseModel):
+    """Payload restrito — não aceita tenant_id, provider, external_store_id, import_id."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    store_id: str = Field(..., min_length=1, max_length=36)
+    reactivate_existing: bool = False
+    external_name: str | None = Field(default=None, max_length=200)
+
+
+class IfoodPortalMapStoreResponse(BaseModel):
+    import_id: str
+    import_status: IfoodPortalImportStatus | str
+    identifier_action: str
+    store: IfoodPortalDetectedStoreItem
+    pending_count: int = 0
+    notes: str | None = None
+
+
+class IfoodPortalUnmapStoreResponse(BaseModel):
+    import_id: str
+    import_status: IfoodPortalImportStatus | str
+    store: IfoodPortalDetectedStoreItem
+    pending_count: int = 0
+    notes: str | None = None
+
+
+class IfoodPortalContinueResponse(BaseModel):
+    id: str
+    status: IfoodPortalImportStatus | str
+    detected_store_count: int = 0
+    layout_version: str | None = None
+    period_start: date | None = None
+    period_end: date | None = None
+    pending_detected_store_ids: list[str] = Field(default_factory=list)
+    notes: str | None = None

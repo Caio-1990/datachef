@@ -126,10 +126,10 @@ Uma linha por `external_store_id` detectado na validação.
 | source_row_count | linhas com este ID |
 | created_at / updated_at | |
 
-**UNIQUE** `(import_id, external_store_id)`. **Não** cria `stores` nem identifiers.  
+**UNIQUE** `(import_id, external_store_id)`. **Não** cria `stores` nem identifiers na validação.  
 Mapping: tenant + provider `ifood` + external_id; ativo → mapped; inativo → inactive_mapping; ausente → unmapped.  
-**Migration:** `20260802_05_create_ifood_portal_import_stores.py`.  
-**Próximo:** endpoint/UI para resolver vínculos e continuar importação (não nesta story).
+**Story 3.4:** `POST .../map` cria/reutiliza/reativa identifier; `unmap` só limpa o registro da importação; `continue` exige todas mapped → `processing` (explícito).  
+**Migration:** `20260802_05_create_ifood_portal_import_stores.py`.
 
 ## `ifood_portal_orders`
 

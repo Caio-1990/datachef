@@ -39,18 +39,21 @@ Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` 
 **Duplicidade:** 409 se mesmo hash+tipo+tenant em status uploaded…completed*; failed/cancelled/pending não bloqueiam.  
 **Libs:** python-multipart + openpyxl (estrutura apenas). **Sem** pandas / layout / parsers de linha.
 
-## Layout / processamento (Story 3.3 — validação; parsers 3.4+)
+## Layout / validação / mapping (Stories 3.3–3.4)
 
 | Método | Path | Permissão |
 |--------|------|-----------|
 | POST | `/api/ifood-portal/imports/{import_id}/validate` | `ifood_portal:import` |
 | GET | `/api/ifood-portal/imports/{import_id}/stores` | `ifood_portal:read` |
+| POST | `/api/ifood-portal/imports/{import_id}/stores/{detected_store_id}/map` | `ifood_portal:import` |
+| POST | `/api/ifood-portal/imports/{import_id}/stores/{detected_store_id}/unmap` | `ifood_portal:import` |
+| POST | `/api/ifood-portal/imports/{import_id}/continue` | `ifood_portal:import` |
 
-**Validate:** somente `uploaded` → `validating` → `awaiting_store_mapping` \| `processing` \| `failed`.  
-`processing` = layout OK e lojas mapeadas (pronto para parser; **sem** gravar fatos nesta story).  
-Revalidação de `failed` / `awaiting_store_mapping` / outros: **409**. Arquivo permanece no storage.  
-Layouts: `orders_v1`, `financial_reconciliation_v1`, `cancellations_v1` (registry; identificação por colunas).  
-**Não nesta story:** BackgroundTasks, parsers de pedidos/conciliação/cancelamentos, endpoint de resolução de mapping, Pandas.
+**Validate:** somente `uploaded` → …  
+**Map:** somente `awaiting_store_mapping`; payload `{store_id, reactivate_existing?, external_name?}` — sem tenant/provider/external_id no body.  
+**Unmap:** remove vínculo só do detected store da importação; **não** desativa `store_external_identifiers`.  
+**Continue:** todas mapped + identifiers/stores ativos → `processing`; se já `processing`, resposta idempotente. 409 com `pending_detected_store_ids` se pendências.  
+**Não nesta story:** BackgroundTasks, parsers, UI de resolução, Pandas.
 
 ## Fora deste módulo
 

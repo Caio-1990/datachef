@@ -46,16 +46,19 @@ Classificação: `pessoal` | `operacional` | `financeira` | `identificador` | `l
 IDs de pedido (`ifood_order_uuid`, `ifood_order_short_id`) ficam em `ifood_portal_orders`.  
 `ID DA LOJA` / nome resolvem `store_id` via `store_external_identifiers` (IDs de **unidade** apenas).
 
-### Colunas obrigatórias (validação de layout)
+### Colunas obrigatórias (validação de layout — mínimo Story 3.4)
 
 | Coluna original | Campo normalizado | Tipo | Obrig. | Limpeza / validação | Destino conceitual | Classificação |
 |-----------------|-------------------|------|--------|---------------------|--------------------|---------------|
 | ID COMPLETO DO PEDIDO | ifood_order_uuid | uuid/string | sim | trim; não vazio; único no arquivo | ifood_portal_orders.ifood_order_uuid | identificador |
 | ID CURTO DO PEDIDO | ifood_order_short_id | string | sim | trim; auxiliar | ifood_portal_orders.ifood_order_short_id | identificador |
 | ID DA LOJA | external_store_id | string | sim | trim; resolver via store_external_identifiers (provider ifood) | store mapping | loja |
-| NOME DA LOJA | store_name_raw / external_name | string | sim | trim; pode alimentar external_name do mapeamento | auditoria / store_external_identifiers.external_name | loja |
 | DATA E HORA DO PEDIDO | ordered_at | datetime | sim | formato `DD/MM/YYYY HH:MM:SS` (amostra) | ifood_portal_orders.ordered_at | operacional |
 | STATUS FINAL DO PEDIDO | status_final | string | sim | enum observado: CONCLUIDO, CANCELADO, CANCELAMENTO PARCIAL | ifood_portal_orders.status_raw | operacional |
+| VALOR DOS ITENS (R$) | items_value | decimal | sim | | orders | financeira |
+| TOTAL PAGO PELO CLIENTE (R$) | total_paid_by_customer | decimal | sim | | orders | financeira |
+
+**Opcionais no layout mínimo (Story 3.4):** `NOME DA LOJA`, forma de pagamento, tipo de entrega, produto logístico, canal de venda e demais campos operacionais/promocionais.
 
 ### Colunas financeiras (preservar na 1ª importação)
 
@@ -153,8 +156,10 @@ Não afirmar que a soma de `valor` é o depósito bancário.
 | tipo_lancamento | entry_type | string | sim | | financeira |
 | descricao_lancamento | entry_description | string | sim | | financeira |
 | valor | amount | decimal | sim | sinal +/− | financeira |
-| loja_id | external_store_id_uuid | uuid/string | sim | mapeamento store | loja |
-| loja_id_curto | external_store_id_short | string | sim | mapeamento alternativo | loja |
+| loja_id | external_store_id_uuid | uuid/string | não* | mapeamento store (opcional no mínimo 3.4) | loja |
+| loja_id_curto | external_store_id_short | string | sim | mapeamento principal (mesmo formato típico de ID DA LOJA) | loja |
+
+\*Preservar quando presente; não exigir junto com `loja_id_curto` para reconhecer o layout.
 
 ### Colunas importantes (layout)
 
@@ -204,8 +209,8 @@ Não afirmar que a soma de `valor` é o depósito bancário.
 
 | Coluna original | Campo normalizado | Tipo | Obrig. | Destino | Classificação |
 |-----------------|-------------------|------|--------|---------|---------------|
-| Nome da marca | brand_name | string | sim | raw | loja |
-| Nome da loja | store_name_raw | string | sim | raw / external_name | loja |
+| Nome da marca | brand_name | string | não | raw | loja |
+| Nome da loja | store_name_raw | string | não | raw / external_name | loja |
 | Cidade | city | string | não | | operacional |
 | Estado | state | string | não | | operacional |
 | Id da loja | external_store_id | string | sim | store_external_identifiers (unidade) | loja |
@@ -216,7 +221,7 @@ Não afirmar que a soma de `valor` é o depósito bancário.
 | Status do pedido | status | string | sim | TOTAL/PARCIAL | operacional |
 | Motivo do cancelamento | reason | string | sim | | operacional |
 | Impactou o super? | impacted_super | string | não | | operacional |
-| Valor do pedido (R$) | order_value | decimal | sim | | financeira |
+| Valor do pedido (R$) | order_value | decimal | não | | financeira |
 | Valor total do cancelamento com entrega (R$) | cancellation_total_with_delivery | decimal | sim | | financeira |
 | Itens cancelados | cancelled_items | string | não | texto de itens | operacional |
 | Origem do cancelamento | origin | string | sim | CLIENTE/… | operacional |
