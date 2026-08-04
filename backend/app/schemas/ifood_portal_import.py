@@ -192,3 +192,21 @@ class IfoodPortalProcessOrdersResponse(BaseModel):
     error_code: str | None = None
     error_message: str | None = None
     notes: str | None = None
+
+
+class IfoodPortalProcessFinancialResponse(BaseModel):
+    id: str
+    status: IfoodPortalImportStatus | str
+    layout_version: str | None = None
+    parser_version: str | None = None
+    total_rows: int = 0
+    valid_rows: int = 0
+    duplicate_rows: int = 0
+    rejected_rows: int = 0
+    inserted: int = 0
+    linked_orders: int = 0
+    order_not_found: int = 0
+    no_order_reference: int = 0
+    error_code: str | None = None
+    error_message: str | None = None
+    notes: str | None = None

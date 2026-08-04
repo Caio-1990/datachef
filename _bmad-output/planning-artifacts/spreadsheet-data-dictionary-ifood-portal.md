@@ -248,8 +248,11 @@ Não afirmar que a soma de `valor` é o depósito bancário.
 
 | Fonte | Campos | Tratamento |
 |-------|--------|------------|
-| Conciliação | `cnpj` | persistir; mascarar na UI; não logar completo |
+| Conciliação | `cnpj` | **persistir mascarado** (`store_cnpj_masked`); nunca logar completo; mascarar na UI |
+| Conciliação | `pedido_detalhes` | ignorar no MVP (vazio na amostra) |
 | Pedidos | colunas de resposta/negociação com cliente | classificar pessoal; minimizar exposição em dashboards |
 | Todos | nomes de loja/marca | operacionais da rede; não publicar em docs públicos |
+
+**Semântica financeira:** soma de `valor` / composição de categorias ≠ depósito bancário / repasse efetivo. `data_repasse_esperada` ≠ pagamento efetivo (`payment_date` não inferido).
 
 Não copiar amostras para `_bmad-output` nem versionar no Git.

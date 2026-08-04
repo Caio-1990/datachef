@@ -153,15 +153,30 @@ Mapping: tenant + provider `ifood` + external_id; ativo → mapped; inativo → 
 **API:** `POST .../process-orders` — sem listagem pública nesta story.  
 **Não** escreve na tabela canônica `orders`.
 
-## `ifood_portal_financial_entries`
+## `ifood_portal_financial_entries` (Story 5.1 — implementada 2026-08-04)
 
-| Conceito | Campos |
-|----------|--------|
-| Identidade técnica da linha | `import_id` + `source_row_number` — preserva cada linha do arquivo |
-| Fingerprint de negócio | hash dos campos estáveis (tenant, store, competência, pedido, fato, tipo, descrição, valor, datas, apuração, …) — **sinaliza** possível repetição |
-| Pedido associado | `ifood_order_uuid` nullable (órfão permitido) |
+**Granularidade:** 1 linha do arquivo = 1 lançamento. Várias linhas por pedido são esperadas.
 
-**Não** eliminar automaticamente uma linha só porque o fingerprint coincide. Dedupe entre arquivos exige regra de negócio explícita e auditável.
+| Campo | Papel |
+|-------|-------|
+| import_id + source_row_number | identidade técnica UNIQUE — preserva cada linha |
+| financial_fingerprint | SHA-256 de campos estáveis; **índice sem UNIQUE** — só sinaliza |
+| competence | `date` = 1º dia do mês (YYYY-MM-01) |
+| accrual_period_start/end, expected_payout_date, billing_at | períodos/datas do layout; `payment_date` sempre null (layout sem pagamento efetivo) |
+| ifood_order_uuid / ifood_portal_order_id | vínculo opcional; órfão permitido |
+| order_link_status | `linked` \| `no_order_reference` \| `order_not_found` |
+| trigger_event / entry_type / entry_description | originais sanitizados |
+| amount (Decimal) | sinal original preservado; **não** é depósito bancário |
+| normalized_category + classification_rule_version | classificador determinístico `financial_classifier_v1` |
+| store_cnpj_masked | CNPJ mascarado; nunca completo |
+
+**Categorias:** financial_inflow, ifood_subsidy, store_promotion, ifood_fee, transaction_fee, service_fee, logistics, advertising, retention, refund, reimbursement, adjustment, cancellation, other, unclassified.
+
+**Contadores:** `valid_rows` = persistidos; `duplicate_rows` = fingerprints repetidos no arquivo (informativo, não reduz valid); `rejected_rows` = inválidas.
+
+**API:** `POST .../process-financial-reconciliation` — sem listagem/dashboard nesta story.  
+**Migration:** `20260802_07_create_ifood_portal_financial_entries.py`.  
+**Não** escreve na tabela canônica `orders`. Sem DRE/repasse.
 
 ## `ifood_portal_cancellations`
 

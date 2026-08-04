@@ -252,10 +252,22 @@ def test_fastapi_registers_import_routes() -> None:
     assert "ifood_portal_import_errors" in Base.metadata.tables
     assert "ifood_portal_import_stores" in Base.metadata.tables
     assert "ifood_portal_orders" in Base.metadata.tables
+    assert "ifood_portal_financial_entries" in Base.metadata.tables
+    assert (
+        "/api/ifood-portal/imports/{import_id}/process-financial-reconciliation"
+        in paths
+    )
 
 
 def test_no_public_status_mutation_routes() -> None:
     app = create_app()
+    allowed_post_suffixes = (
+        "/map",
+        "/unmap",
+        "/continue",
+        "/process-orders",
+        "/process-financial-reconciliation",
+    )
     for route in app.routes:
         path = getattr(route, "path", "") or ""
         methods = getattr(route, "methods", set()) or set()
@@ -265,8 +277,8 @@ def test_no_public_status_mutation_routes() -> None:
             continue  # upload Story 3.2
         if path.rstrip("/").endswith("/validate") and "POST" in methods:
             continue  # validate Story 3.3 (não muta status arbitrário via body)
-        if path.rstrip("/").endswith(("/map", "/unmap", "/continue", "/process-orders")) and "POST" in methods:
-            continue  # mapping/process Stories 3.4–4.1
+        if path.rstrip("/").endswith(allowed_post_suffixes) and "POST" in methods:
+            continue  # mapping/process Stories 3.4–5.1
         assert "PATCH" not in methods
         assert "PUT" not in methods
         assert "DELETE" not in methods

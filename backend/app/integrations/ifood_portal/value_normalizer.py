@@ -47,7 +47,7 @@ def normalize_short_id(value: object | None) -> str | None:
 
 
 def parse_money(value: object | None) -> Decimal | None:
-    """None se vazio. Raises ValueError se inválido."""
+    """None se vazio. Raises ValueError se inválido. Preserva sinal; (12,50) → negativo."""
     if value is None:
         return None
     if isinstance(value, Decimal):
@@ -60,15 +60,31 @@ def parse_money(value: object | None) -> Decimal | None:
     cleaned = _CURRENCY_JUNK.sub("", text)
     if not cleaned:
         return None
+    negative = False
+    if cleaned.startswith("(") and cleaned.endswith(")"):
+        negative = True
+        cleaned = cleaned[1:-1]
     # 1.234,56 → 1234.56 | 12,50 → 12.50 | 12.50 → 12.50
     if "," in cleaned and "." in cleaned:
         cleaned = cleaned.replace(".", "").replace(",", ".")
     elif "," in cleaned:
         cleaned = cleaned.replace(",", ".")
     try:
-        return Decimal(cleaned)
+        amount = Decimal(cleaned)
     except InvalidOperation as exc:
         raise ValueError(f"valor monetario invalido: {text[:40]}") from exc
+    return -amount if negative else amount
+
+
+def mask_cnpj(value: object | None) -> str | None:
+    """Mascarar CNPJ: mantém só dígitos finais. Não persiste completo."""
+    text = cell_to_str(value)
+    if text is None:
+        return None
+    digits = re.sub(r"\D", "", text)
+    if len(digits) < 4:
+        return "****"
+    return f"**.***.***/****-{digits[-2:]}"
 
 
 def parse_duration_minutes_to_seconds(value: object | None) -> int | None:

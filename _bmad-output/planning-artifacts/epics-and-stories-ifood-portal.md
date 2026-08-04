@@ -331,18 +331,23 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ## Épico 5 — Financeiro e conciliação
 
-### Story 5.1 — Parser financeiro
+### Story 5.1 — Parser financeiro ✅ implementada (2026-08-04)
 **Como** sistema  
 **Quero** gravar lançamentos por linha  
 **Para** conciliar custos e receitas do Portal.
 
 **Critérios de aceite:**
-- Órfãos (sem pedido) permitidos.
-- Toda linha persistida com identidade técnica `(import_id, source_row_number)`.
-- Fingerprint financeiro calculado e armazenado para **sinalizar** possíveis repetições; **não** drop automático por fingerprint igual.
-- SHA-256 do arquivo detecta reenvio do mesmo conteúdo.
-- Dedupe entre arquivos só se houver regra de negócio explícita e auditável (fora do default MVP, ou feature flag documentada).
-- Classificação mínima por fato/tipo/descrição.
+- Órfãos (sem pedido) permitidos (`order_link_status`: linked | no_order_reference | order_not_found).
+- Toda linha persistida com identidade técnica `(import_id, source_row_number)` UNIQUE.
+- Fingerprint financeiro (SHA-256) **sinaliza** possíveis repetições; **não** drop automático; `duplicate_rows` informativo.
+- SHA-256 do arquivo detecta reenvio do mesmo conteúdo (já na 3.2).
+- Dedupe entre arquivos fora do MVP.
+- Classificação determinística versionada (`financial_classifier_v1`); desconhecido → `unclassified` (ainda persiste).
+- Endpoint: `POST .../process-financial-reconciliation`.
+- Migration: `20260802_07_create_ifood_portal_financial_entries.py`.
+- Competência = `date` no 1º dia do mês. Sinal de `amount` preservado. CNPJ só mascarado.
+- **Não** calcula repasse bancário; soma de `valor` ≠ depósito. Sem write em `orders`. Sem parser de cancelamentos.
+- Limitação de concorrência: sem lock distribuído (documentada).
 
 ### Story 5.2 — KPIs financeiros
 **Como** Diretoria  

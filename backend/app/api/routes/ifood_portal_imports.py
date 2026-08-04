@@ -26,8 +26,12 @@ from app.schemas.ifood_portal_import import (
     IfoodPortalImportValidateResponse,
     IfoodPortalMapStoreRequest,
     IfoodPortalMapStoreResponse,
+    IfoodPortalProcessFinancialResponse,
     IfoodPortalProcessOrdersResponse,
     IfoodPortalUnmapStoreResponse,
+)
+from app.services.ifood_portal_financial_process_service import (
+    IfoodPortalFinancialProcessService,
 )
 from app.services.ifood_portal_import_service import IfoodPortalImportService
 from app.services.ifood_portal_mapping_service import IfoodPortalMappingService
@@ -300,3 +304,19 @@ async def process_orders(
     processor = IfoodPortalOrdersProcessService(import_service)
     data = await processor.process_orders(current_user, import_id)
     return IfoodPortalProcessOrdersResponse(**data)
+
+
+@router.post(
+    "/imports/{import_id}/process-financial-reconciliation",
+    response_model=IfoodPortalProcessFinancialResponse,
+)
+async def process_financial_reconciliation(
+    import_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalProcessFinancialResponse:
+    """Persiste lancamentos financeiros (financial_reconciliation_v1). Sem DRE/repasse."""
+    import_service = IfoodPortalImportService(session)
+    processor = IfoodPortalFinancialProcessService(import_service)
+    data = await processor.process_financial_reconciliation(current_user, import_id)
+    return IfoodPortalProcessFinancialResponse(**data)

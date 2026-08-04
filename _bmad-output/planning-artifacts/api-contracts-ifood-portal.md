@@ -49,10 +49,17 @@ Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` 
 | POST | `/api/ifood-portal/imports/{import_id}/stores/{detected_store_id}/unmap` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/continue` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/process-orders` | `ifood_portal:import` |
+| POST | `/api/ifood-portal/imports/{import_id}/process-financial-reconciliation` | `ifood_portal:import` |
 
 **Process-orders (Story 4.1):** somente `processing` + tipo `orders` + `orders_v1`; lojas mapped ativas.  
 Resultado: `completed` / `completed_with_errors` / `failed`. Sem listagem de pedidos nesta story. Sem Pandas/BackgroundTasks. Sem write em `orders`.  
 Limitação: sem lock distribuído — um processo por backend.
+
+**Process-financial-reconciliation (Story 5.1):** somente `processing` + tipo `financial_reconciliation` + `financial_reconciliation_v1`; lojas mapped ativas.  
+Persiste `ifood_portal_financial_entries` (1 linha = 1 lançamento). Órfãos permitidos. Fingerprint sinaliza duplicidade sem eliminar.  
+Classificador determinístico `financial_classifier_v1`. Competência = primeiro dia do mês.  
+**Não** calcula repasse bancário / DRE. Sem listagem financeira nesta story. Sem write em `orders`.  
+Limitação: sem lock distribuído.
 
 ## Fora deste módulo
 
