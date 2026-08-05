@@ -253,10 +253,12 @@ def test_fastapi_registers_import_routes() -> None:
     assert "ifood_portal_import_stores" in Base.metadata.tables
     assert "ifood_portal_orders" in Base.metadata.tables
     assert "ifood_portal_financial_entries" in Base.metadata.tables
+    assert "ifood_portal_cancellations" in Base.metadata.tables
     assert (
         "/api/ifood-portal/imports/{import_id}/process-financial-reconciliation"
         in paths
     )
+    assert "/api/ifood-portal/imports/{import_id}/process-cancellations" in paths
 
 
 def test_no_public_status_mutation_routes() -> None:
@@ -267,6 +269,7 @@ def test_no_public_status_mutation_routes() -> None:
         "/continue",
         "/process-orders",
         "/process-financial-reconciliation",
+        "/process-cancellations",
     )
     for route in app.routes:
         path = getattr(route, "path", "") or ""

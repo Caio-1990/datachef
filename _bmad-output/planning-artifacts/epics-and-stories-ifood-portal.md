@@ -362,7 +362,7 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ## Épico 6 — Cancelamentos
 
-### Story 6.1 — Parser e matching
+### Story 6.1 — Parser e matching ✅ implementada (2026-08-04)
 **Como** sistema  
 **Quero** importar cancelamentos e vincular ao pedido Portal  
 **Para** analisar motivos e impacto.
@@ -370,9 +370,14 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 **Critérios de aceite:**
 - Match (1) `(tenant_id, store_id, ifood_order_short_id, ordered_at)` exact → `exact`.
 - Match (2) fallback ±5 minutos somente com um candidato → `time_window`.
-- Zero ou vários candidatos → `unresolved`.
-- Persiste motivo/origem/contestação/itens/valores.
-- Não escreve em `orders`.
+- Zero ou vários candidatos → `unresolved` (persiste + warning; nunca escolhe o mais próximo).
+- Status TOTAL/PARCIAL → `cancellation_type` total/partial (não inferir pelo valor).
+- Itens cancelados = texto sanitizado (`cancelled_items_text`); **sem** tabela filha (estrutura inconsistente).
+- Fingerprint sinaliza duplicidade sem eliminar; UNIQUE `(import_id, source_row_number)`.
+- Contestação: campos opcionais; prazo inválido → warning + campo null.
+- Endpoint: `POST .../process-cancellations`. Migration: `20260802_08`.
+- **Não** infere ressarcimento; **não** escreve em `orders`; sem dashboard.
+- Limitação: sem lock distribuído.
 
 ### Story 6.2 — KPIs de cancelamentos do módulo
 **Como** Gerência  

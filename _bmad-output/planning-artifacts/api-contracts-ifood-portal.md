@@ -50,6 +50,7 @@ Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` 
 | POST | `/api/ifood-portal/imports/{import_id}/continue` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/process-orders` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/process-financial-reconciliation` | `ifood_portal:import` |
+| POST | `/api/ifood-portal/imports/{import_id}/process-cancellations` | `ifood_portal:import` |
 
 **Process-orders (Story 4.1):** somente `processing` + tipo `orders` + `orders_v1`; lojas mapped ativas.  
 Resultado: `completed` / `completed_with_errors` / `failed`. Sem listagem de pedidos nesta story. Sem Pandas/BackgroundTasks. Sem write em `orders`.  
@@ -59,6 +60,11 @@ Limitação: sem lock distribuído — um processo por backend.
 Persiste `ifood_portal_financial_entries` (1 linha = 1 lançamento). Órfãos permitidos. Fingerprint sinaliza duplicidade sem eliminar.  
 Classificador determinístico `financial_classifier_v1`. Competência = primeiro dia do mês.  
 **Não** calcula repasse bancário / DRE. Sem listagem financeira nesta story. Sem write em `orders`.  
+Limitação: sem lock distribuído.
+
+**Process-cancellations (Story 6.1):** somente `processing` + tipo `cancellations` + `cancellations_v1`.  
+Matching: `exact` → `time_window` (±5 min, 1 candidato) → `unresolved`. Sem rejeitar por unresolved.  
+Resposta inclui `matched_exact`, `matched_time_window`, `unresolved`. Sem dashboard. Sem write em `orders`.  
 Limitação: sem lock distribuído.
 
 ## Fora deste módulo

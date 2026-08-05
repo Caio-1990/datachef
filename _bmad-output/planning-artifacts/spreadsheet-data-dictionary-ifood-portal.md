@@ -240,7 +240,9 @@ Não afirmar que a soma de `valor` é o depósito bancário.
 | Motivo da impossibilidade de contestar | contest_block_reason | string | não | | operacional |
 | Status da contestação | contest_status | string | não | | operacional |
 
-**PII:** arquivo de cancelamentos da amostra **não** traz nome/telefone de consumidor; itens cancelados são descrição de produto (operacional).
+**PII:** arquivo de cancelamentos da amostra **não** traz nome/telefone de consumidor; itens cancelados são descrição de produto (operacional) — persistidos como texto sanitizado limitado (`cancelled_items_text`), sem tabela filha (estrutura inconsistente / livre).
+
+**Story 6.1:** matching exact → time_window ±5min → unresolved; fingerprint sem UNIQUE; status TOTAL/PARCIAL define tipo; sem inferência de ressarcimento.
 
 ---
 

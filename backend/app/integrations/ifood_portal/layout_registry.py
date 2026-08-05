@@ -472,7 +472,10 @@ def _cancellations_v1() -> LayoutDefinition:
         version="cancellations_v1",
         preferred_sheet_names=("Relatório de cancelamentos", "Relatorio de cancelamentos"),
         identification_notes=(
-            "Somente ID curto do pedido — matching com pedidos fica em story futura. "
+            "Somente ID curto do pedido — matching em ifood_portal_orders "
+            "(exact → time_window ±5min → unresolved). "
+            "Status TOTAL/PARCIAL define tipo de cancelamento. "
+            "Itens cancelados = texto sanitizado (sem tabela filha). "
             "total_rows exclui o cabeçalho."
         ),
         columns=(
@@ -544,6 +547,73 @@ def _cancellations_v1() -> LayoutDefinition:
                 required=False,
                 conceptual_type="string",
             ),
+            ColumnDef(
+                key="cancelled_items",
+                canonical_names=("Itens cancelados",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="shift",
+                canonical_names=("Turno",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="hour_group",
+                canonical_names=("Grupo de hora do pedido (2-2Hrs)",),
+                aliases=("Grupo de hora do pedido",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="impacted_super",
+                canonical_names=("Impactou o super?",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="negotiation_attempted",
+                canonical_names=("Teve tentativa de negociação?",),
+                aliases=("Teve tentativa de negociacao?",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="contestable",
+                canonical_names=("Cancelamento é contestável?",),
+                aliases=("Cancelamento e contestavel?",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="contest_deadline",
+                canonical_names=("Data limite para contestação",),
+                aliases=("Data limite para contestacao",),
+                required=False,
+                conceptual_type="date",
+            ),
+            ColumnDef(
+                key="store_requested_contest",
+                canonical_names=("Loja solicitou contestação?",),
+                aliases=("Loja solicitou contestacao?",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="contest_block_reason",
+                canonical_names=("Motivo da impossibilidade de contestar",),
+                required=False,
+                conceptual_type="string",
+            ),
+            ColumnDef(
+                key="contest_status",
+                canonical_names=("Status da contestação",),
+                aliases=("Status da contestacao",),
+                required=False,
+                conceptual_type="string",
+            ),
+            # city/state: operacionais; não críticos para matching — omitidos no MVP.
         ),
     )
 

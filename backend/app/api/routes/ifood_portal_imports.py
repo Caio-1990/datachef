@@ -26,9 +26,13 @@ from app.schemas.ifood_portal_import import (
     IfoodPortalImportValidateResponse,
     IfoodPortalMapStoreRequest,
     IfoodPortalMapStoreResponse,
+    IfoodPortalProcessCancellationsResponse,
     IfoodPortalProcessFinancialResponse,
     IfoodPortalProcessOrdersResponse,
     IfoodPortalUnmapStoreResponse,
+)
+from app.services.ifood_portal_cancellations_process_service import (
+    IfoodPortalCancellationsProcessService,
 )
 from app.services.ifood_portal_financial_process_service import (
     IfoodPortalFinancialProcessService,
@@ -320,3 +324,19 @@ async def process_financial_reconciliation(
     processor = IfoodPortalFinancialProcessService(import_service)
     data = await processor.process_financial_reconciliation(current_user, import_id)
     return IfoodPortalProcessFinancialResponse(**data)
+
+
+@router.post(
+    "/imports/{import_id}/process-cancellations",
+    response_model=IfoodPortalProcessCancellationsResponse,
+)
+async def process_cancellations(
+    import_id: str,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalProcessCancellationsResponse:
+    """Persiste cancelamentos (cancellations_v1) com matching em ifood_portal_orders."""
+    import_service = IfoodPortalImportService(session)
+    processor = IfoodPortalCancellationsProcessService(import_service)
+    data = await processor.process_cancellations(current_user, import_id)
+    return IfoodPortalProcessCancellationsResponse(**data)

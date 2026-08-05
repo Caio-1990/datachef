@@ -210,3 +210,21 @@ class IfoodPortalProcessFinancialResponse(BaseModel):
     error_code: str | None = None
     error_message: str | None = None
     notes: str | None = None
+
+
+class IfoodPortalProcessCancellationsResponse(BaseModel):
+    id: str
+    status: IfoodPortalImportStatus | str
+    layout_version: str | None = None
+    parser_version: str | None = None
+    total_rows: int = 0
+    valid_rows: int = 0
+    duplicate_rows: int = 0
+    rejected_rows: int = 0
+    inserted: int = 0
+    matched_exact: int = 0
+    matched_time_window: int = 0
+    unresolved: int = 0
+    error_code: str | None = None
+    error_message: str | None = None
+    notes: str | None = None

@@ -178,11 +178,30 @@ Mapping: tenant + provider `ifood` + external_id; ativo → mapped; inativo → 
 **Migration:** `20260802_07_create_ifood_portal_financial_entries.py`.  
 **Não** escreve na tabela canônica `orders`. Sem DRE/repasse.
 
-## `ifood_portal_cancellations`
+## `ifood_portal_cancellations` (Story 6.1 — implementada 2026-08-04)
 
-- `ifood_order_short_id`, `ordered_at`, `store_id`, `tenant_id`
-- Matching sem UUID: `(tenant_id, store_id, ifood_order_short_id, ordered_at)` → `exact`; fallback ±5 min se único → `time_window`; senão `unresolved`
-- Após match: FK para `ifood_portal_orders` (+ `ifood_order_uuid` resolvido)
+**Granularidade:** 1 linha = 1 ocorrência (total ou parcial). Sem UUID no arquivo.
+
+| Campo | Papel |
+|-------|-------|
+| import_id + source_row_number | identidade técnica UNIQUE |
+| cancellation_fingerprint | SHA-256 estável; índice **sem** UNIQUE |
+| ifood_order_short_id + ordered_at | matching (zeros à esquerda preservados) |
+| match_method | `exact` \| `time_window` \| `unresolved` |
+| match_time_difference_seconds | 0 no exact; abs(segundos) no time_window |
+| ifood_portal_order_id / ifood_order_uuid | preenchidos após match |
+| order_status | original TOTAL/PARCIAL |
+| cancellation_type | `total` \| `partial` (derivado do status, não do valor) |
+| cancellation_value_with_delivery | Decimal obrigatório do layout |
+| cancellation_value | null no MVP (layout sem coluna separada sem entrega) |
+| cancelled_items_text | texto sanitizado ≤1000; **sem** tabela filha |
+| contestação | is_contestable, contest_deadline, contest_status, … |
+
+**Matching:** sempre filtra tenant+store+short_id; exact → janela ±300s se 1 candidato → unresolved.  
+**Semântica:** valor cancelado com entrega ≠ ressarcimento financeiro (esse vem da conciliação).  
+**API:** `POST .../process-cancellations` — resposta com matched_exact / matched_time_window / unresolved.  
+**Migration:** `20260802_08_create_ifood_portal_cancellations.py`.  
+**Não** escreve em `orders`. Relação futura com `ifood_portal_financial_entries` não implementada.
 
 ## Relação com `orders`
 

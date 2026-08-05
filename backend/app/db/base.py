@@ -22,6 +22,7 @@ from app.models import (  # noqa: E402, F401, I001
     ifood_portal_import_store,
     ifood_portal_order,
     ifood_portal_financial_entry,
+    ifood_portal_cancellation,
     tenant,
     tenant_connector,
     user_account,
