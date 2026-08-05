@@ -48,9 +48,20 @@ Permissão API: `ifood_portal:read`. Constante preparada: `ifood_portal:import` 
 | POST | `/api/ifood-portal/imports/{import_id}/stores/{detected_store_id}/map` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/stores/{detected_store_id}/unmap` | `ifood_portal:import` |
 | POST | `/api/ifood-portal/imports/{import_id}/continue` | `ifood_portal:import` |
-| POST | `/api/ifood-portal/imports/{import_id}/process-orders` | `ifood_portal:import` |
-| POST | `/api/ifood-portal/imports/{import_id}/process-financial-reconciliation` | `ifood_portal:import` |
-| POST | `/api/ifood-portal/imports/{import_id}/process-cancellations` | `ifood_portal:import` |
+| POST | `/api/ifood-portal/imports/{import_id}/start` | `ifood_portal:import` |
+| POST | `/api/ifood-portal/imports/{import_id}/process-orders` | `ifood_portal:import` (legado/admin) |
+| POST | `/api/ifood-portal/imports/{import_id}/process-financial-reconciliation` | `ifood_portal:import` (legado/admin) |
+| POST | `/api/ifood-portal/imports/{import_id}/process-cancellations` | `ifood_portal:import` (legado/admin) |
+
+**Orquestração (Story 3.5):**  
+- Upload → `uploaded` + agenda BackgroundTasks automaticamente (se falhar o agendamento, permanece `uploaded` e usa `/start`).  
+- `POST .../start` (202): elegível `uploaded` | `awaiting_store_mapping` (mappings OK) | `processing` sem lock.  
+- Lock: `locked_at` + `run_id`; segundo start → 409 `JOB_ALREADY_ACTIVE`.  
+- Terminal (`completed`/`failed`/…) → 409 sem retry nesta story.  
+- `/continue` = alias de retomada pós-mapping (agenda parser).  
+- `/process-*` = legado; UI deve usar só `/start` + upload.  
+- Sem Redis/Celery; arquivo mantido após terminal (retenção futura).  
+- Detalhe inclui `job_active`, `run_id`, `attempt_count`, `locked_at`.
 
 **Process-orders (Story 4.1):** somente `processing` + tipo `orders` + `orders_v1`; lojas mapped ativas.  
 Resultado: `completed` / `completed_with_errors` / `failed`. Sem listagem de pedidos nesta story. Sem Pandas/BackgroundTasks. Sem write em `orders`.  

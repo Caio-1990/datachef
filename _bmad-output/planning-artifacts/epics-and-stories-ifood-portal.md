@@ -265,16 +265,22 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - [x] Sem auto-advance após último map; sem parser/Pandas/BackgroundTasks; UI shell mantida.
 - [x] Auditoria sem dados financeiros; isolamento tenant 404.
 
-### Story 3.5 — Job async + status
+### Story 3.5 — Job async + status ✅ implementada (2026-08-04)
 **(ex-3.4)**  
 **Como** Admin Tenant  
 **Quero** acompanhar status sem travar a UI  
 **Para** saber quando os dados estão prontos.
 
 **Critérios de aceite:**
-- Job via BackgroundTasks (ou equivalente in-process).
-- `GET /imports/{id}` reflete estados intermediários e finais.
-- Arquivo temporário removido em estado terminal.
+- [x] Orquestrador `IfoodPortalImportOrchestrator` + `BackgroundTasks` in-process.
+- [x] `POST .../start` (202) — endpoint unificado; upload agenda automaticamente.
+- [x] `/continue` adapta-se a alias de retomada (mappings OK → processing + agenda parser).
+- [x] Lock lógico: `run_id`, `locked_at`, `attempt_count`, `last_attempt_at` (migration `20260802_09`).
+- [x] Seleção automática: orders / financial_reconciliation / cancellations.
+- [x] `GET /imports/{id}` expõe job_active / run_id / attempt_count.
+- [x] Endpoints `/process-*` mantidos como **legado/admin** (não usar na UI).
+- [x] Arquivo **não** apagado ao terminal nesta story (retenção → Story 3.7).
+- Limitação: sem Redis/Celery; job pode perder-se em restart; 1 réplica.
 
 ### Story 3.6 — Histórico, erros e duplicidades (UI)
 **(ex-3.5)**  

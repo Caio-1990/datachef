@@ -259,6 +259,7 @@ def test_fastapi_registers_import_routes() -> None:
         in paths
     )
     assert "/api/ifood-portal/imports/{import_id}/process-cancellations" in paths
+    assert "/api/ifood-portal/imports/{import_id}/start" in paths
 
 
 def test_no_public_status_mutation_routes() -> None:
@@ -267,6 +268,7 @@ def test_no_public_status_mutation_routes() -> None:
         "/map",
         "/unmap",
         "/continue",
+        "/start",
         "/process-orders",
         "/process-financial-reconciliation",
         "/process-cancellations",

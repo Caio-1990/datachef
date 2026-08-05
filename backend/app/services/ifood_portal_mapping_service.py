@@ -281,7 +281,7 @@ class IfoodPortalMappingService:
                 "pending_detected_store_ids": [],
                 "notes": (
                     "Importacao ja em processing (idempotente). "
-                    "Nenhum parser iniciado nesta story."
+                    "Use POST .../start se o parser ainda nao rodou."
                 ),
             }
 
@@ -342,8 +342,8 @@ class IfoodPortalMappingService:
             "period_end": parent.period_end,
             "pending_detected_store_ids": [],
             "notes": (
-                "processing = validado e lojas vinculadas; pronto para parser futuro. "
-                "Nenhum fato analitico gravado."
+                "Mappings OK; status processing; parser agendado via "
+                "POST .../continue ou /start (Story 3.5)."
             ),
         }
 

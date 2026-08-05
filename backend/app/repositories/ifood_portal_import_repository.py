@@ -168,6 +168,68 @@ class IfoodPortalImportRepository:
         await self.session.refresh(row)
         return row
 
+    async def try_acquire_orchestration_lock(
+        self,
+        *,
+        import_id: str,
+        tenant_id: str,
+        run_id: str,
+        eligible_statuses: tuple[str, ...],
+    ) -> IfoodPortalImportORM | None:
+        """
+        Lock lógico: UPDATE condicional onde locked_at IS NULL.
+        Retorna a linha se adquiriu; None se conflito.
+        """
+        from datetime import UTC, datetime
+
+        from sqlalchemy import update
+
+        now = datetime.now(UTC)
+        stmt = (
+            update(IfoodPortalImportORM)
+            .where(
+                IfoodPortalImportORM.id == import_id,
+                IfoodPortalImportORM.tenant_id == tenant_id,
+                IfoodPortalImportORM.locked_at.is_(None),
+                IfoodPortalImportORM.status.in_(eligible_statuses),
+            )
+            .values(
+                run_id=run_id,
+                locked_at=now,
+                last_attempt_at=now,
+                attempt_count=IfoodPortalImportORM.attempt_count + 1,
+            )
+        )
+        result = await self.session.execute(stmt)
+        if result.rowcount != 1:
+            return None
+        await self.session.flush()
+        return await self.get_by_id_and_tenant(import_id, tenant_id)
+
+    async def release_orchestration_lock(
+        self,
+        *,
+        import_id: str,
+        tenant_id: str,
+        run_id: str | None = None,
+    ) -> None:
+        """Libera lock. Se run_id informado, só libera se coincidir."""
+        from sqlalchemy import update
+
+        conditions = [
+            IfoodPortalImportORM.id == import_id,
+            IfoodPortalImportORM.tenant_id == tenant_id,
+        ]
+        if run_id is not None:
+            conditions.append(IfoodPortalImportORM.run_id == run_id)
+        stmt = (
+            update(IfoodPortalImportORM)
+            .where(*conditions)
+            .values(locked_at=None)
+        )
+        await self.session.execute(stmt)
+        await self.session.flush()
+
     async def add_error(self, error: IfoodPortalImportErrorORM) -> IfoodPortalImportErrorORM:
         self.session.add(error)
         await self.session.flush()

@@ -96,9 +96,10 @@ Controle de cada tentativa de importação (**sem** blob do arquivo).
 **Transições:** centralizadas em `IfoodPortalImportService.transition_status` (ver `ALLOWED_STATUS_TRANSITIONS`).  
 **SHA-256:** índice `(tenant_id, import_type, file_sha256)` **não** UNIQUE — dedupe na service (Story 3.2): bloqueia se status ∈ uploaded…completed*; **não** bloqueia pending/failed/cancelled.  
 **storage_key** (Story 3.2): caminho relativo `{tenant_id}/{import_id}/source.xlsx` sob `IFOOD_PORTAL_UPLOAD_ROOT`; **não** retornar na API.  
+**Orquestração (Story 3.5):** `run_id`, `locked_at`, `attempt_count`, `last_attempt_at` — lock lógico in-process; `job_active` = `locked_at IS NOT NULL`. Migration `20260802_09`. Arquivo **não** removido ao terminal nesta story.  
 **awaiting_store_mapping:** import pausa até vínculo via `/api/stores` (Story 3.3+).  
-**Migration:** `20260802_03` (+ `20260802_04` storage_key; `20260802_05` import_stores).  
-**API:** GET leitura (3.1); POST upload (3.2); POST validate + GET stores (3.3).
+**Migration:** `20260802_03` (+ `20260802_04` storage_key; `20260802_05` import_stores; `20260802_09` lock).  
+**API:** GET leitura (3.1); POST upload (3.2); POST validate + GET stores (3.3); POST start/continue (3.5).
 
 ## `ifood_portal_import_errors` (Story 3.1)
 

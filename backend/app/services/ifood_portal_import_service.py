@@ -53,6 +53,11 @@ def _import_dict(row: IfoodPortalImportORM) -> dict[str, Any]:
         "error_code": row.error_code,
         "error_message": row.error_message,
         "parser_version": row.parser_version,
+        "run_id": row.run_id,
+        "locked_at": row.locked_at,
+        "attempt_count": row.attempt_count,
+        "last_attempt_at": row.last_attempt_at,
+        "job_active": row.locked_at is not None,
         "created_at": row.created_at,
         "updated_at": row.updated_at,
     }

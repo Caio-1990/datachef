@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_permission
@@ -29,6 +29,7 @@ from app.schemas.ifood_portal_import import (
     IfoodPortalProcessCancellationsResponse,
     IfoodPortalProcessFinancialResponse,
     IfoodPortalProcessOrdersResponse,
+    IfoodPortalStartResponse,
     IfoodPortalUnmapStoreResponse,
 )
 from app.services.ifood_portal_cancellations_process_service import (
@@ -36,6 +37,10 @@ from app.services.ifood_portal_cancellations_process_service import (
 )
 from app.services.ifood_portal_financial_process_service import (
     IfoodPortalFinancialProcessService,
+)
+from app.services.ifood_portal_import_orchestrator import (
+    IfoodPortalImportOrchestrator,
+    run_orchestration_job,
 )
 from app.services.ifood_portal_import_service import IfoodPortalImportService
 from app.services.ifood_portal_mapping_service import IfoodPortalMappingService
@@ -71,8 +76,23 @@ def _to_detail(data: dict) -> IfoodPortalImportDetail:
         error_code=data["error_code"],
         error_message=data["error_message"],
         parser_version=data["parser_version"],
+        run_id=data.get("run_id"),
+        locked_at=data.get("locked_at"),
+        attempt_count=data.get("attempt_count") or 0,
+        last_attempt_at=data.get("last_attempt_at"),
+        job_active=bool(data.get("job_active")),
         created_at=data["created_at"],
         updated_at=data["updated_at"],
+    )
+
+
+def _schedule(background_tasks: BackgroundTasks, *, prepared: dict, actor: User) -> None:
+    background_tasks.add_task(
+        run_orchestration_job,
+        tenant_id=actor.tenant_id,
+        import_id=prepared["id"],
+        user_id=actor.id,
+        run_id=prepared["run_id"],
     )
 
 
@@ -92,6 +112,7 @@ async def imports_summary(
     status_code=status.HTTP_201_CREATED,
 )
 async def upload_import(
+    background_tasks: BackgroundTasks,
     import_type: str = Form(...),
     file: UploadFile = File(...),
     session: AsyncSession = Depends(get_db_session),
@@ -104,7 +125,28 @@ async def upload_import(
         import_type=import_type,
         file=file,
     )
-    return IfoodPortalImportUploadResponse(**data)
+    scheduled = False
+    run_id = None
+    message = None
+    if data["status"] == "uploaded":
+        try:
+            orch = IfoodPortalImportOrchestrator(import_service)
+            prepared = await orch.prepare_start(current_user, data["id"])
+            _schedule(background_tasks, prepared=prepared, actor=current_user)
+            scheduled = True
+            run_id = prepared["run_id"]
+            message = prepared["message"]
+        except Exception:  # noqa: BLE001
+            message = (
+                "Upload concluido; orquestracao nao agendada automaticamente. "
+                "Use POST .../start."
+            )
+    return IfoodPortalImportUploadResponse(
+        **data,
+        orchestration_scheduled=scheduled,
+        run_id=run_id,
+        message=message,
+    )
 
 
 @router.get("/imports", response_model=IfoodPortalImportListResponse)
@@ -285,13 +327,34 @@ async def unmap_detected_store(
 )
 async def continue_import(
     import_id: str,
+    background_tasks: BackgroundTasks,
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
 ) -> IfoodPortalContinueResponse:
-    """Avança awaiting_store_mapping → processing. Sem parser nesta story."""
-    mapping = IfoodPortalMappingService(IfoodPortalImportService(session))
-    data = await mapping.continue_import(current_user, import_id)
+    """Alias de retomada: mappings OK → processing + agenda parser (Story 3.5)."""
+    orch = IfoodPortalImportOrchestrator(IfoodPortalImportService(session))
+    data = await orch.resume_from_awaiting(current_user, import_id)
+    if data.get("orchestration_scheduled") and data.get("run_id"):
+        _schedule(background_tasks, prepared=data, actor=current_user)
     return IfoodPortalContinueResponse(**data)
+
+
+@router.post(
+    "/imports/{import_id}/start",
+    response_model=IfoodPortalStartResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def start_import(
+    import_id: str,
+    background_tasks: BackgroundTasks,
+    session: AsyncSession = Depends(get_db_session),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
+) -> IfoodPortalStartResponse:
+    """Agenda orquestração (validação e/ou parser). Não aguarda conclusão."""
+    orch = IfoodPortalImportOrchestrator(IfoodPortalImportService(session))
+    prepared = await orch.prepare_start(current_user, import_id)
+    _schedule(background_tasks, prepared=prepared, actor=current_user)
+    return IfoodPortalStartResponse(**prepared)
 
 
 @router.post(
@@ -303,7 +366,7 @@ async def process_orders(
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
 ) -> IfoodPortalProcessOrdersResponse:
-    """Persiste pedidos do Portal (orders_v1). Sem BackgroundTasks; sem write em orders."""
+    """LEGADO/admin — preferir POST .../start. Mantido para testes e diagnóstico."""
     import_service = IfoodPortalImportService(session)
     processor = IfoodPortalOrdersProcessService(import_service)
     data = await processor.process_orders(current_user, import_id)
@@ -319,7 +382,7 @@ async def process_financial_reconciliation(
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
 ) -> IfoodPortalProcessFinancialResponse:
-    """Persiste lancamentos financeiros (financial_reconciliation_v1). Sem DRE/repasse."""
+    """LEGADO/admin — preferir POST .../start. Mantido para testes e diagnóstico."""
     import_service = IfoodPortalImportService(session)
     processor = IfoodPortalFinancialProcessService(import_service)
     data = await processor.process_financial_reconciliation(current_user, import_id)
@@ -335,7 +398,7 @@ async def process_cancellations(
     session: AsyncSession = Depends(get_db_session),
     current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_IMPORT)),
 ) -> IfoodPortalProcessCancellationsResponse:
-    """Persiste cancelamentos (cancellations_v1) com matching em ifood_portal_orders."""
+    """LEGADO/admin — preferir POST .../start. Mantido para testes e diagnóstico."""
     import_service = IfoodPortalImportService(session)
     processor = IfoodPortalCancellationsProcessService(import_service)
     data = await processor.process_cancellations(current_user, import_id)
