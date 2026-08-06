@@ -88,6 +88,49 @@ class Settings(BaseSettings):
             "Producao deve montar volume persistente. Env: IFOOD_PORTAL_UPLOAD_ROOT"
         ),
     )
+    # Story 3.7 — retenção (dias/horas/minutos). Não hardcodar nos services.
+    ifood_portal_retention_completed_days: int = Field(
+        default=30,
+        ge=1,
+        le=3650,
+        description="Dias de retenção do XLSX apos completed. Env: IFOOD_PORTAL_RETENTION_COMPLETED_DAYS",
+    )
+    ifood_portal_retention_completed_with_errors_days: int = Field(
+        default=30,
+        ge=1,
+        le=3650,
+        description=(
+            "Dias de retenção apos completed_with_errors. "
+            "Env: IFOOD_PORTAL_RETENTION_COMPLETED_WITH_ERRORS_DAYS"
+        ),
+    )
+    ifood_portal_retention_failed_days: int = Field(
+        default=30,
+        ge=1,
+        le=3650,
+        description="Dias de retenção apos failed. Env: IFOOD_PORTAL_RETENTION_FAILED_DAYS",
+    )
+    ifood_portal_retention_cancelled_days: int = Field(
+        default=7,
+        ge=1,
+        le=3650,
+        description="Dias de retenção apos cancelled. Env: IFOOD_PORTAL_RETENTION_CANCELLED_DAYS",
+    )
+    ifood_portal_orphan_file_retention_hours: int = Field(
+        default=24,
+        ge=1,
+        le=720,
+        description=(
+            "Horas antes de limpar arquivos/dirs orfaos no upload root. "
+            "Env: IFOOD_PORTAL_ORPHAN_FILE_RETENTION_HOURS"
+        ),
+    )
+    ifood_portal_stale_lock_minutes: int = Field(
+        default=60,
+        ge=1,
+        le=10080,
+        description="Minutos para considerar lock de orquestracao stale. Env: IFOOD_PORTAL_STALE_LOCK_MINUTES",
+    )
 
     model_config = SettingsConfigDict(
         env_file=".env",

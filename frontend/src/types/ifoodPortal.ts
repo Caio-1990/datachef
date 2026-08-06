@@ -81,6 +81,9 @@ export interface IfoodPortalImportDetail {
   attempt_count: number;
   last_attempt_at: string | null;
   job_active: boolean;
+  storage_status: string | null;
+  retention_until: string | null;
+  file_deleted_at: string | null;
   created_at: string;
   updated_at: string;
 }

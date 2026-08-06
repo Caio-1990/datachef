@@ -36,6 +36,15 @@ class IfoodPortalStoreMappingStatus(StrEnum):
     AMBIGUOUS = "ambiguous"  # reservado; constraint atual torna improvável
 
 
+class IfoodPortalStorageStatus(StrEnum):
+    """Estado do arquivo físico no upload root (Story 3.7). Sem path na API."""
+
+    AVAILABLE = "available"
+    MISSING = "missing"
+    DELETED = "deleted"
+    DELETE_FAILED = "delete_failed"
+
+
 # Transições permitidas (service). Destino `failed` / `cancelled` documentados à parte.
 ALLOWED_STATUS_TRANSITIONS: dict[IfoodPortalImportStatus, frozenset[IfoodPortalImportStatus]] = {
     IfoodPortalImportStatus.PENDING: frozenset(

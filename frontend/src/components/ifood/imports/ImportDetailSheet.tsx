@@ -49,6 +49,7 @@ import {
   formatFileSizeBytes,
   formatPeriodRange,
   maskFileSha256,
+  describeStorageAvailability,
   translateIfoodPortalType,
   translateMappingStatus,
 } from "@/utils/ifoodPortalLabels";
@@ -614,6 +615,14 @@ function ImportDetailBody({ detail }: { detail: IfoodPortalImportDetail }) {
       <DetailField label="Início" value={formatDateTimePt(detail.started_at)} />
       <DetailField label="Conclusão" value={formatDateTimePt(detail.completed_at)} />
       <DetailField label="Tentativas" value={String(detail.attempt_count ?? 0)} />
+      <DetailField
+        label="Disponibilidade do arquivo"
+        value={describeStorageAvailability({
+          storage_status: detail.storage_status,
+          retention_until: detail.retention_until,
+          file_deleted_at: detail.file_deleted_at,
+        })}
+      />
       <DetailField label="Linhas totais" value={String(detail.counters.total_rows)} />
       <DetailField label="Válidas" value={String(detail.counters.valid_rows)} />
       <DetailField label="Rejeitadas" value={String(detail.counters.rejected_rows)} />

@@ -32,8 +32,23 @@ export const IFOOD_PORTAL_STATUS_OPTIONS: { value: IfoodPortalImportStatus; labe
     label: IFOOD_PORTAL_STATUS_LABELS[value],
   }));
 
-/** Espelha `ifood_portal:import` (ROLE_PERMISSIONS) até a API expor actions. */
-export function canImportIfoodPortal(role: string | undefined | null): boolean {
+/** Espelha `ifood_portal:import` via allowed_permissions; fallback por role se API antiga. */
+export function canImportIfoodPortal(
+  permissionsOrRole:
+    | { allowed_permissions?: string[] | null; role?: string | null }
+    | string
+    | null
+    | undefined,
+): boolean {
+  if (permissionsOrRole == null) return false;
+  if (typeof permissionsOrRole === "string") {
+    return permissionsOrRole === "dev_admin_global" || permissionsOrRole === "admin_tenant";
+  }
+  const actions = permissionsOrRole.allowed_permissions;
+  if (Array.isArray(actions) && actions.length > 0) {
+    return actions.includes("ifood_portal:import");
+  }
+  const role = permissionsOrRole.role;
   return role === "dev_admin_global" || role === "admin_tenant";
 }
 
@@ -109,4 +124,29 @@ export function translateMappingStatus(status: string | null | undefined): strin
     default:
       return status ?? "—";
   }
+}
+
+/** Mensagem de negócio sobre o arquivo (sem path). */
+export function describeStorageAvailability(detail: {
+  storage_status?: string | null;
+  retention_until?: string | null;
+  file_deleted_at?: string | null;
+}): string {
+  const status = detail.storage_status;
+  if (status === "deleted" || detail.file_deleted_at) {
+    return "Arquivo removido conforme política de retenção.";
+  }
+  if (status === "missing") {
+    return "Arquivo indisponível.";
+  }
+  if (status === "delete_failed") {
+    return "Falha ao remover o arquivo; nova tentativa na próxima limpeza.";
+  }
+  if (detail.retention_until) {
+    return `Arquivo disponível até ${formatDateTimePt(detail.retention_until)}.`;
+  }
+  if (status === "available") {
+    return "Arquivo disponível.";
+  }
+  return "—";
 }

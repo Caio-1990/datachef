@@ -11,7 +11,7 @@ const IFOOD_ROUTES = [
   "/ifood/importacoes",
 ] as const;
 
-/** Espelha permission_service.py — fallback se GET /api/permissions/me falhar (ex.: migracao pendente). */
+/** Espelha permission_service.py + ROLE_PERMISSIONS — fallback se GET /api/permissions/me falhar. */
 const BY_ROLE: Record<string, MyPermissionsResponse> = {
   dev_admin_global: {
     role: "dev_admin_global",
@@ -27,6 +27,18 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/configuracoes",
       "/integracoes",
     ],
+    allowed_permissions: [
+      "tenant:create",
+      "user:manage",
+      "dashboard:view",
+      "operations:view",
+      "system:admin",
+      "store:read",
+      "store:write",
+      "store:manage_external_identifiers",
+      "ifood_portal:read",
+      "ifood_portal:import",
+    ],
   },
   admin_tenant: {
     role: "admin_tenant",
@@ -41,6 +53,16 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       ...IFOOD_ROUTES,
       "/configuracoes",
     ],
+    allowed_permissions: [
+      "user:manage",
+      "dashboard:view",
+      "operations:view",
+      "store:read",
+      "store:write",
+      "store:manage_external_identifiers",
+      "ifood_portal:read",
+      "ifood_portal:import",
+    ],
   },
   diretoria: {
     role: "diretoria",
@@ -54,6 +76,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/cancelamentos",
       ...IFOOD_ROUTES,
     ],
+    allowed_permissions: ["dashboard:view", "store:read", "ifood_portal:read"],
   },
   gerencia: {
     role: "gerencia",
@@ -67,12 +90,19 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "/cancelamentos",
       ...IFOOD_ROUTES,
     ],
+    allowed_permissions: [
+      "dashboard:view",
+      "operations:view",
+      "store:read",
+      "ifood_portal:read",
+    ],
   },
   operacional: {
     role: "operacional",
     role_id: 5,
     allowed_pages: ["pedidos", "dashboard"],
     allowed_routes: ["/pedidos", "/dashboard"],
+    allowed_permissions: ["dashboard:view", "operations:view"],
   },
 };
 
@@ -83,6 +113,7 @@ export function fallbackPermissionsForRole(role: string): MyPermissionsResponse 
       role_id: 0,
       allowed_pages: ["pedidos"],
       allowed_routes: ["/pedidos"],
+      allowed_permissions: [],
     }
   );
 }

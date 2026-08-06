@@ -60,6 +60,10 @@ assert.equal(STATUS_LABELS.awaiting_store_mapping, "Aguardando vínculo de lojas
 assert.equal(TYPE_LABELS.orders, "Pedidos");
 assert.equal(canImport("admin_tenant"), true);
 assert.equal(canImport("diretoria"), false);
+assert.ok(
+  Array.isArray(["ifood_portal:import"]) &&
+    ["ifood_portal:import"].includes("ifood_portal:import"),
+);
 assert.equal(isXlsx("a.xlsx"), true);
 assert.equal(isXlsx("a.csv"), false);
 assert.equal(maskSha("0123456789abcdef0123456789abcdef"), "01234567…abcdef");

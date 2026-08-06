@@ -86,6 +86,18 @@ class IfoodPortalImportORM(Base):
     last_attempt_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Story 3.7 — retenção / storage (sem path absoluto na API).
+    storage_status: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    retention_until: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True, index=True
+    )
+    file_deleted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    file_delete_reason: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    cleanup_last_checked_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

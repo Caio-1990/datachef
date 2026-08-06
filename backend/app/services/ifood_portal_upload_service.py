@@ -13,10 +13,19 @@ from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from app.core.settings import Settings, get_settings
-from app.models.ifood_portal_enums import IfoodPortalImportStatus, IfoodPortalImportType
+from app.models.ifood_portal_enums import (
+    IfoodPortalImportStatus,
+    IfoodPortalImportType,
+    IfoodPortalStorageStatus,
+)
 from app.models.user import User
 from app.services.audit_service import AuditService
 from app.services.ifood_portal_import_service import IfoodPortalImportService
+from app.services.ifood_portal_path_security import (
+    UnsafeStoragePathError,
+    resolve_upload_root,
+    safe_resolve_under_root,
+)
 
 _CHUNK_SIZE = 1024 * 1024
 _FILENAME_MAX = 200
@@ -38,11 +47,13 @@ def build_storage_key(*, tenant_id: str, import_id: str) -> str:
 
 
 def resolve_storage_path(settings: Settings, storage_key: str) -> Path:
-    root = Path(settings.ifood_portal_upload_root).resolve()
-    target = (root / storage_key).resolve()
-    if not str(target).startswith(str(root)):
-        raise ValueError("storage_key invalida")
-    return target
+    try:
+        return safe_resolve_under_root(
+            resolve_upload_root(settings.ifood_portal_upload_root),
+            storage_key,
+        )
+    except UnsafeStoragePathError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 def validate_xlsx_structure(path: Path) -> None:
@@ -101,9 +112,12 @@ def validate_xlsx_structure(path: Path) -> None:
 
 
 def cleanup_import_dir(settings: Settings, *, tenant_id: str, import_id: str) -> None:
-    root = Path(settings.ifood_portal_upload_root).resolve()
-    folder = (root / tenant_id / import_id).resolve()
-    if str(folder).startswith(str(root)) and folder.exists():
+    try:
+        root = resolve_upload_root(settings.ifood_portal_upload_root)
+        folder = safe_resolve_under_root(root, f"{tenant_id}/{import_id}")
+    except UnsafeStoragePathError:
+        return
+    if folder.exists() and folder.is_dir():
         shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -280,6 +294,7 @@ class IfoodPortalUploadService:
             row.storage_key = storage_key
             row.file_sha256 = file_sha256
             row.file_size_bytes = size
+            row.storage_status = IfoodPortalStorageStatus.AVAILABLE.value
             await self.repository.save(row)
             row = await self.import_service.transition_status(
                 row, IfoodPortalImportStatus.UPLOADED

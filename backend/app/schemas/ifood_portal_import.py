@@ -60,6 +60,9 @@ class IfoodPortalImportDetail(BaseModel):
     attempt_count: int = 0
     last_attempt_at: datetime | None = None
     job_active: bool = False
+    storage_status: str | None = None
+    retention_until: datetime | None = None
+    file_deleted_at: datetime | None = None
     created_at: datetime
     updated_at: datetime
 

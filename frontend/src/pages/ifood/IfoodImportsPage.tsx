@@ -47,7 +47,7 @@ export default function IfoodImportsPage() {
   const api = useApiService();
   const queryClient = useQueryClient();
   const allowedRoutes = permissions?.allowed_routes ?? [];
-  const canImport = canImportIfoodPortal(user?.role ?? permissions?.role);
+  const canImport = canImportIfoodPortal(permissions ?? { role: user?.role });
 
   const [uploadOpen, setUploadOpen] = useState(false);
   const [selectedImportId, setSelectedImportId] = useState<string | null>(null);

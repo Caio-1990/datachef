@@ -303,14 +303,30 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ### Story 3.7 — Retenção e auditoria
 **(ex-3.6)**  
-**Como** auditor  
-**Quero** rastrear quem importou o quê  
-**Para** compliance mínima.
+**Status:** **implementada** (2026-08-05)
+
+**Como** auditor / Dev Global  
+**Quero** reter temporariamente XLSX, limpar com segurança e auditar  
+**Para** compliance mínima sem apagar dados analíticos.
 
 **Critérios de aceite:**
-- `uploaded_by_user_id`, hash, parser_version, contagens persistidos.
-- Evento em `audit_log` (ou equivalente).
-- Blob não permanece após terminal.
+- [x] Settings: `IFOOD_PORTAL_RETENTION_*_DAYS`, `ORPHAN_FILE_RETENTION_HOURS`, `STALE_LOCK_MINUTES` (defaults 30/30/30/7/24h/60m).
+- [x] Campos: `storage_status`, `retention_until`, `file_deleted_at`, `file_delete_reason`, `cleanup_last_checked_at` (migration `20260802_10`).
+- [x] Terminal → calcula `retention_until` via `apply_terminal_retention` (centralizado em `transition_status`); **não** apaga no parser/orchestrator.
+- [x] `IfoodPortalRetentionService` + `POST /api/ifood-portal/maintenance/cleanup` (`system:admin` / Dev Global; Admin Tenant **não**).
+- [x] `dry_run`, limite, órfãos, missing, delete_failed, path security (sem symlink externo / traversal).
+- [x] `POST .../release-stale-lock` (Dev Global); não inicia parser.
+- [x] Auditoria: file.deleted/missing/delete_failed, orphan.deleted, lock.stale_detected/released, cleanup.executed.
+- [x] API detalhe expõe `storage_status` / `retention_until` / `file_deleted_at` (sem path).
+- [x] UI: disponibilidade do arquivo; botão import via `allowed_permissions` contém `ifood_portal:import`.
+- [x] Produção: montar volume em `IFOOD_PORTAL_UPLOAD_ROOT`. Agendamento diário futuro via worker (não nesta story).
+- [x] `uploaded_by_user_id`, hash, parser_version, contagens já persistidos (stories anteriores).
+
+---
+
+## Épico 3 — status
+
+**Concluído** (Stories 3.1–3.7). Retenção automática agendada e object storage ficam para evolução.
 
 ---
 

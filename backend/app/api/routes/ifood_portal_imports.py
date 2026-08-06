@@ -81,6 +81,9 @@ def _to_detail(data: dict) -> IfoodPortalImportDetail:
         attempt_count=data.get("attempt_count") or 0,
         last_attempt_at=data.get("last_attempt_at"),
         job_active=bool(data.get("job_active")),
+        storage_status=data.get("storage_status"),
+        retention_until=data.get("retention_until"),
+        file_deleted_at=data.get("file_deleted_at"),
         created_at=data["created_at"],
         updated_at=data["updated_at"],
     )

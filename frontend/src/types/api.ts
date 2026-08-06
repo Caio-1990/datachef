@@ -375,4 +375,6 @@ export interface MyPermissionsResponse {
   role_id: number;
   allowed_pages: string[];
   allowed_routes: string[];
+  /** Ações RBAC (ex.: ifood_portal:import). Story 3.7. */
+  allowed_permissions?: string[];
 }

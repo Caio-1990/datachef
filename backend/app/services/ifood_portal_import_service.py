@@ -23,6 +23,8 @@ from app.models.ifood_portal_import import (
 )
 from app.models.user import User
 from app.repositories.ifood_portal_import_repository import IfoodPortalImportRepository
+from app.services.ifood_portal_retention_service import apply_terminal_retention
+from app.core.settings import get_settings
 
 
 class InvalidImportStatusTransitionError(ValueError):
@@ -58,6 +60,10 @@ def _import_dict(row: IfoodPortalImportORM) -> dict[str, Any]:
         "attempt_count": row.attempt_count,
         "last_attempt_at": row.last_attempt_at,
         "job_active": row.locked_at is not None,
+        "storage_status": row.storage_status,
+        "retention_until": row.retention_until,
+        "file_deleted_at": row.file_deleted_at,
+        "file_delete_reason": row.file_delete_reason,
         "created_at": row.created_at,
         "updated_at": row.updated_at,
     }
@@ -231,6 +237,7 @@ class IfoodPortalImportService:
             row.started_at = datetime.now(UTC)
         if nxt in TERMINAL_STATUSES:
             row.completed_at = datetime.now(UTC)
+            apply_terminal_retention(row, get_settings())
         if error_code is not None:
             row.error_code = error_code[:80]
         if error_message is not None:
