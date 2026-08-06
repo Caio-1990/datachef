@@ -49,6 +49,17 @@ import type {
   IfoodPortalFinancialTrend,
   IfoodPortalUnclassifiedSummary,
 } from "@/types/ifoodFinancial";
+import type {
+  IfoodPortalCancellationByStore,
+  IfoodPortalCancellationContestability,
+  IfoodPortalCancellationEntriesPage,
+  IfoodPortalCancellationMatching,
+  IfoodPortalCancellationOrigins,
+  IfoodPortalCancellationQueryParams,
+  IfoodPortalCancellationReasons,
+  IfoodPortalCancellationSummary,
+  IfoodPortalCancellationTrend,
+} from "@/types/ifoodCancellations";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -372,6 +383,48 @@ export function createApiService(apiRequest: ServiceRequest) {
         `/api/ifood-portal/financial/unclassified-summary?${buildFinancialQuery(params)}`,
       );
     },
+
+    // --- iFood Portal cancellation analytics (Story 6.2) ---
+    fetchIfoodPortalCancellationSummary(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationSummary>(
+        `/api/ifood-portal/cancellations/summary?${buildCancellationQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalCancellationTrend(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationTrend>(
+        `/api/ifood-portal/cancellations/trend?${buildCancellationQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalCancellationReasons(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationReasons>(
+        `/api/ifood-portal/cancellations/reasons?${buildCancellationQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalCancellationOrigins(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationOrigins>(
+        `/api/ifood-portal/cancellations/origins?${buildCancellationQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalCancellationMatching(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationMatching>(
+        `/api/ifood-portal/cancellations/matching?${buildCancellationQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalCancellationContestability(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationContestability>(
+        `/api/ifood-portal/cancellations/contestability?${buildCancellationQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalCancellationByStore(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationByStore>(
+        `/api/ifood-portal/cancellations/by-store?${buildCancellationQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalCancellationEntries(params: IfoodPortalCancellationQueryParams = {}) {
+      return apiRequest<IfoodPortalCancellationEntriesPage>(
+        `/api/ifood-portal/cancellations/entries?${buildCancellationQuery(params)}`,
+      );
+    },
   };
 }
 
@@ -384,6 +437,22 @@ function buildFinancialQuery(params: IfoodPortalFinancialQueryParams) {
   if (params.order_link_status) query.set("order_link_status", params.order_link_status);
   if (params.entry_type) query.set("entry_type", params.entry_type);
   if (params.group_by) query.set("group_by", params.group_by);
+  if (params.limit != null) query.set("limit", String(params.limit));
+  if (params.offset != null) query.set("offset", String(params.offset));
+  return query.toString();
+}
+
+function buildCancellationQuery(params: IfoodPortalCancellationQueryParams) {
+  const query = new URLSearchParams();
+  if (params.ordered_from) query.set("ordered_from", params.ordered_from);
+  if (params.ordered_to) query.set("ordered_to", params.ordered_to);
+  if (params.store_id) query.set("store_id", params.store_id);
+  if (params.cancellation_type) query.set("cancellation_type", params.cancellation_type);
+  if (params.match_method) query.set("match_method", params.match_method);
+  if (params.is_contestable != null) query.set("is_contestable", String(params.is_contestable));
+  if (params.contest_status) query.set("contest_status", params.contest_status);
+  if (params.reason) query.set("reason", params.reason);
+  if (params.origin) query.set("origin", params.origin);
   if (params.limit != null) query.set("limit", String(params.limit));
   if (params.offset != null) query.set("offset", String(params.offset));
   return query.toString();

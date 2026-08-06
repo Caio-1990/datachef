@@ -4,13 +4,14 @@ import { IfoodTabNav } from "@/components/ifood/IfoodTabNav";
 import { getIfoodTabByPath } from "@/components/ifood/ifoodTabs";
 import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { useAuth } from "@/contexts/AuthContext";
+import IfoodCancellationsPage from "@/pages/ifood/IfoodCancellationsPage";
 import IfoodFinancialPage from "@/pages/ifood/IfoodFinancialPage";
 import IfoodImportsPage from "@/pages/ifood/IfoodImportsPage";
 import { Navigate, useLocation } from "react-router-dom";
 
 /**
  * Shell das áreas do módulo iFood.
- * Importações (3.6) e Financeiro (5.2) funcionais; demais abas: empty até KPIs.
+ * Importações (3.6), Financeiro (5.2) e Cancelamentos (6.2) funcionais; demais: empty.
  */
 export default function IfoodModulePage() {
   const { permissions } = useAuth();
@@ -41,6 +42,10 @@ export default function IfoodModulePage() {
 
   if (tab.id === "financeiro") {
     return <IfoodFinancialPage />;
+  }
+
+  if (tab.id === "cancelamentos") {
+    return <IfoodCancellationsPage />;
   }
 
   return (

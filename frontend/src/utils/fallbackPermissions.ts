@@ -39,6 +39,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "ifood_portal:read",
       "ifood_portal:import",
       "ifood_portal:financial",
+      "ifood_portal:cancellations",
     ],
   },
   admin_tenant: {
@@ -64,6 +65,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "ifood_portal:read",
       "ifood_portal:import",
       "ifood_portal:financial",
+      "ifood_portal:cancellations",
     ],
   },
   diretoria: {
@@ -83,6 +85,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "store:read",
       "ifood_portal:read",
       "ifood_portal:financial",
+      "ifood_portal:cancellations",
     ],
   },
   gerencia: {
@@ -103,6 +106,7 @@ const BY_ROLE: Record<string, MyPermissionsResponse> = {
       "store:read",
       "ifood_portal:read",
       "ifood_portal:financial",
+      "ifood_portal:cancellations",
     ],
   },
   operacional: {

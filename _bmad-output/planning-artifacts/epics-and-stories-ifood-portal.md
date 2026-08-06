@@ -418,13 +418,26 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - **Não** infere ressarcimento; **não** escreve em `orders`; sem dashboard.
 - Limitação: sem lock distribuído.
 
-### Story 6.2 — KPIs de cancelamentos do módulo
+### Story 6.2 — KPIs de cancelamentos do módulo ✅ implementada (2026-08-05)
 **Como** Gerência  
 **Quero** ver taxa e top motivos  
 **Para** ações operacionais.
 
 **Critérios de aceite:**
 - KPIs no escopo `/ifood/cancelamentos` (não confundir com `/cancelamentos` global).
+- Endpoints `/api/ifood-portal/cancellations/{summary,trend,reasons,origins,matching,contestability,by-store,entries}`.
+- Permissão `ifood_portal:cancellations` (Dev/Admin/Diretoria/Gerência; Operacional 403).
+- Dimensão temporal: **`ordered_at`** (`cancelled_at` não é dimensão padrão — layout atual não preenche de forma confiável).
+- Ocorrência = 1 linha em `ifood_portal_cancellations`; pedidos afetados = `COUNT DISTINCT ifood_portal_order_id` só vinculados.
+- Taxa = pedidos distintos vinculados / pedidos totais em `ifood_portal_orders` (mesmo tenant/store/período); unresolved fora do numerador; null se denominador 0.
+- Valor = `SUM(cancellation_value_with_delivery)` (nunca somar com `cancellation_value`).
+- Matching exact / time_window / unresolved separados; vinculado = exact + time_window.
+- Contestabilidade e prazos a partir de campos persistidos; due soon = 3 dias corridos (`America/Sao_Paulo`).
+- Aviso UI: valor cancelado ≠ perda líquida; sem rematching; sem inferência de ressarcimento.
+- Migration índice: `20260802_12` `(tenant_id, ordered_at, store_id)`.
+- `data_available` estático nos modules permanece `false` (atualizar dinamicamente → story futura).
+
+**Épico 6 status:** 6.1 + 6.2 concluídas; épico **não** marcado como concluído (sem stories adicionais obrigatórias no MVP além destas duas — manter aberto se houver follow-ups de produto).
 
 ---
 

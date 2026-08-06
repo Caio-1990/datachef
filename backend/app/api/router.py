@@ -6,6 +6,9 @@ from app.api.routes.integrations import router as integrations_router
 from app.api.routes.ifood_portal import router as ifood_portal_router
 from app.api.routes.ifood_portal_imports import router as ifood_portal_imports_router
 from app.api.routes.ifood_portal_maintenance import router as ifood_portal_maintenance_router
+from app.api.routes.ifood_portal_cancellations import (
+    router as ifood_portal_cancellations_router,
+)
 from app.api.routes.ifood_portal_financial import router as ifood_portal_financial_router
 from app.api.routes.logistics import router as logistics_router
 from app.api.routes.rbac_demo import router as rbac_router
@@ -31,6 +34,7 @@ api_router.include_router(ifood_portal_router)
 api_router.include_router(ifood_portal_imports_router, prefix="/ifood-portal")
 api_router.include_router(ifood_portal_maintenance_router, prefix="/ifood-portal")
 api_router.include_router(ifood_portal_financial_router)
+api_router.include_router(ifood_portal_cancellations_router)
 api_router.include_router(tenants_router)
 api_router.include_router(users_router, prefix="/users")
 api_router.include_router(stores_router)
