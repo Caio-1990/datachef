@@ -15,6 +15,8 @@ class Permission:
     IFOOD_PORTAL_READ = "ifood_portal:read"
     # Upload iFood Portal (Story 3.2) — Dev Global + Admin Tenant.
     IFOOD_PORTAL_IMPORT = "ifood_portal:import"
+    # Analytics financeiros (Story 5.2) — Dev/Admin/Diretoria/Gerência.
+    IFOOD_PORTAL_FINANCIAL = "ifood_portal:financial"
 
 
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
@@ -29,6 +31,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
         Permission.IFOOD_PORTAL_READ,
         Permission.IFOOD_PORTAL_IMPORT,
+        Permission.IFOOD_PORTAL_FINANCIAL,
     },
     UserRole.ADMIN_TENANT: {
         Permission.USER_MANAGE,
@@ -39,17 +42,20 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.STORE_MANAGE_EXTERNAL_IDENTIFIERS,
         Permission.IFOOD_PORTAL_READ,
         Permission.IFOOD_PORTAL_IMPORT,
+        Permission.IFOOD_PORTAL_FINANCIAL,
     },
     UserRole.DIRETORIA: {
         Permission.DASHBOARD_VIEW,
         Permission.STORE_READ,
         Permission.IFOOD_PORTAL_READ,
+        Permission.IFOOD_PORTAL_FINANCIAL,
     },
     UserRole.GERENCIA: {
         Permission.DASHBOARD_VIEW,
         Permission.OPERATIONS_VIEW,
         Permission.STORE_READ,
         Permission.IFOOD_PORTAL_READ,
+        Permission.IFOOD_PORTAL_FINANCIAL,
     },
     UserRole.OPERACIONAL: {
         Permission.DASHBOARD_VIEW,

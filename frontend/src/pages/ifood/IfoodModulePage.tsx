@@ -4,12 +4,13 @@ import { IfoodTabNav } from "@/components/ifood/IfoodTabNav";
 import { getIfoodTabByPath } from "@/components/ifood/ifoodTabs";
 import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { useAuth } from "@/contexts/AuthContext";
+import IfoodFinancialPage from "@/pages/ifood/IfoodFinancialPage";
 import IfoodImportsPage from "@/pages/ifood/IfoodImportsPage";
 import { Navigate, useLocation } from "react-router-dom";
 
 /**
  * Shell das áreas do módulo iFood.
- * Aba Importações: tela funcional (Story 3.6). Demais abas: empty state até KPIs.
+ * Importações (3.6) e Financeiro (5.2) funcionais; demais abas: empty até KPIs.
  */
 export default function IfoodModulePage() {
   const { permissions } = useAuth();
@@ -36,6 +37,10 @@ export default function IfoodModulePage() {
 
   if (tab.id === "importacoes") {
     return <IfoodImportsPage />;
+  }
+
+  if (tab.id === "financeiro") {
+    return <IfoodFinancialPage />;
   }
 
   return (

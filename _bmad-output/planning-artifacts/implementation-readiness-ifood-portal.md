@@ -27,7 +27,7 @@ phase0ApprovedDate: "2026-08-01"
 | 10 | Épico 2 — fundação UI/API Portal | **Concluído** (2.1–2.3; 2.4 movida → Story 3.1) |
 | 11 | Épico 3 — importações | **Concluído** — 3.1–**3.7** (retenção/cleanup); agendamento diário futuro |
 | 12 | Épico 4 — pedidos | **Em andamento** — **4.1** parser feitos; dashboards/parsers restantes pendentes |
-| 13 | Épico 5 — financeiro | **Em andamento** — **5.1** parser feito; KPIs (5.2) pendentes |
+| 13 | Épico 5 — financeiro | **Em andamento** — **5.1** parser + **5.2** KPIs feitos; demais stories (se houver) pendentes |
 | 14 | Épico 6 — cancelamentos | **Em andamento** — **6.1** parser/matching feito; KPIs (6.2) pendentes |
 
 

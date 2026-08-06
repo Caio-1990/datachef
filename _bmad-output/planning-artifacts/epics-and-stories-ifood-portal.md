@@ -381,13 +381,21 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - Limitação de concorrência: sem lock distribuído (documentada).
 
 ### Story 5.2 — KPIs financeiros
+**Status:** **implementada** (2026-08-05)
+
 **Como** Diretoria  
 **Quero** ver composição de custos e líquido estimado  
 **Para** decidir sobre margem do canal.
 
 **Critérios de aceite:**
-- Agregações por tipo de lançamento e período/loja.
-- Fórmulas documentadas no serviço (não no SQL procedural).
+- [x] Endpoints `/api/ifood-portal/financial/{summary,composition,trend,entries,unclassified-summary}`.
+- [x] Permissão `ifood_portal:financial` (Dev/Admin/Diretoria/Gerência; Operacional bloqueado).
+- [x] Dimensão padrão: **competência mensal** (1º dia do mês); sem série diária inventada.
+- [x] Resultado líquido = soma de `amount` com sinal; custos de canal = Σ|amount| das categorias documentadas; % custo = custos_abs / entradas positivas (null se zero).
+- [x] Não calcula repasse bancário / DRE / depósito.
+- [x] UI `/ifood/financeiro` com aviso de conciliação, cards, gráficos Recharts, tabela, não classificados.
+- [x] Índice composto `(tenant_id, competence, store_id)` — migration `20260802_11`.
+- [x] Isolamento tenant; store cross-tenant → 404.
 
 ---
 

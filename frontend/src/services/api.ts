@@ -41,6 +41,14 @@ import type {
   IfoodPortalUnmapStoreResponse,
   StoreListResponse,
 } from "@/types/ifoodPortal";
+import type {
+  IfoodPortalFinancialComposition,
+  IfoodPortalFinancialEntriesPage,
+  IfoodPortalFinancialQueryParams,
+  IfoodPortalFinancialSummary,
+  IfoodPortalFinancialTrend,
+  IfoodPortalUnclassifiedSummary,
+} from "@/types/ifoodFinancial";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -337,7 +345,48 @@ export function createApiService(apiRequest: ServiceRequest) {
       const qs = query.toString();
       return apiRequest<StoreListResponse>(`/api/stores${qs ? `?${qs}` : ""}`);
     },
+
+    // --- iFood Portal financial analytics (Story 5.2) ---
+    fetchIfoodPortalFinancialSummary(params: IfoodPortalFinancialQueryParams = {}) {
+      return apiRequest<IfoodPortalFinancialSummary>(
+        `/api/ifood-portal/financial/summary?${buildFinancialQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalFinancialComposition(params: IfoodPortalFinancialQueryParams = {}) {
+      return apiRequest<IfoodPortalFinancialComposition>(
+        `/api/ifood-portal/financial/composition?${buildFinancialQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalFinancialTrend(params: IfoodPortalFinancialQueryParams = {}) {
+      return apiRequest<IfoodPortalFinancialTrend>(
+        `/api/ifood-portal/financial/trend?${buildFinancialQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalFinancialEntries(params: IfoodPortalFinancialQueryParams = {}) {
+      return apiRequest<IfoodPortalFinancialEntriesPage>(
+        `/api/ifood-portal/financial/entries?${buildFinancialQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalFinancialUnclassified(params: IfoodPortalFinancialQueryParams = {}) {
+      return apiRequest<IfoodPortalUnclassifiedSummary>(
+        `/api/ifood-portal/financial/unclassified-summary?${buildFinancialQuery(params)}`,
+      );
+    },
   };
+}
+
+function buildFinancialQuery(params: IfoodPortalFinancialQueryParams) {
+  const query = new URLSearchParams();
+  if (params.competence_from) query.set("competence_from", params.competence_from);
+  if (params.competence_to) query.set("competence_to", params.competence_to);
+  if (params.store_id) query.set("store_id", params.store_id);
+  if (params.category) query.set("category", params.category);
+  if (params.order_link_status) query.set("order_link_status", params.order_link_status);
+  if (params.entry_type) query.set("entry_type", params.entry_type);
+  if (params.group_by) query.set("group_by", params.group_by);
+  if (params.limit != null) query.set("limit", String(params.limit));
+  if (params.offset != null) query.set("offset", String(params.offset));
+  return query.toString();
 }
 
 export function useApiService() {
