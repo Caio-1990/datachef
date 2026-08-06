@@ -64,8 +64,8 @@ export const IFOOD_TABS: IfoodTabDefinition[] = [
     id: "importacoes",
     label: "Importações",
     path: "/ifood/importacoes",
-    title: "Importações",
-    description: "Histórico e status das importações de planilhas do Portal iFood.",
+    title: "Importações iFood",
+    description: "Envie planilhas do Portal, acompanhe o processamento e resolva vínculos de lojas.",
   },
 ];
 

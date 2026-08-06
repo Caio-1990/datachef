@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { MyPermissionsResponse } from "@/types/api";
+import { ApiHttpError, formatApiDetail } from "@/utils/apiHttpError";
 import { fallbackPermissionsForRole } from "@/utils/fallbackPermissions";
 
 type UserRole =
@@ -110,7 +111,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (!skipAuth && accessTokenForRequest) {
         headers.set("Authorization", `Bearer ${accessTokenForRequest}`);
       }
-      if (init?.body && !headers.has("Content-Type")) {
+      // FormData precisa do boundary definido pelo browser — não forçar JSON.
+      if (init?.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
         headers.set("Content-Type", "application/json");
       }
 
@@ -134,16 +136,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       if (!response.ok) {
-        let detail = `Erro HTTP ${response.status}`;
+        let rawDetail: unknown;
         try {
-          const payload = (await response.json()) as { detail?: string };
-          if (payload?.detail) {
-            detail = payload.detail;
-          }
+          const payload = (await response.json()) as { detail?: unknown };
+          rawDetail = payload?.detail;
         } catch {
-          // ignora payload invalido
+          rawDetail = undefined;
         }
-        throw new Error(detail);
+        const message = formatApiDetail(rawDetail, `Erro HTTP ${response.status}`);
+        throw new ApiHttpError(response.status, message, rawDetail);
       }
 
       if (response.status === 204) {

@@ -4,12 +4,12 @@ import { IfoodTabNav } from "@/components/ifood/IfoodTabNav";
 import { getIfoodTabByPath } from "@/components/ifood/ifoodTabs";
 import { PageFiltersBar } from "@/components/filters/PageFiltersBar";
 import { useAuth } from "@/contexts/AuthContext";
+import IfoodImportsPage from "@/pages/ifood/IfoodImportsPage";
 import { Navigate, useLocation } from "react-router-dom";
 
 /**
  * Shell das áreas do módulo iFood.
- * Filtro de período via FilterContext (pageKey "ifood").
- * Filtro de store: preparado para consumir GET /api/stores em story futura — não implementado aqui.
+ * Aba Importações: tela funcional (Story 3.6). Demais abas: empty state até KPIs.
  */
 export default function IfoodModulePage() {
   const { permissions } = useAuth();
@@ -34,24 +34,17 @@ export default function IfoodModulePage() {
     return <Navigate to={fallback ?? "/pedidos"} replace />;
   }
 
-  const isImports = tab.id === "importacoes";
+  if (tab.id === "importacoes") {
+    return <IfoodImportsPage />;
+  }
 
   return (
     <div className="space-y-6">
       <IfoodModuleHeader title={tab.title} description={tab.description} />
       <IfoodModuleIntro />
       <IfoodTabNav allowedRoutes={allowedRoutes} />
-      {!isImports ? (
-        <PageFiltersBar pageKey="ifood" showChannelFilter={false} />
-      ) : null}
-      <IfoodEmptyState
-        title={isImports ? "Nenhuma importação registrada" : undefined}
-        message={
-          isImports
-            ? "O upload de planilhas será disponibilizado em uma etapa posterior. Esta tela não exibe dados simulados."
-            : undefined
-        }
-      />
+      <PageFiltersBar pageKey="ifood" showChannelFilter={false} />
+      <IfoodEmptyState />
     </div>
   );
 }

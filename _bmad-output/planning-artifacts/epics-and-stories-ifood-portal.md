@@ -282,15 +282,24 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - [x] Arquivo **não** apagado ao terminal nesta story (retenção → Story 3.7).
 - Limitação: sem Redis/Celery; job pode perder-se em restart; 1 réplica.
 
-### Story 3.6 — Histórico, erros e duplicidades (UI)
+### Story 3.6 — Tela funcional de importações (UI)
 **(ex-3.5)**  
-**Como** Admin Tenant  
-**Quero** ver histórico, erros por linha e contagem de duplicados  
-**Para** corrigir planilhas e remapeamentos.
+**Status:** **implementada** (2026-08-05)
+
+**Como** Admin Tenant / leitor autorizado  
+**Quero** enviar planilhas, acompanhar processamento, ver histórico/erros e vincular lojas  
+**Para** operar o fluxo completo de importação sem dados simulados.
 
 **Critérios de aceite:**
-- Lista paginada na UI; detalhe de erros; contadores no resumo.
-- Duplicatas incrementam `duplicate_rows`, não necessariamente `rejected_rows`.
+- [x] Página `/ifood/importacoes` funcional (lista, summary, upload, detalhe, erros, mapping).
+- [x] Consome apenas APIs `/api/ifood-portal/imports*` + `/api/stores` (sem `/process-*`).
+- [x] Permissão visual: `ifood_portal:import` espelhada por role (Dev Global / Admin Tenant); leitores sem upload/map/continue/start; 403 tratado.
+- [x] Polling TanStack Query (~4s) em `pending|uploaded|validating|processing`; para em `awaiting_store_mapping` e terminais.
+- [x] Labels de status em português + badge com ícone/texto.
+- [x] Mapping com seleção de store ativa, unmap, reativação confirmada, continue (202), start em `uploaded`.
+- [x] Sem dashboards/KPIs/dados fake/multi-upload/retenção/exclusão.
+- [x] Contrato mínimo: list item com contadores/período; `POST .../continue` → **202**.
+- [x] Frontend sem framework de testes UI: build/tsc/lint + selftest de labels + checklist manual.
 
 ### Story 3.7 — Retenção e auditoria
 **(ex-3.6)**  

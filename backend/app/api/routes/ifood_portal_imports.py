@@ -324,6 +324,7 @@ async def unmap_detected_store(
 @router.post(
     "/imports/{import_id}/continue",
     response_model=IfoodPortalContinueResponse,
+    status_code=status.HTTP_202_ACCEPTED,
 )
 async def continue_import(
     import_id: str,

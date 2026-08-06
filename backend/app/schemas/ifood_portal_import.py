@@ -18,6 +18,8 @@ class IfoodPortalImportCounters(BaseModel):
 
 
 class IfoodPortalImportListItem(BaseModel):
+    """Item de listagem — Story 3.6: campos extras para a tabela da UI (já persistidos)."""
+
     id: str
     import_type: IfoodPortalImportType | str
     status: IfoodPortalImportStatus | str
@@ -25,9 +27,14 @@ class IfoodPortalImportListItem(BaseModel):
     file_sha256: str | None = None
     created_at: datetime
     completed_at: datetime | None = None
+    period_start: date | None = None
+    period_end: date | None = None
     total_rows: int = 0
+    valid_rows: int = 0
+    duplicate_rows: int = 0
     rejected_rows: int = 0
     detected_store_count: int = 0
+    uploaded_by_user_id: str | None = None
 
 
 class IfoodPortalImportDetail(BaseModel):
@@ -87,7 +94,7 @@ class IfoodPortalImportSummaryResponse(BaseModel):
     by_status: dict[str, int] = Field(default_factory=dict)
     notes: str = (
         "Contagens por status no tenant autenticado. "
-        "Upload disponivel via POST /api/ifood-portal/imports (Story 3.2)."
+        "UI Story 3.6 consome este endpoint para cards de resumo."
     )
 
 

@@ -26,6 +26,21 @@ import type {
   RoleDefinition,
   MyPermissionsResponse,
 } from "@/types/api";
+import type {
+  IfoodPortalContinueResponse,
+  IfoodPortalImportDetail,
+  IfoodPortalImportErrorListResponse,
+  IfoodPortalImportListParams,
+  IfoodPortalImportListResponse,
+  IfoodPortalImportStoresResponse,
+  IfoodPortalImportSummaryResponse,
+  IfoodPortalImportUploadResponse,
+  IfoodPortalMapStoreRequest,
+  IfoodPortalMapStoreResponse,
+  IfoodPortalStartResponse,
+  IfoodPortalUnmapStoreResponse,
+  StoreListResponse,
+} from "@/types/ifoodPortal";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -240,6 +255,87 @@ export function createApiService(apiRequest: ServiceRequest) {
     },
     fetchMyPermissions() {
       return apiRequest<MyPermissionsResponse>("/api/permissions/me");
+    },
+
+    // --- iFood Portal imports (Story 3.6) ---
+    fetchIfoodPortalImportsSummary() {
+      return apiRequest<IfoodPortalImportSummaryResponse>("/api/ifood-portal/imports/summary");
+    },
+    fetchIfoodPortalImports(params: IfoodPortalImportListParams = {}) {
+      const query = new URLSearchParams();
+      if (params.import_type) query.set("import_type", params.import_type);
+      if (params.status) query.set("status", params.status);
+      if (params.created_from) query.set("created_from", params.created_from);
+      if (params.created_to) query.set("created_to", params.created_to);
+      if (params.limit != null) query.set("limit", String(params.limit));
+      if (params.offset != null) query.set("offset", String(params.offset));
+      const qs = query.toString();
+      return apiRequest<IfoodPortalImportListResponse>(
+        `/api/ifood-portal/imports${qs ? `?${qs}` : ""}`,
+      );
+    },
+    fetchIfoodPortalImport(importId: string) {
+      return apiRequest<IfoodPortalImportDetail>(`/api/ifood-portal/imports/${importId}`);
+    },
+    fetchIfoodPortalImportErrors(importId: string, limit = 100, offset = 0) {
+      const query = new URLSearchParams({
+        limit: String(limit),
+        offset: String(offset),
+      });
+      return apiRequest<IfoodPortalImportErrorListResponse>(
+        `/api/ifood-portal/imports/${importId}/errors?${query.toString()}`,
+      );
+    },
+    fetchIfoodPortalImportStores(importId: string) {
+      return apiRequest<IfoodPortalImportStoresResponse>(
+        `/api/ifood-portal/imports/${importId}/stores`,
+      );
+    },
+    uploadIfoodPortalImport(importType: string, file: File) {
+      const body = new FormData();
+      body.append("import_type", importType);
+      body.append("file", file);
+      return apiRequest<IfoodPortalImportUploadResponse>("/api/ifood-portal/imports", {
+        method: "POST",
+        body,
+      });
+    },
+    startIfoodPortalImport(importId: string) {
+      return apiRequest<IfoodPortalStartResponse>(`/api/ifood-portal/imports/${importId}/start`, {
+        method: "POST",
+      });
+    },
+    continueIfoodPortalImport(importId: string) {
+      return apiRequest<IfoodPortalContinueResponse>(
+        `/api/ifood-portal/imports/${importId}/continue`,
+        { method: "POST" },
+      );
+    },
+    mapIfoodPortalDetectedStore(
+      importId: string,
+      detectedStoreId: string,
+      payload: IfoodPortalMapStoreRequest,
+    ) {
+      return apiRequest<IfoodPortalMapStoreResponse>(
+        `/api/ifood-portal/imports/${importId}/stores/${detectedStoreId}/map`,
+        {
+          method: "POST",
+          body: JSON.stringify(payload),
+        },
+      );
+    },
+    unmapIfoodPortalDetectedStore(importId: string, detectedStoreId: string) {
+      return apiRequest<IfoodPortalUnmapStoreResponse>(
+        `/api/ifood-portal/imports/${importId}/stores/${detectedStoreId}/unmap`,
+        { method: "POST" },
+      );
+    },
+    fetchStores(isActive?: boolean | null) {
+      const query = new URLSearchParams();
+      if (isActive === true) query.set("is_active", "true");
+      if (isActive === false) query.set("is_active", "false");
+      const qs = query.toString();
+      return apiRequest<StoreListResponse>(`/api/stores${qs ? `?${qs}` : ""}`);
     },
   };
 }
