@@ -60,6 +60,20 @@ import type {
   IfoodPortalCancellationSummary,
   IfoodPortalCancellationTrend,
 } from "@/types/ifoodCancellations";
+import type {
+  IfoodPortalOperationsByHour,
+  IfoodPortalOperationsByStore,
+  IfoodPortalOperationsByWeekday,
+  IfoodPortalOperationsChannels,
+  IfoodPortalOperationsDelivery,
+  IfoodPortalOperationsOrdersPage,
+  IfoodPortalOperationsPayments,
+  IfoodPortalOperationsPromotions,
+  IfoodPortalOperationsQueryParams,
+  IfoodPortalOperationsStatuses,
+  IfoodPortalOperationsSummary,
+  IfoodPortalOperationsTrend,
+} from "@/types/ifoodOperations";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -425,6 +439,63 @@ export function createApiService(apiRequest: ServiceRequest) {
         `/api/ifood-portal/cancellations/entries?${buildCancellationQuery(params)}`,
       );
     },
+
+    // --- iFood Portal operations analytics (Story 4.2) ---
+    fetchIfoodPortalOperationsSummary(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsSummary>(
+        `/api/ifood-portal/operations/summary?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsTrend(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsTrend>(
+        `/api/ifood-portal/operations/trend?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsStatuses(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsStatuses>(
+        `/api/ifood-portal/operations/statuses?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsByHour(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsByHour>(
+        `/api/ifood-portal/operations/by-hour?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsByWeekday(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsByWeekday>(
+        `/api/ifood-portal/operations/by-weekday?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsByStore(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsByStore>(
+        `/api/ifood-portal/operations/by-store?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsChannels(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsChannels>(
+        `/api/ifood-portal/operations/channels?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsDelivery(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsDelivery>(
+        `/api/ifood-portal/operations/delivery?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsPayments(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsPayments>(
+        `/api/ifood-portal/operations/payments?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsPromotions(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsPromotions>(
+        `/api/ifood-portal/operations/promotions?${buildOperationsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOperationsOrders(params: IfoodPortalOperationsQueryParams = {}) {
+      return apiRequest<IfoodPortalOperationsOrdersPage>(
+        `/api/ifood-portal/operations/orders?${buildOperationsQuery(params)}`,
+      );
+    },
   };
 }
 
@@ -453,6 +524,24 @@ function buildCancellationQuery(params: IfoodPortalCancellationQueryParams) {
   if (params.contest_status) query.set("contest_status", params.contest_status);
   if (params.reason) query.set("reason", params.reason);
   if (params.origin) query.set("origin", params.origin);
+  if (params.limit != null) query.set("limit", String(params.limit));
+  if (params.offset != null) query.set("offset", String(params.offset));
+  return query.toString();
+}
+
+function buildOperationsQuery(params: IfoodPortalOperationsQueryParams) {
+  const query = new URLSearchParams();
+  if (params.ordered_from) query.set("ordered_from", params.ordered_from);
+  if (params.ordered_to) query.set("ordered_to", params.ordered_to);
+  if (params.store_id) query.set("store_id", params.store_id);
+  if (params.status) query.set("status", params.status);
+  if (params.sales_channel) query.set("sales_channel", params.sales_channel);
+  if (params.delivery_type) query.set("delivery_type", params.delivery_type);
+  if (params.logistics_product) query.set("logistics_product", params.logistics_product);
+  if (params.payment_method) query.set("payment_method", params.payment_method);
+  if (params.is_promoted != null) query.set("is_promoted", String(params.is_promoted));
+  if (params.is_cancelled != null) query.set("is_cancelled", String(params.is_cancelled));
+  if (params.granularity) query.set("granularity", params.granularity);
   if (params.limit != null) query.set("limit", String(params.limit));
   if (params.offset != null) query.set("offset", String(params.offset));
   return query.toString();

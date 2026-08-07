@@ -7,11 +7,12 @@ import { useAuth } from "@/contexts/AuthContext";
 import IfoodCancellationsPage from "@/pages/ifood/IfoodCancellationsPage";
 import IfoodFinancialPage from "@/pages/ifood/IfoodFinancialPage";
 import IfoodImportsPage from "@/pages/ifood/IfoodImportsPage";
+import IfoodOperationsPage from "@/pages/ifood/IfoodOperationsPage";
 import { Navigate, useLocation } from "react-router-dom";
 
 /**
  * Shell das áreas do módulo iFood.
- * Importações (3.6), Financeiro (5.2) e Cancelamentos (6.2) funcionais; demais: empty.
+ * Importações, Financeiro, Cancelamentos e Operação funcionais; demais: empty.
  */
 export default function IfoodModulePage() {
   const { permissions } = useAuth();
@@ -46,6 +47,10 @@ export default function IfoodModulePage() {
 
   if (tab.id === "cancelamentos") {
     return <IfoodCancellationsPage />;
+  }
+
+  if (tab.id === "operacao") {
+    return <IfoodOperationsPage />;
   }
 
   return (

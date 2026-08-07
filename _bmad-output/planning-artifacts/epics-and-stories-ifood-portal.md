@@ -349,14 +349,24 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - [x] Durações em **segundos** (origem minutos na planilha).
 - [ ] Dashboards / listagem de pedidos / parsers financeiro e cancelamentos → stories posteriores.
 
-### Story 4.2 — Indicadores de operação / visão geral (parcial)
+### Story 4.2 — Indicadores de operação / visão geral (parcial) ✅ implementada (2026-08-06)
 **Como** Gerência  
 **Quero** ver volume, GMV e ticket dos pedidos importados  
 **Para** acompanhar a operação iFood Portal.
 
 **Critérios de aceite:**
-- Endpoints KPI filtrados por período e store.
-- Empty state sem imports.
+- [x] Endpoints `/api/ifood-portal/operations/{summary,trend,statuses,by-hour,by-weekday,by-store,channels,delivery,payments,promotions,orders}`.
+- [x] Permissão `ifood_portal:operations` (Dev/Admin/Diretoria/Gerência; **Operacional 403** — matriz iFood: fora do módulo).
+- [x] Dimensão: **`ordered_at`** (fallback `America/Sao_Paulo`; store TZ quando filtrada).
+- [x] Pedido = registro único `(tenant_id, store_id, ifood_order_uuid)` — sem contar imports/linhas.
+- [x] Ticket = `SUM(customer_paid_total)/COUNT(com valor)`; cancelamento operacional = status CANCELADO|CANCELAMENTO PARCIAL / total (≠ taxa Cancelamentos 6.2).
+- [x] Tempos: preparo e entrega realizada com cobertura; espera e tempo total de ciclo **não persistidos** → null.
+- [x] Atraso: `delivery_delay_seconds` (>0 atrasado; null desconhecido); % sobre conhecidos.
+- [x] UI `/ifood/operacao`; migration índice `20260802_13`.
+- [x] Sem DRE/repasse/IA/Redis/MV; sem PII; sem dados fake.
+- `data_available` estático nos modules permanece (atualizar dinamicamente → futura).
+
+**Épico 4 status:** 4.1 + 4.2 feitos; épico **não** marcado concluído (visão geral dedicada / follow-ups podem restar).
 
 ---
 
