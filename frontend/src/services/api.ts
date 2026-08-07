@@ -74,6 +74,13 @@ import type {
   IfoodPortalOperationsSummary,
   IfoodPortalOperationsTrend,
 } from "@/types/ifoodOperations";
+import type {
+  IfoodPortalOverviewAttention,
+  IfoodPortalOverviewByStore,
+  IfoodPortalOverviewQueryParams,
+  IfoodPortalOverviewSummary,
+  IfoodPortalOverviewTrend,
+} from "@/types/ifoodOverview";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -496,6 +503,28 @@ export function createApiService(apiRequest: ServiceRequest) {
         `/api/ifood-portal/operations/orders?${buildOperationsQuery(params)}`,
       );
     },
+
+    // --- iFood Portal executive overview (Story 4.3) ---
+    fetchIfoodPortalOverviewSummary(params: IfoodPortalOverviewQueryParams) {
+      return apiRequest<IfoodPortalOverviewSummary>(
+        `/api/ifood-portal/overview/summary?${buildOverviewQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOverviewTrend(params: IfoodPortalOverviewQueryParams) {
+      return apiRequest<IfoodPortalOverviewTrend>(
+        `/api/ifood-portal/overview/trend?${buildOverviewQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOverviewByStore(params: IfoodPortalOverviewQueryParams) {
+      return apiRequest<IfoodPortalOverviewByStore>(
+        `/api/ifood-portal/overview/by-store?${buildOverviewQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalOverviewAttention(params: IfoodPortalOverviewQueryParams) {
+      return apiRequest<IfoodPortalOverviewAttention>(
+        `/api/ifood-portal/overview/attention?${buildOverviewQuery(params)}`,
+      );
+    },
   };
 }
 
@@ -544,6 +573,14 @@ function buildOperationsQuery(params: IfoodPortalOperationsQueryParams) {
   if (params.granularity) query.set("granularity", params.granularity);
   if (params.limit != null) query.set("limit", String(params.limit));
   if (params.offset != null) query.set("offset", String(params.offset));
+  return query.toString();
+}
+
+function buildOverviewQuery(params: IfoodPortalOverviewQueryParams) {
+  const query = new URLSearchParams();
+  query.set("month_from", params.month_from);
+  query.set("month_to", params.month_to);
+  if (params.store_id) query.set("store_id", params.store_id);
   return query.toString();
 }
 

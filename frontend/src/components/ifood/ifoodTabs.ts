@@ -22,8 +22,9 @@ export const IFOOD_TABS: IfoodTabDefinition[] = [
     id: "visao-geral",
     label: "Visão Geral",
     path: "/ifood/visao-geral",
-    title: "Visão Geral",
-    description: "Indicadores consolidados do canal iFood a partir das planilhas importadas.",
+    title: "Visão Geral iFood",
+    description:
+      "Visão executiva consolidada: operação, financeiro e cancelamentos no filtro mensal.",
   },
   {
     id: "financeiro",

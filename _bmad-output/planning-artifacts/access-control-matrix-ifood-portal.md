@@ -54,6 +54,7 @@ extends: "access-control-matrix.md"
 | GET `/api/ifood-portal/financial/*` (`ifood_portal:financial`) | Sim | Sim | Sim | Não |
 | GET `/api/ifood-portal/cancellations/*` (`ifood_portal:cancellations`) | Sim | Sim | Sim | Não |
 | GET `/api/ifood-portal/operations/*` (`ifood_portal:operations`) | Sim | Sim | Sim | Não |
+| GET `/api/ifood-portal/overview/*` (`ifood_portal:overview`) | Sim | Sim | Sim | Não |
 | GET imports | Sim | Sim | Sim | Não |
 | POST imports / upload (`ifood_portal:import`) | Sim | Sim | Não | Não |
 | Stores write (`store:write` / `store:manage_external_identifiers`) | Sim | Sim | Não | Não |

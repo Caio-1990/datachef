@@ -1,13 +1,19 @@
 """Rotas de fundação do domínio iFood Portal (Épico 2).
 
 Prefixo: /api/ifood-portal
-Sem tabelas, sem upload, sem métricas simuladas.
+Story 4.3: data_available da Visão Geral reflete existência de pedidos/financeiro/cancelamentos.
 """
 
 from fastapi import APIRouter, Depends
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_permission
 from app.core.rbac import Permission
+from app.db.session import get_db_session
+from app.models.ifood_portal_cancellation import IfoodPortalCancellationORM
+from app.models.ifood_portal_financial_entry import IfoodPortalFinancialEntryORM
+from app.models.ifood_portal_order import IfoodPortalOrderORM
 from app.models.user import User
 from app.schemas.ifood_portal import (
     IfoodPortalHealthResponse,
@@ -17,57 +23,59 @@ from app.schemas.ifood_portal import (
 
 router = APIRouter(prefix="/ifood-portal", tags=["ifood-portal"])
 
-_MODULES: list[IfoodPortalModuleItem] = [
-    IfoodPortalModuleItem(
-        id="visao-geral",
-        title="Visão Geral",
-        path="/ifood/visao-geral",
-        description="Indicadores consolidados do Portal iFood.",
-        data_available=False,
-    ),
-    IfoodPortalModuleItem(
-        id="financeiro",
-        title="Financeiro",
-        path="/ifood/financeiro",
-        description="Conciliação e lançamentos financeiros.",
-        data_available=False,
-    ),
-    IfoodPortalModuleItem(
-        id="operacao",
-        title="Operação",
-        path="/ifood/operacao",
-        description="Pedidos e operação básica do Portal.",
-        data_available=False,
-    ),
-    IfoodPortalModuleItem(
-        id="cancelamentos",
-        title="Cancelamentos",
-        path="/ifood/cancelamentos",
-        description="Cancelamentos importados do Portal.",
-        data_available=False,
-    ),
-    IfoodPortalModuleItem(
-        id="entregas",
-        title="Entregas",
-        path="/ifood/entregas",
-        description="Entregas reportadas nas planilhas.",
-        data_available=False,
-    ),
-    IfoodPortalModuleItem(
-        id="promocoes",
-        title="Promoções",
-        path="/ifood/promocoes",
-        description="Promoções e incentivos do canal.",
-        data_available=False,
-    ),
-    IfoodPortalModuleItem(
-        id="importacoes",
-        title="Importações",
-        path="/ifood/importacoes",
-        description="Histórico de importações (upload em épico posterior).",
-        data_available=False,
-    ),
-]
+
+def _base_modules(*, overview_available: bool) -> list[IfoodPortalModuleItem]:
+    return [
+        IfoodPortalModuleItem(
+            id="visao-geral",
+            title="Visão Geral",
+            path="/ifood/visao-geral",
+            description="Indicadores consolidados do Portal iFood.",
+            data_available=overview_available,
+        ),
+        IfoodPortalModuleItem(
+            id="financeiro",
+            title="Financeiro",
+            path="/ifood/financeiro",
+            description="Conciliação e lançamentos financeiros.",
+            data_available=False,
+        ),
+        IfoodPortalModuleItem(
+            id="operacao",
+            title="Operação",
+            path="/ifood/operacao",
+            description="Pedidos e operação básica do Portal.",
+            data_available=False,
+        ),
+        IfoodPortalModuleItem(
+            id="cancelamentos",
+            title="Cancelamentos",
+            path="/ifood/cancelamentos",
+            description="Cancelamentos importados do Portal.",
+            data_available=False,
+        ),
+        IfoodPortalModuleItem(
+            id="entregas",
+            title="Entregas",
+            path="/ifood/entregas",
+            description="Entregas reportadas nas planilhas.",
+            data_available=False,
+        ),
+        IfoodPortalModuleItem(
+            id="promocoes",
+            title="Promoções",
+            path="/ifood/promocoes",
+            description="Promoções e incentivos do canal.",
+            data_available=False,
+        ),
+        IfoodPortalModuleItem(
+            id="importacoes",
+            title="Importações",
+            path="/ifood/importacoes",
+            description="Histórico de importações do Portal.",
+            data_available=False,
+        ),
+    ]
 
 
 @router.get("/health", response_model=IfoodPortalHealthResponse)
@@ -79,6 +87,41 @@ async def ifood_portal_health(
 
 @router.get("/modules", response_model=IfoodPortalModulesResponse)
 async def list_ifood_portal_modules(
-    _: User = Depends(require_permission(Permission.IFOOD_PORTAL_READ)),
+    current_user: User = Depends(require_permission(Permission.IFOOD_PORTAL_READ)),
+    session: AsyncSession = Depends(get_db_session),
 ) -> IfoodPortalModulesResponse:
-    return IfoodPortalModulesResponse(modules=list(_MODULES))
+    tid = current_user.tenant_id
+    orders_n = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(IfoodPortalOrderORM)
+                .where(IfoodPortalOrderORM.tenant_id == tid)
+            )
+        ).scalar_one()
+        or 0
+    )
+    fin_n = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(IfoodPortalFinancialEntryORM)
+                .where(IfoodPortalFinancialEntryORM.tenant_id == tid)
+            )
+        ).scalar_one()
+        or 0
+    )
+    canc_n = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(IfoodPortalCancellationORM)
+                .where(IfoodPortalCancellationORM.tenant_id == tid)
+            )
+        ).scalar_one()
+        or 0
+    )
+    overview_available = orders_n > 0 or fin_n > 0 or canc_n > 0
+    return IfoodPortalModulesResponse(
+        modules=_base_modules(overview_available=overview_available)
+    )

@@ -366,7 +366,25 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - [x] Sem DRE/repasse/IA/Redis/MV; sem PII; sem dados fake.
 - `data_available` estático nos modules permanece (atualizar dinamicamente → futura).
 
-**Épico 4 status:** 4.1 + 4.2 feitos; épico **não** marcado concluído (visão geral dedicada / follow-ups podem restar).
+**Épico 4 status:** 4.1 + 4.2 + **4.3** feitos; épico **não** marcado como 100% concluído no sentido de fechar follow-ups de produto (Entregas/Promoções são épicos 7–8). Escopo obrigatório de Visão Geral + operação básica do Épico 4 está coberto.
+
+### Story 4.3 — Visão Geral consolidada ✅ implementada (2026-08-06)
+**Como** Diretoria / Gerência  
+**Quero** um painel executivo mensal que consolide operação, financeiro e cancelamentos  
+**Para** decidir sem repetir as páginas especializadas.
+
+**Critérios de aceite:**
+- [x] Endpoints `/api/ifood-portal/overview/{summary,trend,by-store,attention}`.
+- [x] Permissão `ifood_portal:overview` (Dev/Admin/Diretoria/Gerência; **Operacional 403**).
+- [x] Dimensão **mensal**: ops/canc por `ordered_at` no mês; financeiro por `competence` = 1º dia do mês; disclaimer na UI/API.
+- [x] Reutiliza services de Operação / Financeiro / Cancelamentos — sem fórmulas paralelas divergentes; testes de consistência.
+- [x] Comparação com período imediatamente anterior de mesma duração (valor atual/anterior, Δ abs/%, direção; % null se anterior = 0).
+- [x] Tendência mensal com séries separáveis; comparativo por store com disponibilidade parcial por domínio.
+- [x] Atenção determinística (info/warning/critical documentados); qualidade sem score 0–100.
+- [x] UI `/ifood/visao-geral` com cards, comparação, gráficos, stores, atenção, CTAs por permissão.
+- [x] `data_available` da Visão Geral dinâmico quando há pedidos **ou** financeiro **ou** cancelamentos.
+- [x] Sem IA/recomendações/DRE/repasse/Redis/MV/dados fake; sem migration nova (índices existentes).
+- [x] Commit: `feat: add ifood portal executive overview`.
 
 ---
 
@@ -500,7 +518,7 @@ Reaper de `processing` órfão; reprocessamento seguro.
 1. 1.1 → 1.2 → 1.3  
 2. 2.3 → 2.4 → 2.2 → 2.1  
 3. 3.1 → 3.2 → 3.3 (layout) → 3.4 (mapping/continue) → 3.5 (job) → 3.6–3.7
-4. 4.1 → 4.2 (Visão Geral + operação básica)  
+4. 4.1 → 4.2 → **4.3 (Visão Geral consolidada)** → operação básica já em 4.2  
 5. 5.1 → 5.2  
 6. 6.1 → 6.2 (`exact` / `time_window` / `unresolved`)  
 7. 7.1 e 8.1 depois (dados já persistidos no parser de pedidos/financeiro)  
