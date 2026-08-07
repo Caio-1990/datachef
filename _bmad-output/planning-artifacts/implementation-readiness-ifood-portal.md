@@ -29,6 +29,7 @@ phase0ApprovedDate: "2026-08-01"
 | 12 | Épico 4 — pedidos / operação / visão geral | **4.1 + 4.2 + 4.3 feitos** (2026-08-06); escopo Visão Geral + operação cobertos; épico não fecha Entregas/Promoções (7–8) |
 | 13 | Épico 5 — financeiro | **Em andamento** — **5.1** parser + **5.2** KPIs feitos; demais stories (se houver) pendentes |
 | 14 | Épico 6 — cancelamentos | **Em andamento** — **6.1** + **6.2** feitos; épico aberto para follow-ups |
+| 15 | Épico 7 — entregas | **7.1 feito** (2026-08-06); merge Foody fora do escopo |
 
 
 ## 2. Riscos atualizados

@@ -471,15 +471,36 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ## Épico 7 — Entregas
 
-### Story 7.1 — Fatos de entrega a partir das planilhas
+### Story 7.1 — APIs, KPIs e página analítica de Entregas ✅ implementada (2026-08-06)
 **Como** Gerência  
-**Quero** ver tempos/distâncias/atrasos quando houver colunas  
-**Para** cruzar depois com Food Delivery.
+**Quero** ver tempos/distâncias/atrasos/taxas quando houver colunas no relatório de pedidos  
+**Para** decidir sobre a operação de entrega do canal iFood Portal.
+
+**Auditoria de campos (`ifood_portal_orders`):**
+
+| Conceito | Persistido | Tipo | Cobertura | Usável |
+| --- | --- | --- | --- | --- |
+| Produto logístico | `logistics_product` | string | variável | sim |
+| Tipo/modalidade | `delivery_type` | string | variável | sim |
+| Responsável | derivado de `logistics_product` (%PROPRIA%) | — | variável | sim (mesma regra da Operação) |
+| Distância | `distance_km` | Decimal | variável | sim (**km**) |
+| Tempo realizado | `actual_delivery_seconds` | int | variável | sim |
+| Tempo prometido | `promised_delivery_seconds` | int | variável | **info** — não usa pontualidade nesta story |
+| Atraso | `delivery_delay_seconds` | int | variável | sim (>0 atrasado; 0 no prazo; null desconhecido) |
+| Taxa cobrada do cliente | `delivery_fee` | Decimal | variável | sim (não custo do restaurante) |
+| ordered_at / store / status | campos próprios | — | alta | sim |
 
 **Critérios de aceite:**
-- Se layout não tiver colunas: empty state explícito.
-- Não quebra o módulo.
-- Documentar ponte futura com `deliveries` (Foody) sem implementar merge.
+- [x] Endpoints `/api/ifood-portal/deliveries/{availability,summary,trend,logistic-products,types,by-hour,by-weekday,by-store,distance-bands,delays,fees,orders}`.
+- [x] Permissão `ifood_portal:deliveries` (Dev/Admin/Diretoria/Gerência; Operacional 403).
+- [x] Dimensão `ordered_at`; reutiliza `delay_rate` / classificação entrega própria da Operação.
+- [x] UI `/ifood/entregas` com cobertura, cards condicionais, gráficos, tabela; empty states distintos.
+- [x] `data_available` de Entregas só com pedidos **e** sinal de campo de entrega; Promoções permanece false.
+- [x] Sem IA/mapa/rastreamento/Redis/MV/DRE; sem migration nova; mediana adiada (portabilidade SQLite/PG).
+- [x] Ponte futura com `deliveries` (Foody) documentada — **não** implementada.
+- [x] Commit: `feat: add ifood portal delivery analytics`.
+
+**Épico 7 status:** Story 7.1 (única story obrigatória listada) implementada; épico pode ser considerado coberto no MVP, mantendo follow-ups de merge Foody fora do escopo.
 
 ---
 

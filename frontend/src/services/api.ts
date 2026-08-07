@@ -81,6 +81,21 @@ import type {
   IfoodPortalOverviewSummary,
   IfoodPortalOverviewTrend,
 } from "@/types/ifoodOverview";
+import type {
+  IfoodPortalDeliveriesAvailability,
+  IfoodPortalDeliveriesByHour,
+  IfoodPortalDeliveriesByStore,
+  IfoodPortalDeliveriesByWeekday,
+  IfoodPortalDeliveriesDelays,
+  IfoodPortalDeliveriesDistanceBands,
+  IfoodPortalDeliveriesFees,
+  IfoodPortalDeliveriesLogisticProducts,
+  IfoodPortalDeliveriesOrdersPage,
+  IfoodPortalDeliveriesQueryParams,
+  IfoodPortalDeliveriesSummary,
+  IfoodPortalDeliveriesTrend,
+  IfoodPortalDeliveriesTypes,
+} from "@/types/ifoodDeliveries";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -525,6 +540,68 @@ export function createApiService(apiRequest: ServiceRequest) {
         `/api/ifood-portal/overview/attention?${buildOverviewQuery(params)}`,
       );
     },
+
+    // --- iFood Portal delivery analytics (Story 7.1) ---
+    fetchIfoodPortalDeliveriesAvailability(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesAvailability>(
+        `/api/ifood-portal/deliveries/availability?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesSummary(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesSummary>(
+        `/api/ifood-portal/deliveries/summary?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesTrend(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesTrend>(
+        `/api/ifood-portal/deliveries/trend?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesLogisticProducts(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesLogisticProducts>(
+        `/api/ifood-portal/deliveries/logistic-products?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesTypes(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesTypes>(
+        `/api/ifood-portal/deliveries/types?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesByHour(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesByHour>(
+        `/api/ifood-portal/deliveries/by-hour?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesByWeekday(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesByWeekday>(
+        `/api/ifood-portal/deliveries/by-weekday?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesByStore(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesByStore>(
+        `/api/ifood-portal/deliveries/by-store?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesDistanceBands(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesDistanceBands>(
+        `/api/ifood-portal/deliveries/distance-bands?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesDelays(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesDelays>(
+        `/api/ifood-portal/deliveries/delays?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesFees(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesFees>(
+        `/api/ifood-portal/deliveries/fees?${buildDeliveriesQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalDeliveriesOrders(params: IfoodPortalDeliveriesQueryParams = {}) {
+      return apiRequest<IfoodPortalDeliveriesOrdersPage>(
+        `/api/ifood-portal/deliveries/orders?${buildDeliveriesQuery(params)}`,
+      );
+    },
   };
 }
 
@@ -581,6 +658,26 @@ function buildOverviewQuery(params: IfoodPortalOverviewQueryParams) {
   query.set("month_from", params.month_from);
   query.set("month_to", params.month_to);
   if (params.store_id) query.set("store_id", params.store_id);
+  return query.toString();
+}
+
+function buildDeliveriesQuery(params: IfoodPortalDeliveriesQueryParams) {
+  const query = new URLSearchParams();
+  if (params.ordered_from) query.set("ordered_from", params.ordered_from);
+  if (params.ordered_to) query.set("ordered_to", params.ordered_to);
+  if (params.store_id) query.set("store_id", params.store_id);
+  if (params.status) query.set("status", params.status);
+  if (params.delivery_type) query.set("delivery_type", params.delivery_type);
+  if (params.logistics_product) query.set("logistics_product", params.logistics_product);
+  if (params.delivery_responsibility) {
+    query.set("delivery_responsibility", params.delivery_responsibility);
+  }
+  if (params.delay_known != null) query.set("delay_known", String(params.delay_known));
+  if (params.is_delayed != null) query.set("is_delayed", String(params.is_delayed));
+  if (params.has_distance != null) query.set("has_distance", String(params.has_distance));
+  if (params.granularity) query.set("granularity", params.granularity);
+  if (params.limit != null) query.set("limit", String(params.limit));
+  if (params.offset != null) query.set("offset", String(params.offset));
   return query.toString();
 }
 

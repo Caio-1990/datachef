@@ -51,8 +51,9 @@ export const IFOOD_TABS: IfoodTabDefinition[] = [
     id: "entregas",
     label: "Entregas",
     path: "/ifood/entregas",
-    title: "Entregas",
-    description: "Entregas e logística reportadas nas planilhas do Portal.",
+    title: "Entregas iFood",
+    description:
+      "Tempos, distâncias, atrasos e taxas de entrega do relatório de pedidos importado.",
   },
   {
     id: "promocoes",

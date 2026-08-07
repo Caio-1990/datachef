@@ -19,6 +19,7 @@ def test_ifood_portal_routes_registered() -> None:
     assert "/api/ifood-portal/modules" in paths
     assert "/api/ifood-portal/health" in paths
     assert "/api/ifood-portal/overview/summary" in paths
+    assert "/api/ifood-portal/deliveries/summary" in paths
 
 
 def test_ifood_portal_overview_rbac() -> None:
@@ -29,17 +30,25 @@ def test_ifood_portal_overview_rbac() -> None:
     assert not has_permission(UserRole.OPERACIONAL, Permission.IFOOD_PORTAL_OVERVIEW)
 
 
+def test_ifood_portal_deliveries_rbac() -> None:
+    assert has_permission(UserRole.DEV_ADMIN_GLOBAL, Permission.IFOOD_PORTAL_DELIVERIES)
+    assert has_permission(UserRole.ADMIN_TENANT, Permission.IFOOD_PORTAL_DELIVERIES)
+    assert has_permission(UserRole.DIRETORIA, Permission.IFOOD_PORTAL_DELIVERIES)
+    assert has_permission(UserRole.GERENCIA, Permission.IFOOD_PORTAL_DELIVERIES)
+    assert not has_permission(UserRole.OPERACIONAL, Permission.IFOOD_PORTAL_DELIVERIES)
+
+
 def test_ifood_portal_modules_have_no_fake_metrics() -> None:
     from app.api.routes.ifood_portal import _base_modules
 
-    empty = _base_modules(overview_available=False)
+    empty = _base_modules(overview_available=False, deliveries_available=False)
     assert len(empty) == 7
     assert all(m.data_available is False for m in empty)
 
-    with_overview = _base_modules(overview_available=True)
+    with_overview = _base_modules(overview_available=True, deliveries_available=True)
     by_id = {m.id: m for m in with_overview}
     assert by_id["visao-geral"].data_available is True
-    assert by_id["entregas"].data_available is False
+    assert by_id["entregas"].data_available is True
     assert by_id["promocoes"].data_available is False
     assert by_id["financeiro"].data_available is False
 

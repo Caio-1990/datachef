@@ -1,11 +1,12 @@
 """Rotas de fundação do domínio iFood Portal (Épico 2).
 
 Prefixo: /api/ifood-portal
-Story 4.3: data_available da Visão Geral reflete existência de pedidos/financeiro/cancelamentos.
+Story 4.3: data_available da Visão Geral reflete pedidos/financeiro/cancelamentos.
+Story 7.1: data_available de Entregas exige pedidos + sinal de campo de entrega.
 """
 
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_permission
@@ -24,7 +25,9 @@ from app.schemas.ifood_portal import (
 router = APIRouter(prefix="/ifood-portal", tags=["ifood-portal"])
 
 
-def _base_modules(*, overview_available: bool) -> list[IfoodPortalModuleItem]:
+def _base_modules(
+    *, overview_available: bool, deliveries_available: bool
+) -> list[IfoodPortalModuleItem]:
     return [
         IfoodPortalModuleItem(
             id="visao-geral",
@@ -59,7 +62,7 @@ def _base_modules(*, overview_available: bool) -> list[IfoodPortalModuleItem]:
             title="Entregas",
             path="/ifood/entregas",
             description="Entregas reportadas nas planilhas.",
-            data_available=False,
+            data_available=deliveries_available,
         ),
         IfoodPortalModuleItem(
             id="promocoes",
@@ -91,12 +94,11 @@ async def list_ifood_portal_modules(
     session: AsyncSession = Depends(get_db_session),
 ) -> IfoodPortalModulesResponse:
     tid = current_user.tenant_id
+    O = IfoodPortalOrderORM
     orders_n = int(
         (
             await session.execute(
-                select(func.count())
-                .select_from(IfoodPortalOrderORM)
-                .where(IfoodPortalOrderORM.tenant_id == tid)
+                select(func.count()).select_from(O).where(O.tenant_id == tid)
             )
         ).scalar_one()
         or 0
@@ -121,7 +123,36 @@ async def list_ifood_portal_modules(
         ).scalar_one()
         or 0
     )
+    delivery_signals_n = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(O)
+                .where(
+                    and_(
+                        O.tenant_id == tid,
+                        or_(
+                            and_(O.delivery_type.is_not(None), O.delivery_type != ""),
+                            and_(
+                                O.logistics_product.is_not(None),
+                                O.logistics_product != "",
+                            ),
+                            O.distance_km.is_not(None),
+                            O.actual_delivery_seconds.is_not(None),
+                            O.delivery_delay_seconds.is_not(None),
+                            O.delivery_fee.is_not(None),
+                        ),
+                    )
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
     overview_available = orders_n > 0 or fin_n > 0 or canc_n > 0
+    deliveries_available = orders_n > 0 and delivery_signals_n > 0
     return IfoodPortalModulesResponse(
-        modules=_base_modules(overview_available=overview_available)
+        modules=_base_modules(
+            overview_available=overview_available,
+            deliveries_available=deliveries_available,
+        )
     )

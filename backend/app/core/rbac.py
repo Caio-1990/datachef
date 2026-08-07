@@ -23,6 +23,8 @@ class Permission:
     IFOOD_PORTAL_OPERATIONS = "ifood_portal:operations"
     # Visão Geral consolidada (Story 4.3) — Dev/Admin/Diretoria/Gerência; Operacional fora.
     IFOOD_PORTAL_OVERVIEW = "ifood_portal:overview"
+    # Analytics de entregas (Story 7.1) — Dev/Admin/Diretoria/Gerência; Operacional fora (matriz).
+    IFOOD_PORTAL_DELIVERIES = "ifood_portal:deliveries"
 
 
 ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
@@ -41,6 +43,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.IFOOD_PORTAL_CANCELLATIONS,
         Permission.IFOOD_PORTAL_OPERATIONS,
         Permission.IFOOD_PORTAL_OVERVIEW,
+        Permission.IFOOD_PORTAL_DELIVERIES,
     },
     UserRole.ADMIN_TENANT: {
         Permission.USER_MANAGE,
@@ -55,6 +58,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.IFOOD_PORTAL_CANCELLATIONS,
         Permission.IFOOD_PORTAL_OPERATIONS,
         Permission.IFOOD_PORTAL_OVERVIEW,
+        Permission.IFOOD_PORTAL_DELIVERIES,
     },
     UserRole.DIRETORIA: {
         Permission.DASHBOARD_VIEW,
@@ -64,6 +68,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.IFOOD_PORTAL_CANCELLATIONS,
         Permission.IFOOD_PORTAL_OPERATIONS,
         Permission.IFOOD_PORTAL_OVERVIEW,
+        Permission.IFOOD_PORTAL_DELIVERIES,
     },
     UserRole.GERENCIA: {
         Permission.DASHBOARD_VIEW,
@@ -74,6 +79,7 @@ ROLE_PERMISSIONS: dict[UserRole, set[str]] = {
         Permission.IFOOD_PORTAL_CANCELLATIONS,
         Permission.IFOOD_PORTAL_OPERATIONS,
         Permission.IFOOD_PORTAL_OVERVIEW,
+        Permission.IFOOD_PORTAL_DELIVERIES,
     },
     UserRole.OPERACIONAL: {
         Permission.DASHBOARD_VIEW,
