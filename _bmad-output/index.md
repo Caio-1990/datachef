@@ -1,6 +1,6 @@
 # DataChef — Indice de documentacao (BMAD)
 
-**Ultima atualizacao:** 2026-08-01
+**Ultima atualizacao:** 2026-08-08
 
 ## Contexto para agentes e desenvolvedores
 
@@ -31,6 +31,9 @@ Amostras em `local-samples/ifood/` (**gitignore**).
 | [planning-artifacts/access-control-matrix-ifood-portal.md](./planning-artifacts/access-control-matrix-ifood-portal.md) | Matriz de permissoes |
 | [planning-artifacts/epics-and-stories-ifood-portal.md](./planning-artifacts/epics-and-stories-ifood-portal.md) | Epicos e historias |
 | [planning-artifacts/implementation-readiness-ifood-portal.md](./planning-artifacts/implementation-readiness-ifood-portal.md) | Prontidao / riscos |
+| [implementation-artifacts/ifood-portal-homologation-readiness.md](./implementation-artifacts/ifood-portal-homologation-readiness.md) | Readiness Story 9.1 + H1 |
+| [implementation-artifacts/ifood-portal-homologation-runbook.md](./implementation-artifacts/ifood-portal-homologation-runbook.md) | Runbook homologação controlada |
+| [implementation-artifacts/ifood-portal-homologation-checklist.md](./implementation-artifacts/ifood-portal-homologation-checklist.md) | Checklist operacional homologação |
 
 ## Contratos e operacao
 
