@@ -233,6 +233,7 @@ Se você descobrir uma vulnerabilidade de segurança, **NÃO abra uma issue púb
 
 ## 📚 Recursos e Referências
 
+- [Dependency / supply-chain policy](./docs/security/dependency-policy.md)
 - [OWASP Top 10](https://owasp.org/www-project-top-ten/)
 - [OWASP API Security Top 10](https://owasp.org/www-project-api-security/)
 - [FastAPI Security Best Practices](https://fastapi.tiangolo.com/tutorial/security/)
@@ -245,8 +246,9 @@ Se você descobrir uma vulnerabilidade de segurança, **NÃO abra uma issue púb
 | Data | Versão | Mudanças |
 |------|--------|----------|
 | 2026-05-17 | 1.0 | Versão inicial - Quick wins implementados |
+| 2026-08-08 | 1.1 | P1 supply-chain: Actions SHA, tags imutáveis, gitleaks, Cursor rules, npm lock único |
 
 ---
 
-**Última atualização:** 17 de maio de 2026  
+**Última atualização:** 8 de agosto de 2026  
 **Responsável:** Caio (Dev Lead)

@@ -34,8 +34,8 @@ Readiness: [`ifood-portal-homologation-readiness.md`](./ifood-portal-homologatio
 
 ```text
 GitHub Actions (push main)
-  → build/push ghcr.io/caio-1990/datachef-backend:latest
-  → build/push ghcr.io/caio-1990/datachef-frontend:latest
+  → build/push ghcr.io/caio-1990/datachef-backend:latest **e** `:<github.sha>`
+  → build/push ghcr.io/caio-1990/datachef-frontend:latest **e** `:<github.sha>`
   → SSH VPS → ~/datachef
       → source .env.prod (se existir)
       → docker pull :latest
@@ -43,6 +43,8 @@ GitHub Actions (push main)
       → docker service update --force (cada serviço)
       → docker exec <backend> alembic upgrade head
 ```
+
+> **P1 security (2026-08-08):** o workflow passa a publicar tag imutável `${{ github.sha }}` além de `latest`. O **deploy** na VPS ainda consome `:latest` até story dedicada trocar o compose/stack. Package manager frontend oficial: **npm** (`package-lock.json`).
 
 | Serviço Swarm | Imagem | Porta interna | Traefik Host |
 |---------------|--------|---------------|--------------|
@@ -209,15 +211,10 @@ Se `pg_dump` não estiver no host, usar cliente a partir de um container tempor�
 
 | Imagem | Tag atual no compose/CI |
 |--------|-------------------------|
-| `ghcr.io/caio-1990/datachef-backend` | **somente** `latest` |
-| `ghcr.io/caio-1990/datachef-frontend` | **somente** `latest` |
+| `ghcr.io/caio-1990/datachef-backend` | `latest` **e** `<github.sha>` (deploy ainda usa `latest`) |
+| `ghcr.io/caio-1990/datachef-frontend` | `latest` **e** `<github.sha>` (deploy ainda usa `latest`) |
 
-**Risco `latest`:** rollback impreciso; CI força `service update --force` justamente porque `latest` não muda de referência.
-
-**Recomendação (futura, sem alterar pipeline agora):** tag imutável adicional `ab6f412` (ou SHA completo) além de `latest`:
-
-- `ghcr.io/caio-1990/datachef-backend:ab6f412`
-- `ghcr.io/caio-1990/datachef-frontend:ab6f412`
+**Risco `latest` no deploy:** permanece até story de deploy/homologação; rollback pode usar a tag SHA já publicada no GHCR.
 
 ---
 

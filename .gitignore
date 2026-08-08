@@ -30,16 +30,33 @@ __pycache__/
 *.pyo
 *.pyd
 .Python
+.venv/
+venv/
 
-# Environment files
+# Environment files / secrets
 .env
+.env.*
+!.env.example
+!backend/.env.example
 backend/.env
 *.env
 .env.prod
+.npmrc
+!.npmrc.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+credentials.json
+**/service-account*.json
 
 # Deploy / produção (não versionar — variáveis sensíveis e stack local na VPS)
 docker-compose.prod.yml
 dump_datachef.backup
+*.dump
+*.backup
 
 # Database
 *.db

@@ -20,7 +20,8 @@ Não versionar planilhas, secrets, dumps ou PII.
 - [ ] Usuários smoke disponíveis: Dev Global, Admin Tenant, Diretoria/Gerência, Operacional
 - [ ] Amostras locais prontas **fora do Git** (`pedidos`, `consiliacao`, `cancelamento`)
 - [ ] Janela sem deploy concorrente acordada
-- [ ] Tag imutável desejável anotada (opcional; pipeline atual só `latest`)
+- [ ] Tag imutável desejável anotada (opcional; pipeline publica `:${{ github.sha }}` além de `latest`; deploy ainda puxa `latest`)
+- [ ] Package manager frontend: **npm** + `package-lock.json` (sem pnpm/yarn lock)
 
 ---
 
