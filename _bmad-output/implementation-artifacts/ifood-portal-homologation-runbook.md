@@ -6,7 +6,28 @@
 **Escopo deste artefato:** plano verificável. **Não** executa deploy, push, migration em produção nem alteração de Swarm/DNS/Traefik/`.env.prod`.
 
 Checklist operacional: [`ifood-portal-homologation-checklist.md`](./ifood-portal-homologation-checklist.md)  
-Readiness: [`ifood-portal-homologation-readiness.md`](./ifood-portal-homologation-readiness.md)
+Readiness: [`ifood-portal-homologation-readiness.md`](./ifood-portal-homologation-readiness.md)  
+**Fase A2 — inspeção VPS (comandos manuais):** [`ifood-portal-vps-pre-deploy-inspection.md`](./ifood-portal-vps-pre-deploy-inspection.md)
+
+---
+
+## VPS PRE-DEPLOY INSPECTION (A2)
+
+**Status:** procedimento preparado · **não executado** nesta story.
+
+Antes de qualquer `stack deploy` / push que atualize storage:
+
+1. Executar checklist **A2** no arquivo de checklist.  
+2. Seguir comandos **somente leitura / backup** em [`ifood-portal-vps-pre-deploy-inspection.md`](./ifood-portal-vps-pre-deploy-inspection.md) sob o rótulo **`[VPS DataChef]`**.  
+3. Gate crítico: diff do `docker-compose.prod.yml` da VPS vs commit `7c49817` — o CI **não** faz `git pull`; atualiza imagens GHCR e reutiliza o compose **já presente** em `~/datachef`.
+
+### Entrypoint (A1) — classificação
+
+`SAFE_FOR_HOMOLOGATION` — root só para `chown -R` de `/app/var/ifood_portal_uploads`; uvicorn como `appuser` uid 1000.
+
+### Alembic
+
+Head Portal: **`20260802_13`**. H1 + A1 **sem** migration nova.
 
 ---
 

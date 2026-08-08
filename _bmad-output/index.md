@@ -34,6 +34,7 @@ Amostras em `local-samples/ifood/` (**gitignore**).
 | [implementation-artifacts/ifood-portal-homologation-readiness.md](./implementation-artifacts/ifood-portal-homologation-readiness.md) | Readiness Story 9.1 + H1 |
 | [implementation-artifacts/ifood-portal-homologation-runbook.md](./implementation-artifacts/ifood-portal-homologation-runbook.md) | Runbook homologação controlada |
 | [implementation-artifacts/ifood-portal-homologation-checklist.md](./implementation-artifacts/ifood-portal-homologation-checklist.md) | Checklist operacional homologação |
+| [implementation-artifacts/ifood-portal-vps-pre-deploy-inspection.md](./implementation-artifacts/ifood-portal-vps-pre-deploy-inspection.md) | Fase A2 — inspeção VPS / comandos manuais |
 
 ## Contratos e operacao
 

@@ -1,14 +1,33 @@
 # iFood Portal — Checklist de homologação controlada
 
 **Uso:** marcar durante a execução real (Fases A–F).  
-**Base:** `ab6f412` · Runbook: [`ifood-portal-homologation-runbook.md`](./ifood-portal-homologation-runbook.md)  
-**Ambiente:** VPS FlowBee (`~/datachef`) · API `api-datachef.flowbee.com.br` · Web `datachef.flowbee.com.br`
+**Base:** `7c49817` (A1 storage) · Runbook: [`ifood-portal-homologation-runbook.md`](./ifood-portal-homologation-runbook.md) · Pré-deploy VPS: [`ifood-portal-vps-pre-deploy-inspection.md`](./ifood-portal-vps-pre-deploy-inspection.md)  
+**Ambiente:** **[VPS DataChef]** (`~/datachef`) · API `api-datachef.flowbee.com.br` · Web `datachef.flowbee.com.br`
 
 Não versionar planilhas, secrets, dumps ou PII.
 
 ---
 
 ## Fase A — Pré-deploy
+
+### A2 — VPS PRE-DEPLOY INSPECTION (manual; NOT executed in repo story)
+
+Procedimento completo: [`ifood-portal-vps-pre-deploy-inspection.md`](./ifood-portal-vps-pre-deploy-inspection.md)
+
+- [ ] Estado da stack capturado (`docker stack services` / `service ps`)
+- [ ] Digest backend capturado (para rollback)
+- [ ] Digest frontend capturado
+- [ ] Compose atual da VPS salvo (`docker-compose.prod.yml.backup-YYYYMMDD-HHMMSS`)
+- [ ] `.env.prod` salvo em `~/backups/datachef/` (sem cat / sem Git)
+- [ ] Backup PostgreSQL feito (`pg_dump -Fc` — ver procedimento)
+- [ ] Alembic `current` conhecido
+- [ ] Alembic head conhecido (`20260802_13`)
+- [ ] Espaço em disco validado (`df -h`, `docker system df`)
+- [ ] Nodes Swarm conhecidos (`docker node ls` + node do backend)
+- [ ] Volume `datachef_ifood_portal_uploads` ainda não criado **ou** estado conhecido
+- [ ] Diff compose VPS × Git `7c49817` revisado (gate crítico)
+- [ ] Rollback definido (digest + backup compose)
+- [ ] Confirmado: CI **não** faz `git pull`; compose na VPS é arquivo operacional
 
 ### A1 — Storage (repo preparado; VPS ainda NOT_DEPLOYED)
 
