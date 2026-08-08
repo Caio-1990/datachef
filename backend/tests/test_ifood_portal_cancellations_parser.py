@@ -307,9 +307,108 @@ async def _add_portal_order(
 
 
 def test_normalize_type() -> None:
-    assert normalize_cancellation_type("TOTAL")[0] == "total"
-    assert normalize_cancellation_type("PARCIAL")[0] == "partial"
-    assert normalize_cancellation_type("xyz") is None
+    assert normalize_cancellation_type("TOTAL") == ("total", True, False)
+    assert normalize_cancellation_type("PARCIAL") == ("partial", False, True)
+    assert normalize_cancellation_type("CANCELADO") == ("total", True, False)
+    assert normalize_cancellation_type("CANCELAMENTO PARCIAL") == (
+        "partial",
+        False,
+        True,
+    )
+    assert normalize_cancellation_type("Cancelamento total") == ("total", True, False)
+    assert normalize_cancellation_type("  cancelado  ") == ("total", True, False)
+    assert normalize_cancellation_type("cancelamento   parcial") == (
+        "partial",
+        False,
+        True,
+    )
+    assert normalize_cancellation_type("xyz") == ("unknown", False, False)
+
+
+@pytest.mark.asyncio
+async def test_real_portal_status_aliases_and_unknown(db_session, mock_audit) -> None:
+    """Aliases reais da amostra Portal (CANCELADO / CANCELAMENTO PARCIAL) + unknown."""
+    session, settings = db_session
+    _t, actor = await _seed(session, slug="can-alias")
+    ordered_local = "01/07/2026 12:00:00"
+    from app.integrations.ifood_portal.datetime_normalizer import parse_ordered_at
+
+    ordered_utc = parse_ordered_at(ordered_local)
+    wb = _wb(
+        [
+            _row(short_id="A100", ordered_at=ordered_local, status="CANCELADO"),
+            _row(
+                short_id="A200",
+                ordered_at=ordered_local,
+                status="CANCELAMENTO PARCIAL",
+                value="10,00",
+            ),
+            _row(short_id="A300", ordered_at=ordered_local, status="STATUS X"),
+        ]
+    )
+    imp = await _ready_cancel(
+        session, settings, actor, workbook=wb, external_ids=["1001"]
+    )
+    store = (
+        await session.execute(
+            select(StoreORM).where(StoreORM.tenant_id == actor.tenant_id)
+        )
+    ).scalar_one()
+    await _add_portal_order(
+        session,
+        tenant_id=actor.tenant_id,
+        store_id=store.id,
+        import_id=imp.id,
+        short_id="A100",
+        ordered_at=ordered_utc,
+    )
+    await _add_portal_order(
+        session,
+        tenant_id=actor.tenant_id,
+        store_id=store.id,
+        import_id=imp.id,
+        short_id="A200",
+        ordered_at=ordered_utc,
+    )
+
+    result = await IfoodPortalCancellationsProcessService(
+        IfoodPortalImportService(session), settings=settings
+    ).process_cancellations(actor, imp.id)
+
+    assert result["valid_rows"] == 3
+    assert result["rejected_rows"] == 0
+    assert result["matched_exact"] == 2
+    assert result["unresolved"] == 1
+
+    rows = (
+        await session.execute(
+            select(IfoodPortalCancellationORM).where(
+                IfoodPortalCancellationORM.import_id == imp.id
+            )
+        )
+    ).scalars().all()
+    by_short = {r.ifood_order_short_id: r for r in rows}
+    assert by_short["A100"].cancellation_type == "total"
+    assert by_short["A100"].is_total_cancellation is True
+    assert by_short["A100"].match_method == IfoodPortalCancellationMatchMethod.EXACT
+    assert by_short["A200"].cancellation_type == "partial"
+    assert by_short["A200"].is_partial_cancellation is True
+    assert by_short["A300"].cancellation_type == "unknown"
+    assert by_short["A300"].is_total_cancellation is False
+    assert by_short["A300"].is_partial_cancellation is False
+    assert by_short["A300"].match_method == IfoodPortalCancellationMatchMethod.UNRESOLVED
+
+    warns = (
+        await session.execute(
+            select(IfoodPortalImportErrorORM).where(
+                IfoodPortalImportErrorORM.import_id == imp.id,
+                IfoodPortalImportErrorORM.severity == "warning",
+                IfoodPortalImportErrorORM.error_code
+                == IfoodPortalCancellationsErrorCode.CANCELLATION_TYPE_INVALID.value,
+            )
+        )
+    ).scalars().all()
+    assert len(warns) == 1
 
 
 @pytest.mark.asyncio
@@ -525,9 +624,22 @@ async def test_duplicates_and_rejections(db_session, mock_audit) -> None:
     ).process_cancellations(actor, imp.id)
 
     assert result["status"] == IfoodPortalImportStatus.COMPLETED_WITH_ERRORS.value
-    assert result["valid_rows"] == 3  # 2 dups + 1 com prazo inválido (warning)
+    # 2 dups + 1 prazo inválido (warning) + 1 status unknown (warning, persistido)
+    assert result["valid_rows"] == 4
     assert result["duplicate_rows"] == 1
-    assert result["rejected_rows"] >= 6
+    assert result["rejected_rows"] >= 5
+
+    d6 = (
+        await session.execute(
+            select(IfoodPortalCancellationORM).where(
+                IfoodPortalCancellationORM.import_id == imp.id,
+                IfoodPortalCancellationORM.ifood_order_short_id == "D6",
+            )
+        )
+    ).scalar_one()
+    assert d6.cancellation_type == "unknown"
+    assert d6.is_total_cancellation is False
+    assert d6.is_partial_cancellation is False
 
     d8 = (
         await session.execute(

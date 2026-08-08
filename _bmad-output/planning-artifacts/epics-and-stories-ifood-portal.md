@@ -438,7 +438,7 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 - Match (1) `(tenant_id, store_id, ifood_order_short_id, ordered_at)` exact → `exact`.
 - Match (2) fallback ±5 minutos somente com um candidato → `time_window`.
 - Zero ou vários candidatos → `unresolved` (persiste + warning; nunca escolhe o mais próximo).
-- Status TOTAL/PARCIAL → `cancellation_type` total/partial (não inferir pelo valor).
+- Status TOTAL/PARCIAL (e aliases reais CANCELADO / CANCELAMENTO PARCIAL) → `cancellation_type` total/partial; desconhecido → unknown + warning (não rejeitar).
 - Itens cancelados = texto sanitizado (`cancelled_items_text`); **sem** tabela filha (estrutura inconsistente).
 - Fingerprint sinaliza duplicidade sem eliminar; UNIQUE `(import_id, source_row_number)`.
 - Contestação: campos opcionais; prazo inválido → warning + campo null.

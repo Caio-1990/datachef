@@ -100,21 +100,53 @@ def _sanitize(value: str | None, *, max_len: int) -> str | None:
 
 
 def _fold(text: str) -> str:
+    """Normaliza para comparação: lower, sem acentos, espaços colapsados."""
     nfkd = normalize("NFKD", text.lower().strip())
-    return "".join(c for c in nfkd if not combining(c))
+    plain = "".join(c for c in nfkd if not combining(c))
+    return " ".join(plain.split())
 
 
-def normalize_cancellation_type(status_raw: str) -> tuple[str, bool, bool] | None:
+# Aliases evidenciados no dicionário + amostra real do Portal (Story H1 / 9.1).
+# "CANCELADO" na coluna Status do pedido = cancelamento total (48/84 na amostra).
+_TOTAL_ALIASES = frozenset(
+    {
+        "total",
+        "tot",
+        "cancelamento total",
+        "cancelado",
+    }
+)
+_PARTIAL_ALIASES = frozenset(
+    {
+        "parcial",
+        "partial",
+        "cancelamento parcial",
+    }
+)
+
+
+def normalize_cancellation_type(status_raw: str) -> tuple[str, bool, bool]:
     """
-    Status da planilha (TOTAL / PARCIAL) → tipo normalizado.
+    Status da planilha → (cancellation_type, is_total, is_partial).
+
+    Valores legítimos do Portal (ex.: CANCELADO, CANCELAMENTO PARCIAL, TOTAL,
+    PARCIAL) mapeiam de forma determinística. Valores desconhecidos retornam
+    ``unknown`` (não rejeitam a linha); o caller deve registrar warning.
     Não inferir pelo valor monetário.
     """
     folded = _fold(status_raw)
-    if folded in {"total", "cancelamento total", "tot"}:
+    if folded in _TOTAL_ALIASES:
         return IfoodPortalCancellationType.TOTAL, True, False
-    if folded in {"parcial", "partial", "cancelamento parcial"}:
+    if folded in _PARTIAL_ALIASES:
         return IfoodPortalCancellationType.PARTIAL, False, True
-    return None
+    return IfoodPortalCancellationType.UNKNOWN, False, False
+
+
+def is_known_cancellation_type(cancellation_type: str) -> bool:
+    return cancellation_type in {
+        IfoodPortalCancellationType.TOTAL,
+        IfoodPortalCancellationType.PARTIAL,
+    }
 
 
 def parse_optional_bool_pt(value: object | None) -> bool | None:
@@ -196,15 +228,17 @@ def map_cancellation_row(
                 "Status do pedido ausente.",
                 field_name="status",
             )
-        typed = normalize_cancellation_type(status_raw)
-        if typed is None:
-            return None, MapCancellationError(
-                IfoodPortalCancellationsErrorCode.CANCELLATION_TYPE_INVALID,
-                "Tipo de cancelamento (status) nao reconhecido.",
-                field_name="status",
-                preview=_preview(status_raw),
+        cancellation_type, is_total, is_partial = normalize_cancellation_type(status_raw)
+        if cancellation_type == IfoodPortalCancellationType.UNKNOWN:
+            warnings.append(
+                MapCancellationError(
+                    IfoodPortalCancellationsErrorCode.CANCELLATION_TYPE_INVALID,
+                    "Tipo de cancelamento (status) nao mapeado para total/parcial; "
+                    "ocorrencia persistida como unknown.",
+                    field_name="status",
+                    preview=_preview(status_raw),
+                )
             )
-        cancellation_type, is_total, is_partial = typed
 
         reason = _sanitize(normalize_text(_cell(row, col_map, "reason")), max_len=500)
         if reason is None:

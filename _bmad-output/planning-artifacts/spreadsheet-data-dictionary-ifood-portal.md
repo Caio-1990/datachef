@@ -226,7 +226,7 @@ Não afirmar que a soma de `valor` é o depósito bancário.
 | Data e hora do pedido | ordered_at | datetime | sim | `YYYY-MM-DD HH:MM:SS` | operacional |
 | Turno | shift | string | não | | operacional |
 | Grupo de hora do pedido (2-2Hrs) | hour_group | string | não | | operacional |
-| Status do pedido | status | string | sim | TOTAL/PARCIAL | operacional |
+| Status do pedido | status | string | sim | CANCELADO→total; CANCELAMENTO PARCIAL→partial; aliases TOTAL/PARCIAL; outros→unknown+warning | operacional |
 | Motivo do cancelamento | reason | string | sim | | operacional |
 | Impactou o super? | impacted_super | string | não | | operacional |
 | Valor do pedido (R$) | order_value | decimal | não | | financeira |
@@ -242,7 +242,7 @@ Não afirmar que a soma de `valor` é o depósito bancário.
 
 **PII:** arquivo de cancelamentos da amostra **não** traz nome/telefone de consumidor; itens cancelados são descrição de produto (operacional) — persistidos como texto sanitizado limitado (`cancelled_items_text`), sem tabela filha (estrutura inconsistente / livre).
 
-**Story 6.1:** matching exact → time_window ±5min → unresolved; fingerprint sem UNIQUE; status TOTAL/PARCIAL define tipo; sem inferência de ressarcimento.
+**Story 6.1 / H1:** matching exact → time_window ±5min → unresolved; fingerprint sem UNIQUE; `Status do pedido` define tipo (`CANCELADO`/`TOTAL`→total, `CANCELAMENTO PARCIAL`/`PARCIAL`→partial; desconhecido→`unknown`+warning, sem rejeitar); sem inferência de ressarcimento.
 
 ---
 

@@ -37,6 +37,8 @@ class IfoodPortalCancellationMatchMethod:
 class IfoodPortalCancellationType:
     TOTAL = "total"
     PARTIAL = "partial"
+    # Status textual presente mas sem mapeamento total/parcial conhecido.
+    UNKNOWN = "unknown"
 
 
 class IfoodPortalCancellationORM(Base):

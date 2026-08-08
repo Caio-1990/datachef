@@ -455,6 +455,13 @@ export default function IfoodCancellationsPage() {
             />
             <KpiCard title="Cancelamentos totais" value={String(summary.total_cancellations)} />
             <KpiCard title="Cancelamentos parciais" value={String(summary.partial_cancellations)} />
+            {summary.unknown_type_cancellations > 0 ? (
+              <KpiCard
+                title="Tipo desconhecido"
+                value={String(summary.unknown_type_cancellations)}
+                hint="Status textual não mapeado para total/parcial"
+              />
+            ) : null}
             <KpiCard
               title="Contestáveis"
               value={String(summary.contestable_count)}

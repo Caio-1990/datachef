@@ -474,7 +474,9 @@ def _cancellations_v1() -> LayoutDefinition:
         identification_notes=(
             "Somente ID curto do pedido — matching em ifood_portal_orders "
             "(exact → time_window ±5min → unresolved). "
-            "Status TOTAL/PARCIAL define tipo de cancelamento. "
+            "Coluna Status do pedido: CANCELADO / CANCELAMENTO PARCIAL "
+            "(aliases TOTAL/PARCIAL) → cancellation_type total/partial; "
+            "valores desconhecidos → unknown + warning (sem rejeitar). "
             "Itens cancelados = texto sanitizado (sem tabela filha). "
             "total_rows exclui o cabeçalho."
         ),

@@ -191,8 +191,8 @@ Mapping: tenant + provider `ifood` + external_id; ativo → mapped; inativo → 
 | match_method | `exact` \| `time_window` \| `unresolved` |
 | match_time_difference_seconds | 0 no exact; abs(segundos) no time_window |
 | ifood_portal_order_id / ifood_order_uuid | preenchidos após match |
-| order_status | original TOTAL/PARCIAL |
-| cancellation_type | `total` \| `partial` (derivado do status, não do valor) |
+| order_status | original da planilha (ex.: CANCELADO, CANCELAMENTO PARCIAL, TOTAL, PARCIAL) |
+| cancellation_type | `total` \| `partial` \| `unknown` (derivado do status textual, não do valor) |
 | cancellation_value_with_delivery | Decimal obrigatório do layout |
 | cancellation_value | null no MVP (layout sem coluna separada sem entrega) |
 | cancelled_items_text | texto sanitizado ≤1000; **sem** tabela filha |
