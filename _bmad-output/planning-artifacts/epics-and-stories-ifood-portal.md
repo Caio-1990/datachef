@@ -512,8 +512,12 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 **Para** avaliar ROI de campanhas.
 
 **Critérios de aceite:**
-- Persistir campos se presentes nas planilhas financeiras/pedidos.
-- KPIs básicos ou empty state.
+- [x] Persistir campos se presentes nas planilhas financeiras/pedidos (já no parser; Story 8.1 consome).
+- [x] KPIs básicos ou empty state — APIs + página `/ifood/promocoes` (2026-08-08).
+- [x] Separação pedidos vs conciliação; sem ROI causal / atribuição / IA.
+- [x] Permissão `ifood_portal:promotions`; Operacional fora (matriz).
+
+**Épico 8 status:** Story 8.1 MVP feita; épico **não** fecha follow-ups de ROI causal / gestão de campanhas (fora de escopo).
 
 ---
 

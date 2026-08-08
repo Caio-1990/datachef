@@ -96,6 +96,19 @@ import type {
   IfoodPortalDeliveriesTrend,
   IfoodPortalDeliveriesTypes,
 } from "@/types/ifoodDeliveries";
+import type {
+  IfoodPortalPromotionsAvailability,
+  IfoodPortalPromotionsByHour,
+  IfoodPortalPromotionsByStore,
+  IfoodPortalPromotionsByWeekday,
+  IfoodPortalPromotionsComparison,
+  IfoodPortalPromotionsFinancialComposition,
+  IfoodPortalPromotionsOrdersPage,
+  IfoodPortalPromotionsQueryParams,
+  IfoodPortalPromotionsSummary,
+  IfoodPortalPromotionsTrend,
+  IfoodPortalPromotionsTypes,
+} from "@/types/ifoodPromotions";
 
 type ServiceRequest = <T = unknown>(path: string, init?: RequestInit) => Promise<T>;
 
@@ -602,6 +615,58 @@ export function createApiService(apiRequest: ServiceRequest) {
         `/api/ifood-portal/deliveries/orders?${buildDeliveriesQuery(params)}`,
       );
     },
+
+    // --- iFood Portal promotion analytics (Story 8.1) ---
+    fetchIfoodPortalPromotionsAvailability(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsAvailability>(
+        `/api/ifood-portal/promotions/availability?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsSummary(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsSummary>(
+        `/api/ifood-portal/promotions/summary?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsTrend(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsTrend>(
+        `/api/ifood-portal/promotions/trend?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsByStore(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsByStore>(
+        `/api/ifood-portal/promotions/by-store?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsTypes(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsTypes>(
+        `/api/ifood-portal/promotions/types?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsByHour(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsByHour>(
+        `/api/ifood-portal/promotions/by-hour?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsByWeekday(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsByWeekday>(
+        `/api/ifood-portal/promotions/by-weekday?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsComparison(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsComparison>(
+        `/api/ifood-portal/promotions/comparison?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsFinancialComposition(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsFinancialComposition>(
+        `/api/ifood-portal/promotions/financial-composition?${buildPromotionsQuery(params)}`,
+      );
+    },
+    fetchIfoodPortalPromotionsOrders(params: IfoodPortalPromotionsQueryParams) {
+      return apiRequest<IfoodPortalPromotionsOrdersPage>(
+        `/api/ifood-portal/promotions/orders?${buildPromotionsQuery(params)}`,
+      );
+    },
   };
 }
 
@@ -676,6 +741,19 @@ function buildDeliveriesQuery(params: IfoodPortalDeliveriesQueryParams) {
   if (params.is_delayed != null) query.set("is_delayed", String(params.is_delayed));
   if (params.has_distance != null) query.set("has_distance", String(params.has_distance));
   if (params.granularity) query.set("granularity", params.granularity);
+  if (params.limit != null) query.set("limit", String(params.limit));
+  if (params.offset != null) query.set("offset", String(params.offset));
+  return query.toString();
+}
+
+function buildPromotionsQuery(params: IfoodPortalPromotionsQueryParams) {
+  const query = new URLSearchParams();
+  query.set("month_from", params.month_from);
+  query.set("month_to", params.month_to);
+  if (params.store_id) query.set("store_id", params.store_id);
+  if (params.status) query.set("status", params.status);
+  if (params.is_promoted != null) query.set("is_promoted", String(params.is_promoted));
+  if (params.sales_channel) query.set("sales_channel", params.sales_channel);
   if (params.limit != null) query.set("limit", String(params.limit));
   if (params.offset != null) query.set("offset", String(params.offset));
   return query.toString();

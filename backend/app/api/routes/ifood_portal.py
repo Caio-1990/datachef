@@ -3,6 +3,8 @@
 Prefixo: /api/ifood-portal
 Story 4.3: data_available da Visão Geral reflete pedidos/financeiro/cancelamentos.
 Story 7.1: data_available de Entregas exige pedidos + sinal de campo de entrega.
+Story 8.1: data_available de Promoções exige pedidos + campo promo OU lançamentos
+store_promotion/ifood_subsidy.
 """
 
 from fastapi import APIRouter, Depends
@@ -26,7 +28,10 @@ router = APIRouter(prefix="/ifood-portal", tags=["ifood-portal"])
 
 
 def _base_modules(
-    *, overview_available: bool, deliveries_available: bool
+    *,
+    overview_available: bool,
+    deliveries_available: bool,
+    promotions_available: bool,
 ) -> list[IfoodPortalModuleItem]:
     return [
         IfoodPortalModuleItem(
@@ -69,7 +74,7 @@ def _base_modules(
             title="Promoções",
             path="/ifood/promocoes",
             description="Promoções e incentivos do canal.",
-            data_available=False,
+            data_available=promotions_available,
         ),
         IfoodPortalModuleItem(
             id="importacoes",
@@ -148,11 +153,51 @@ async def list_ifood_portal_modules(
         ).scalar_one()
         or 0
     )
+    promo_order_signals_n = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(O)
+                .where(
+                    and_(
+                        O.tenant_id == tid,
+                        or_(
+                            O.store_promotion_value.is_not(None),
+                            O.ifood_promotion_value.is_not(None),
+                            O.network_promotion_value.is_not(None),
+                        ),
+                    )
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
+    F = IfoodPortalFinancialEntryORM
+    promo_fin_n = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(F)
+                .where(
+                    and_(
+                        F.tenant_id == tid,
+                        F.normalized_category.in_(
+                            ("store_promotion", "ifood_subsidy")
+                        ),
+                    )
+                )
+            )
+        ).scalar_one()
+        or 0
+    )
     overview_available = orders_n > 0 or fin_n > 0 or canc_n > 0
     deliveries_available = orders_n > 0 and delivery_signals_n > 0
+    # Story 8.1: pedidos com campo promo preenchido OU lançamentos financeiros promocionais.
+    promotions_available = (orders_n > 0 and promo_order_signals_n > 0) or promo_fin_n > 0
     return IfoodPortalModulesResponse(
         modules=_base_modules(
             overview_available=overview_available,
             deliveries_available=deliveries_available,
+            promotions_available=promotions_available,
         )
     )

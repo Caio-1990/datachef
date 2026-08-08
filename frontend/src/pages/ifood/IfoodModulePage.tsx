@@ -10,11 +10,12 @@ import IfoodFinancialPage from "@/pages/ifood/IfoodFinancialPage";
 import IfoodImportsPage from "@/pages/ifood/IfoodImportsPage";
 import IfoodOperationsPage from "@/pages/ifood/IfoodOperationsPage";
 import IfoodOverviewPage from "@/pages/ifood/IfoodOverviewPage";
+import IfoodPromotionsPage from "@/pages/ifood/IfoodPromotionsPage";
 import { Navigate, useLocation } from "react-router-dom";
 
 /**
  * Shell das áreas do módulo iFood.
- * Visão Geral, Operação, Entregas, Financeiro, Cancelamentos e Importações funcionais; demais: empty.
+ * Visão Geral, Operação, Entregas, Promoções, Financeiro, Cancelamentos e Importações funcionais; demais: empty.
  */
 export default function IfoodModulePage() {
   const { permissions } = useAuth();
@@ -61,6 +62,10 @@ export default function IfoodModulePage() {
 
   if (tab.id === "entregas") {
     return <IfoodDeliveriesPage />;
+  }
+
+  if (tab.id === "promocoes") {
+    return <IfoodPromotionsPage />;
   }
 
   return (

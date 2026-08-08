@@ -56,12 +56,13 @@ extends: "access-control-matrix.md"
 | GET `/api/ifood-portal/operations/*` (`ifood_portal:operations`) | Sim | Sim | Sim | Não |
 | GET `/api/ifood-portal/overview/*` (`ifood_portal:overview`) | Sim | Sim | Sim | Não |
 | GET `/api/ifood-portal/deliveries/*` (`ifood_portal:deliveries`) | Sim | Sim | Sim | Não |
+| GET `/api/ifood-portal/promotions/*` (`ifood_portal:promotions`) | Sim | Sim | Sim | Não |
 | GET imports | Sim | Sim | Sim | Não |
 | POST imports / upload (`ifood_portal:import`) | Sim | Sim | Não | Não |
 | Stores write (`store:write` / `store:manage_external_identifiers`) | Sim | Sim | Não | Não |
 | Stores read (`store:read` — `/api/stores`) | Sim | Sim | Sim (filtros) | Não |
 
-**Implementado:** Épico 1 (stores API) + Épico 2 (shell UI + fundação `/api/ifood-portal`). Sem upload.
+**Implementado:** Épico 1 (stores API) + Épico 2 (shell UI + fundação `/api/ifood-portal`) + analytics 4.2–7.1 + **8.1 Promoções**. Upload conforme permissão `ifood_portal:import`.
 
 ## 5. Pendência de produto
 
