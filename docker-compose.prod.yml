@@ -1,0 +1,81 @@
+# Stack Docker Swarm + Traefik (rede overlay existente na VPS).
+# Deploy: docker stack deploy -c docker-compose.prod.yml datachef
+# Defina variáveis no shell ou use --env-file antes do deploy (ex.: DATABASE_URL, JWT_SECRET_KEY).
+#
+# iFood Portal uploads (Fase A1): named volume local ao node.
+# Swarm materializa tipicamente como: <stack>_ifood_portal_uploads (ex.: datachef_ifood_portal_uploads).
+# KNOWN_LIMITATION_LOCAL_VOLUME_SWARM_NODE — réplica única; não mover entre nodes sem object storage.
+
+services:
+  datachef-backend:
+    image: ghcr.io/caio-1990/datachef-backend:latest
+    networks:
+      - FlowBeeNet
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL para o PostgreSQL existente}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Defina JWT_SECRET_KEY (minimo 32 bytes)}
+      INTEGRATION_CREDENTIALS_FERNET_KEY: ${INTEGRATION_CREDENTIALS_FERNET_KEY:-}
+      APP_ENV: production
+      ENVIRONMENT: production
+      APP_DEBUG: "false"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://datachef.flowbee.com.br}
+      IFOOD_PORTAL_UPLOAD_ROOT: ${IFOOD_PORTAL_UPLOAD_ROOT:-/app/var/ifood_portal_uploads}
+      IFOOD_PORTAL_MAX_UPLOAD_BYTES: ${IFOOD_PORTAL_MAX_UPLOAD_BYTES:-52428800}
+    volumes:
+      # Somente backend; path alinhado a Settings.ifood_portal_upload_root
+      - ifood_portal_uploads:/app/var/ifood_portal_uploads
+    command:
+      - python
+      - -m
+      - uvicorn
+      - app.main:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+    deploy:
+      mode: replicated
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=FlowBeeNet
+        - traefik.http.routers.datachef-api.rule=Host(`api-datachef.flowbee.com.br`)
+        - traefik.http.routers.datachef-api.entrypoints=websecure
+        - traefik.http.routers.datachef-api.tls=true
+        - traefik.http.routers.datachef-api.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.datachef-api.service=datachef-api-svc
+        - traefik.http.services.datachef-api-svc.loadbalancer.server.port=8000
+    # Opcional (Swarm secrets): crie o secret e descomente; o app hoje le DATABASE_URL da env —
+    # ai use um script de entrypoint que exporte DATABASE_URL a partir do ficheiro do secret.
+    # secrets:
+    #   - datachef_database_url
+
+  datachef-frontend:
+    image: ghcr.io/caio-1990/datachef-frontend:latest
+    networks:
+      - FlowBeeNet
+    deploy:
+      mode: replicated
+      replicas: 1
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=FlowBeeNet
+        - traefik.http.routers.datachef-web.rule=Host(`datachef.flowbee.com.br`)
+        - traefik.http.routers.datachef-web.entrypoints=websecure
+        - traefik.http.routers.datachef-web.tls=true
+        - traefik.http.routers.datachef-web.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.datachef-web.service=datachef-web-svc
+        - traefik.http.services.datachef-web-svc.loadbalancer.server.port=80
+
+networks:
+  FlowBeeNet:
+    external: true
+
+volumes:
+  ifood_portal_uploads:
+
+# secrets:
+#   datachef_database_url:
+#     external: true

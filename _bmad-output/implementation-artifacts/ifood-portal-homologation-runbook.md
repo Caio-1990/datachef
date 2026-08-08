@@ -54,7 +54,13 @@ GitHub Actions (push main)
 Backend runtime: `python:3.12-slim`, usuário `appuser` **uid 1000**, `WORKDIR /app`, uvicorn `app.main:app`.  
 Frontend: `nginx:alpine` servindo `dist` (sem volume em `/usr/share/nginx/html`).
 
-**Gap atual para Portal:** `docker-compose.prod.yml` **não** declara `IFOOD_PORTAL_*` nem volume de uploads. Sem volume, arquivos ficam no FS efêmero do container.
+**Storage Portal (Fase A1 — preparado no repositório, `NOT_DEPLOYED` na VPS):**
+- Named volume lógico `ifood_portal_uploads` → `/app/var/ifood_portal_uploads` **somente** em `datachef-backend`.
+- Env `IFOOD_PORTAL_UPLOAD_ROOT=/app/var/ifood_portal_uploads` (default no compose).
+- Swarm materializa tipicamente `datachef_ifood_portal_uploads` (stack `datachef`).
+- Entrypoint do backend faz `chown` do mount para `appuser` (uid 1000) antes do uvicorn.
+- `KNOWN_LIMITATION_LOCAL_VOLUME_SWARM_NODE` — volume local ao node; sem placement constraint; 1 réplica.
+- Frontend **sem** mount de uploads; nginx não serve o filesystem de imports.
 
 ---
 
@@ -79,28 +85,33 @@ IFOOD_PORTAL_UPLOAD_ROOT=/app/var/ifood_portal_uploads
 
 ---
 
-## 4. Volume persistente — diff conceitual (NÃO aplicar nesta etapa)
+## 4. Volume persistente — configuração preparada (A1)
 
-Somente serviço **backend**. Frontend não precisa do volume.
+**Status:** preparado no Git · **`NOT_DEPLOYED`** na VPS.
 
-### Recomendação: named Docker volume (MVP Swarm, 1 réplica)
+Named volume (MVP Swarm, 1 réplica) — refletido em `docker-compose.prod.yml`:
 
 ```yaml
-# Conceitual — acrescentar em docker-compose.prod.yml (futura execução)
-
 services:
   datachef-backend:
     environment:
-      # … existentes …
-      IFOOD_PORTAL_UPLOAD_ROOT: /app/var/ifood_portal_uploads
-      IFOOD_PORTAL_MAX_UPLOAD_BYTES: ${IFOOD_PORTAL_MAX_UPLOAD_BYTES:-52428800}
-      # retenção: opcional; defaults do Settings bastam na 1ª homologação
+      IFOOD_PORTAL_UPLOAD_ROOT: ${IFOOD_PORTAL_UPLOAD_ROOT:-/app/var/ifood_portal_uploads}
     volumes:
       - ifood_portal_uploads:/app/var/ifood_portal_uploads
-    # usuário da imagem: appuser (uid 1000) — volume precisa ser gravável por uid 1000
 
 volumes:
   ifood_portal_uploads:
+```
+
+### Backup futuro do volume (não executar agora)
+
+```bash
+# [VPS FlowBee — ~/datachef] — após deploy A1
+VOL=datachef_ifood_portal_uploads
+OUT="$HOME/datachef/backups/ifood_uploads_$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
+mkdir -p "$(dirname "$OUT")"
+docker run --rm -v "${VOL}:/data:ro" -v "$(dirname "$OUT"):/backup" alpine \
+  tar czf "/backup/$(basename "$OUT")" -C /data .
 ```
 
 ### Alternativa: bind mount
@@ -116,7 +127,9 @@ volumes:
 | Backup explícito no host | Mais indireto | Mais direto |
 | Migração de node | Risco (volume local ao node) | Risco (path do host) |
 
-**Recomendação DataChef atual:** **named volume** `ifood_portal_uploads`, com réplica única e consciência de afinidade de node.
+**Escolha DataChef A1:** **named volume** `ifood_portal_uploads`.
+
+Smoke local (Docker Desktop, sem Swarm/VPS): `docker-compose.ifood-storage-smoke.yml` — write → novo container → verify no mesmo named volume.
 
 ### Risco Swarm / node (explícito)
 

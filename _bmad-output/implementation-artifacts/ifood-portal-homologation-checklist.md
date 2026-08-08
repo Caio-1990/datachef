@@ -10,18 +10,31 @@ Não versionar planilhas, secrets, dumps ou PII.
 
 ## Fase A — Pré-deploy
 
-- [ ] HEAD/código-alvo confirmado (≥ `ab6f412`)
+### A1 — Storage (repo preparado; VPS ainda NOT_DEPLOYED)
+
+- [x] Compose no Git com named volume `ifood_portal_uploads` → `/app/var/ifood_portal_uploads` (backend only)
+- [x] `IFOOD_PORTAL_UPLOAD_ROOT` no compose / `.env.example`
+- [x] Entrypoint backend garante ownership uid **1000** no mount
+- [x] Smoke local named volume (write → recreate → verify) — ver `docker-compose.ifood-storage-smoke.yml`
+- [ ] **VPS:** volume existe (`datachef_ifood_portal_uploads` ou equivalente)
+- [ ] **VPS:** backend monta o volume
+- [ ] **VPS:** path gravável (`IFOOD_PORTAL_UPLOAD_ROOT`)
+- [ ] **VPS:** env aponta para `/app/var/ifood_portal_uploads`
+- [ ] **VPS:** restart/redeploy preserva arquivo
+- [ ] **VPS:** cleanup dry-run funciona
+
+### Demais pré-deploy
+
+- [ ] HEAD/código-alvo confirmado (≥ commit A1 storage)
 - [ ] Backup PostgreSQL criado e caminho/local anotado (fora do Git)
-- [ ] `.env.prod` planejado: `IFOOD_PORTAL_UPLOAD_ROOT=/app/var/ifood_portal_uploads` (sem commit)
+- [ ] `.env.prod` na VPS inclui `IFOOD_PORTAL_UPLOAD_ROOT` se override necessário (sem commit)
 - [ ] Demais `IFOOD_PORTAL_*` revisadas (defaults OK se omitidas)
-- [ ] Diff de volume `ifood_portal_uploads` → `/app/var/ifood_portal_uploads` preparado no compose da VPS
-- [ ] Permissão de volume compatível com uid **1000** (`appuser`)
 - [ ] Tenant de teste isolado definido (se stack = produção compartilhada)
 - [ ] Usuários smoke disponíveis: Dev Global, Admin Tenant, Diretoria/Gerência, Operacional
 - [ ] Amostras locais prontas **fora do Git** (`pedidos`, `consiliacao`, `cancelamento`)
 - [ ] Janela sem deploy concorrente acordada
-- [ ] Tag imutável desejável anotada (opcional; pipeline publica `:${{ github.sha }}` além de `latest`; deploy ainda puxa `latest`)
-- [ ] Package manager frontend: **npm** + `package-lock.json` (sem pnpm/yarn lock)
+- [ ] Tag imutável desejável anotada (pipeline publica `:${{ github.sha }}`; deploy ainda puxa `latest`)
+- [ ] Package manager frontend: **npm** + `package-lock.json`
 
 ---
 

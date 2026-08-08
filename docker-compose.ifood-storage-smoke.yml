@@ -1,0 +1,50 @@
+# Local-only smoke for iFood Portal named volume (NOT for Swarm deploy).
+# Usage:
+#   docker compose -f docker-compose.ifood-storage-smoke.yml build
+#   docker compose -f docker-compose.ifood-storage-smoke.yml run --rm write
+#   docker compose -f docker-compose.ifood-storage-smoke.yml run --rm verify
+#   docker compose -f docker-compose.ifood-storage-smoke.yml down -v   # optional cleanup
+
+services:
+  write:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: datachef-backend-storage-smoke:local
+    environment:
+      IFOOD_PORTAL_UPLOAD_ROOT: /app/var/ifood_portal_uploads
+    volumes:
+      - ifood_portal_uploads_smoke:/app/var/ifood_portal_uploads
+    entrypoint: ["/docker-entrypoint.sh"]
+    command:
+      - python
+      - -c
+      - |
+        from pathlib import Path
+        root = Path("/app/var/ifood_portal_uploads")
+        marker = root / "smoke" / "persist.txt"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.write_text("ok-persist", encoding="utf-8")
+        assert marker.read_text(encoding="utf-8") == "ok-persist"
+        print("WRITE_OK", marker)
+
+  verify:
+    image: datachef-backend-storage-smoke:local
+    environment:
+      IFOOD_PORTAL_UPLOAD_ROOT: /app/var/ifood_portal_uploads
+    volumes:
+      - ifood_portal_uploads_smoke:/app/var/ifood_portal_uploads
+    entrypoint: ["/docker-entrypoint.sh"]
+    command:
+      - python
+      - -c
+      - |
+        from pathlib import Path
+        marker = Path("/app/var/ifood_portal_uploads/smoke/persist.txt")
+        assert marker.is_file(), "marker missing after recreate"
+        assert marker.read_text(encoding="utf-8") == "ok-persist"
+        marker.unlink()
+        print("VERIFY_OK_PERSISTED_THEN_DELETED")
+
+volumes:
+  ifood_portal_uploads_smoke:

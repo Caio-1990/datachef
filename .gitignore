@@ -52,8 +52,8 @@ id_ed25519
 credentials.json
 **/service-account*.json
 
-# Deploy / produção (não versionar — variáveis sensíveis e stack local na VPS)
-docker-compose.prod.yml
+# Deploy / produção — secrets ficam em .env.prod (nunca versionar).
+# docker-compose.prod.yml é template de stack sem credenciais e PODE ser versionado.
 dump_datachef.backup
 *.dump
 *.backup

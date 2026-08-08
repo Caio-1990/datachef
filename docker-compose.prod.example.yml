@@ -1,40 +1,73 @@
-# Exemplo de stack de producao (copie para ~/datachef/docker-compose.prod.yml na VPS).
-# Nao monte volume em /usr/share/nginx/html — isso sobrescreve o dist do build e quebra /assets/*.js.
-
-version: "3.8"
+# Exemplo / template versionado do stack de producao.
+# Copie para ~/datachef/docker-compose.prod.yml na VPS (ou use o arquivo versionado
+# docker-compose.prod.yml se a VPS fizer pull do repo).
+# Nao monte volume em /usr/share/nginx/html — isso sobrescreve o dist do build.
+#
+# iFood Portal: named volume ifood_portal_uploads → /app/var/ifood_portal_uploads (backend only).
+# Swarm: volume efetivo tipicamente <stack>_ifood_portal_uploads (stack name: datachef).
+# KNOWN_LIMITATION_LOCAL_VOLUME_SWARM_NODE — volume local ao node; 1 replica.
 
 services:
   datachef-backend:
     image: ghcr.io/caio-1990/datachef-backend:latest
+    networks:
+      - FlowBeeNet
     environment:
-      DATABASE_URL: ${DATABASE_URL}
-      # demais vars via .env.prod
-    networks:
-      - datachef_internal
+      DATABASE_URL: ${DATABASE_URL:?Defina DATABASE_URL}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Defina JWT_SECRET_KEY}
+      INTEGRATION_CREDENTIALS_FERNET_KEY: ${INTEGRATION_CREDENTIALS_FERNET_KEY:-}
+      APP_ENV: production
+      ENVIRONMENT: production
+      APP_DEBUG: "false"
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-https://datachef.flowbee.com.br}
+      IFOOD_PORTAL_UPLOAD_ROOT: ${IFOOD_PORTAL_UPLOAD_ROOT:-/app/var/ifood_portal_uploads}
+      IFOOD_PORTAL_MAX_UPLOAD_BYTES: ${IFOOD_PORTAL_MAX_UPLOAD_BYTES:-52428800}
+    volumes:
+      - ifood_portal_uploads:/app/var/ifood_portal_uploads
+    command:
+      - python
+      - -m
+      - uvicorn
+      - app.main:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
     deploy:
-      replicas: 1
-      restart_policy:
-        condition: on-failure
-
-  datachef-frontend:
-    image: ghcr.io/caio-1990/datachef-frontend:latest
-    # Sem volumes em /usr/share/nginx/html — assets vêm da imagem (dist do Vite)
-    networks:
-      - datachef_internal
-      - traefik_public
-    deploy:
+      mode: replicated
       replicas: 1
       restart_policy:
         condition: on-failure
       labels:
         - traefik.enable=true
-        - traefik.http.routers.datachef.rule=Host(`datachef.flowbee.com.br`)
-        - traefik.http.routers.datachef.entrypoints=websecure
-        - traefik.http.routers.datachef.tls=true
-        - traefik.http.services.datachef.loadbalancer.server.port=80
+        - traefik.docker.network=FlowBeeNet
+        - traefik.http.routers.datachef-api.rule=Host(`api-datachef.flowbee.com.br`)
+        - traefik.http.routers.datachef-api.entrypoints=websecure
+        - traefik.http.routers.datachef-api.tls=true
+        - traefik.http.routers.datachef-api.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.datachef-api.service=datachef-api-svc
+        - traefik.http.services.datachef-api-svc.loadbalancer.server.port=8000
+
+  datachef-frontend:
+    image: ghcr.io/caio-1990/datachef-frontend:latest
+    networks:
+      - FlowBeeNet
+    deploy:
+      mode: replicated
+      replicas: 1
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=FlowBeeNet
+        - traefik.http.routers.datachef-web.rule=Host(`datachef.flowbee.com.br`)
+        - traefik.http.routers.datachef-web.entrypoints=websecure
+        - traefik.http.routers.datachef-web.tls=true
+        - traefik.http.routers.datachef-web.tls.certresolver=letsencryptresolver
+        - traefik.http.routers.datachef-web.service=datachef-web-svc
+        - traefik.http.services.datachef-web-svc.loadbalancer.server.port=80
 
 networks:
-  datachef_internal:
-    driver: overlay
-  traefik_public:
+  FlowBeeNet:
     external: true
+
+volumes:
+  ifood_portal_uploads:
