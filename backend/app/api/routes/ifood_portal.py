@@ -16,6 +16,7 @@ from app.core.rbac import Permission
 from app.db.session import get_db_session
 from app.models.ifood_portal_cancellation import IfoodPortalCancellationORM
 from app.models.ifood_portal_financial_entry import IfoodPortalFinancialEntryORM
+from app.models.ifood_portal_import import IfoodPortalImportORM
 from app.models.ifood_portal_order import IfoodPortalOrderORM
 from app.models.user import User
 from app.schemas.ifood_portal import (
@@ -30,8 +31,12 @@ router = APIRouter(prefix="/ifood-portal", tags=["ifood-portal"])
 def _base_modules(
     *,
     overview_available: bool,
+    financial_available: bool,
+    operations_available: bool,
+    cancellations_available: bool,
     deliveries_available: bool,
     promotions_available: bool,
+    imports_available: bool,
 ) -> list[IfoodPortalModuleItem]:
     return [
         IfoodPortalModuleItem(
@@ -46,21 +51,21 @@ def _base_modules(
             title="Financeiro",
             path="/ifood/financeiro",
             description="Conciliação e lançamentos financeiros.",
-            data_available=False,
+            data_available=financial_available,
         ),
         IfoodPortalModuleItem(
             id="operacao",
             title="Operação",
             path="/ifood/operacao",
             description="Pedidos e operação básica do Portal.",
-            data_available=False,
+            data_available=operations_available,
         ),
         IfoodPortalModuleItem(
             id="cancelamentos",
             title="Cancelamentos",
             path="/ifood/cancelamentos",
             description="Cancelamentos importados do Portal.",
-            data_available=False,
+            data_available=cancellations_available,
         ),
         IfoodPortalModuleItem(
             id="entregas",
@@ -81,7 +86,7 @@ def _base_modules(
             title="Importações",
             path="/ifood/importacoes",
             description="Histórico de importações do Portal.",
-            data_available=False,
+            data_available=imports_available,
         ),
     ]
 
@@ -194,10 +199,24 @@ async def list_ifood_portal_modules(
     deliveries_available = orders_n > 0 and delivery_signals_n > 0
     # Story 8.1: pedidos com campo promo preenchido OU lançamentos financeiros promocionais.
     promotions_available = (orders_n > 0 and promo_order_signals_n > 0) or promo_fin_n > 0
+    imports_n = int(
+        (
+            await session.execute(
+                select(func.count())
+                .select_from(IfoodPortalImportORM)
+                .where(IfoodPortalImportORM.tenant_id == tid)
+            )
+        ).scalar_one()
+        or 0
+    )
     return IfoodPortalModulesResponse(
         modules=_base_modules(
             overview_available=overview_available,
+            financial_available=fin_n > 0,
+            operations_available=orders_n > 0,
+            cancellations_available=canc_n > 0,
             deliveries_available=deliveries_available,
             promotions_available=promotions_available,
+            imports_available=imports_n > 0,
         )
     )

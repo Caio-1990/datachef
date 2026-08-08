@@ -17,14 +17,18 @@ class IfoodPortalModuleItem(BaseModel):
 class IfoodPortalModulesResponse(BaseModel):
     modules: list[IfoodPortalModuleItem]
     notes: str = (
-        "Fundacao do modulo. data_available=false e temporario: no futuro sera derivado "
-        "de importacoes reais (ifood_portal_imports) ou disponibilidade por modulo/periodo. "
-        "Nao usar valores simulados. Filtro de loja futuro: GET /api/stores. "
-        "Leitura de importacoes: GET /api/ifood-portal/imports."
+        "data_available deriva de fatos persistidos do tenant (pedidos, financeiro, "
+        "cancelamentos, sinais de entrega/promocao, historico de importacoes). "
+        "Nao usar valores simulados. Filtro de loja: GET /api/stores."
     )
 
 
 class IfoodPortalHealthResponse(BaseModel):
     status: str = "ok"
     module: str = "ifood-portal"
-    imports_enabled: bool = False
+    # Story 9.1: imports estão habilitados no MVP (upload + orquestração in-process).
+    imports_enabled: bool = True
+    notes: str | None = (
+        "Liveness do modulo. Nao substitui checagem de banco/volume. "
+        "KNOWN_LIMITATION_BACKGROUND_TASK_DURABILITY: jobs in-process podem se perder em restart."
+    )

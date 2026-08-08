@@ -31,6 +31,7 @@ phase0ApprovedDate: "2026-08-01"
 | 14 | Épico 6 — cancelamentos | **Em andamento** — **6.1** + **6.2** feitos; épico aberto para follow-ups |
 | 15 | Épico 7 — entregas | **7.1 feito** (2026-08-06); merge Foody fora do escopo |
 | 16 | Épico 8 — promoções | **8.1 feito** (2026-08-08); sem ROI causal / gestão de campanhas |
+| 17 | Épico 9 — endurecimento | **9.1 homologation readiness** feito (`READY_WITH_KNOWN_LIMITATIONS`); object storage/Redis/worker pendentes |
 
 
 ## 2. Riscos atualizados

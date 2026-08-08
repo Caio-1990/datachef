@@ -51,19 +51,34 @@ def test_ifood_portal_modules_have_no_fake_metrics() -> None:
     from app.api.routes.ifood_portal import _base_modules
 
     empty = _base_modules(
-        overview_available=False, deliveries_available=False, promotions_available=False
+        overview_available=False,
+        financial_available=False,
+        operations_available=False,
+        cancellations_available=False,
+        deliveries_available=False,
+        promotions_available=False,
+        imports_available=False,
     )
     assert len(empty) == 7
     assert all(m.data_available is False for m in empty)
 
     with_data = _base_modules(
-        overview_available=True, deliveries_available=True, promotions_available=True
+        overview_available=True,
+        financial_available=True,
+        operations_available=True,
+        cancellations_available=True,
+        deliveries_available=True,
+        promotions_available=True,
+        imports_available=True,
     )
     by_id = {m.id: m for m in with_data}
     assert by_id["visao-geral"].data_available is True
+    assert by_id["financeiro"].data_available is True
+    assert by_id["operacao"].data_available is True
+    assert by_id["cancelamentos"].data_available is True
     assert by_id["entregas"].data_available is True
     assert by_id["promocoes"].data_available is True
-    assert by_id["financeiro"].data_available is False
+    assert by_id["importacoes"].data_available is True
 
 
 def test_ifood_portal_rbac_roles() -> None:

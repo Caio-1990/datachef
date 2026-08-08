@@ -8,7 +8,6 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
-from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from app.integrations.ifood_portal.column_normalizer import cell_to_str, normalize_header
@@ -21,6 +20,7 @@ from app.integrations.ifood_portal.layout_registry import (
     LayoutDefinition,
     get_layout_for_import_type,
 )
+from app.integrations.ifood_portal.workbook_loader import load_ifood_portal_workbook
 from app.models.ifood_portal_enums import IfoodPortalImportType
 
 _COMPETENCE_RE = re.compile(r"^(\d{4})-(\d{2})$")
@@ -137,7 +137,7 @@ def scan_workbook(
     *,
     declared_type: IfoodPortalImportType | str,
 ) -> WorkbookScanResult:
-    """Abre XLSX em read_only/data_only; uma passagem por aba candidata."""
+    """Abre XLSX do Portal; uma passagem por aba candidata."""
     declared = (
         declared_type
         if isinstance(declared_type, IfoodPortalImportType)
@@ -147,7 +147,7 @@ def scan_workbook(
     preferred = expected_layout.preferred_sheet_names if expected_layout else ()
 
     try:
-        wb = load_workbook(filename=path, read_only=True, data_only=True)
+        wb = load_ifood_portal_workbook(path, data_only=True)
     except FileNotFoundError:
         return WorkbookScanResult(
             error_code=IfoodPortalLayoutErrorCode.STORAGE_FILE_NOT_FOUND,

@@ -523,16 +523,22 @@ Ver detalhe em `deprecation-inventory-ifood-goomer-api.md`.
 
 ## Épico 9 — Endurecimento e escala
 
-### Story 9.1 — Object storage
+### Story 9.1 — Validação integrada / hardening / readiness de homologação
+**Status:** concluída (2026-08-08) — classificação `READY_WITH_KNOWN_LIMITATIONS`.  
+Artefato: `implementation-artifacts/ifood-portal-homologation-readiness.md`.
+
+Object storage / fila dedicada / observabilidade permanecem como follow-ups abaixo (antigo escopo de escala).
+
+### Story 9.2 — Object storage
 Arquivo em bucket; DB guarda key; worker baixa.
 
-### Story 9.2 — Redis + worker dedicado
+### Story 9.3 — Redis + worker dedicado
 Fila, retry, claim, DLQ.
 
-### Story 9.3 — Observabilidade e carga
+### Story 9.4 — Observabilidade e carga
 Métricas, logs estruturados, teste de carga de upload/parse.
 
-### Story 9.4 — Recuperação de jobs
+### Story 9.5 — Recuperação de jobs
 Reaper de `processing` órfão; reprocessamento seguro.
 
 ---

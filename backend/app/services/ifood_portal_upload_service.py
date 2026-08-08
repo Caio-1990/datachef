@@ -9,10 +9,10 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 from fastapi import HTTPException, UploadFile, status
-from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from app.core.settings import Settings, get_settings
+from app.integrations.ifood_portal.workbook_loader import load_ifood_portal_workbook
 from app.models.ifood_portal_enums import (
     IfoodPortalImportStatus,
     IfoodPortalImportType,
@@ -83,7 +83,7 @@ def validate_xlsx_structure(path: Path) -> None:
         ) from exc
 
     try:
-        wb = load_workbook(filename=path, read_only=True, data_only=True)
+        wb = load_ifood_portal_workbook(path, data_only=True)
     except InvalidFileException as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

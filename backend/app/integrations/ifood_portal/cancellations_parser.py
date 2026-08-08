@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from openpyxl import load_workbook
 from openpyxl.utils.exceptions import InvalidFileException
 
 from app.integrations.ifood_portal.cancellations_mapper import (
@@ -18,6 +17,7 @@ from app.integrations.ifood_portal.column_normalizer import normalize_header
 from app.integrations.ifood_portal.error_codes import IfoodPortalCancellationsErrorCode
 from app.integrations.ifood_portal.layout_detector import detect_layout_for_declared_type
 from app.integrations.ifood_portal.layout_registry import get_layout
+from app.integrations.ifood_portal.workbook_loader import load_ifood_portal_workbook
 from app.models.ifood_portal_enums import IfoodPortalImportType
 
 
@@ -66,7 +66,7 @@ def parse_cancellations_workbook(
         )
 
     try:
-        wb = load_workbook(filename=path, read_only=True, data_only=True)
+        wb = load_ifood_portal_workbook(path, data_only=True)
     except FileNotFoundError:
         return CancellationsParseResult(
             error_code=IfoodPortalCancellationsErrorCode.STORAGE_FILE_NOT_FOUND,
