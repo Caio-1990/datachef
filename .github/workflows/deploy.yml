@@ -88,7 +88,9 @@ jobs:
             fi
             if [ -n "$BACKEND_CID" ]; then
               echo "Executando migracoes Alembic no container ${BACKEND_CID}..."
-              docker exec "$BACKEND_CID" alembic upgrade head
+              docker exec "$BACKEND_CID" sh -lc 'cd /app && PYTHONPATH=/app /opt/venv/bin/alembic upgrade head'
             else
-              echo "AVISO: container backend nao encontrado; execute manualmente: alembic upgrade head"
+              echo "AVISO: container backend nao encontrado; execute manualmente:"
+              echo "  BACKEND_CID=\$(docker ps -q -f name=datachef_backend | head -n1)"
+              echo '  docker exec "$BACKEND_CID" sh -lc '\''cd /app && PYTHONPATH=/app /opt/venv/bin/alembic upgrade head'\'''
             fi
