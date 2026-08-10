@@ -462,18 +462,20 @@ class IfoodPortalCancellationAnalyticsRepository:
     async def contest_status_breakdown(self, **filters: Any) -> list[dict[str, Any]]:
         clauses = self._cancel_clauses(**filters)
         C = IfoodPortalCancellationORM
+        # NULL não pode chegar ao response (Pydantic/FE); categoria explícita para gráfico.
+        status_label = func.coalesce(C.contest_status, "Não informado")
         stmt = (
             select(
-                func.coalesce(C.contest_status, "__none__"),
+                status_label,
                 func.count(),
                 func.coalesce(func.sum(C.cancellation_value_with_delivery), 0),
             )
             .where(and_(*clauses))
-            .group_by(C.contest_status)
+            .group_by(status_label)
         )
         return [
             {
-                "contest_status": status if status != "__none__" else None,
+                "contest_status": status,
                 "occurrences_count": int(cnt),
                 "cancelled_value_total": Decimal(str(val)),
             }

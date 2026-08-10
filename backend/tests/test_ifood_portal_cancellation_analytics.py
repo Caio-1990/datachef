@@ -25,6 +25,9 @@ from app.models.tenant import TenantORM
 from app.models.user import User, UserRole
 from app.models.user_account import UserAccountORM
 from app.models.user_role import UserRoleORM
+from app.schemas.ifood_portal_cancellation_analytics import (
+    IfoodPortalCancellationContestabilityResponse,
+)
 from app.services.ifood_portal_cancellation_analytics_service import (
     IfoodPortalCancellationAnalyticsService,
 )
@@ -489,6 +492,13 @@ async def test_reasons_matching_contest_entries(db_session: AsyncSession) -> Non
     assert contest["expired_count"] == 1
     assert contest["future_count"] == 1
     assert contest["due_soon_days"] == 3
+    by_status = {r["contest_status"]: r for r in contest["by_contest_status"]}
+    assert "aberto" in by_status
+    assert "Não informado" in by_status
+    assert by_status["aberto"]["occurrences_count"] == 1
+    assert by_status["Não informado"]["occurrences_count"] == 2
+    assert sum(r["occurrences_count"] for r in contest["by_contest_status"]) == 3
+    IfoodPortalCancellationContestabilityResponse(**contest)
 
     stores = await svc.by_store(actor, ordered_from=None, ordered_to=None, store_id=None)
     assert stores["items"][0]["store_id"] == store.id
@@ -576,6 +586,85 @@ async def test_tenant_isolation(db_session: AsyncSession) -> None:
     with pytest.raises(HTTPException) as exc:
         await svc.summary(a1, ordered_from=None, ordered_to=None, store_id=s2.id)
     assert exc.value.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_contestability_null_contest_status_normalized(db_session: AsyncSession) -> None:
+    """NULL em contest_status vira 'Não informado'; response valida sem 500."""
+    t1, a1, s1, i1 = await _seed(db_session, slug="can-cst-null")
+    t2, a2, s2, i2 = await _seed(db_session, slug="can-cst-other")
+    t0 = _day(22)
+
+    await _cancel(
+        db_session,
+        tenant_id=t1.id,
+        store_id=s1.id,
+        import_id=i1.id,
+        short_id="N1",
+        ordered_at=t0,
+        value=Decimal("40"),
+        contest_status="aprovado",
+        match_method=Match.UNRESOLVED,
+    )
+    await _cancel(
+        db_session,
+        tenant_id=t1.id,
+        store_id=s1.id,
+        import_id=i1.id,
+        short_id="N2",
+        ordered_at=t0,
+        value=Decimal("25"),
+        contest_status=None,
+        match_method=Match.UNRESOLVED,
+    )
+    await _cancel(
+        db_session,
+        tenant_id=t1.id,
+        store_id=s1.id,
+        import_id=i1.id,
+        short_id="N3",
+        ordered_at=t0,
+        value=Decimal("15"),
+        contest_status=None,
+        match_method=Match.UNRESOLVED,
+    )
+    # outro tenant — não deve vazar
+    await _cancel(
+        db_session,
+        tenant_id=t2.id,
+        store_id=s2.id,
+        import_id=i2.id,
+        short_id="X1",
+        ordered_at=t0,
+        value=Decimal("999"),
+        contest_status=None,
+        match_method=Match.UNRESOLVED,
+    )
+
+    svc = IfoodPortalCancellationAnalyticsService(db_session)
+    contest = await svc.contestability(a1, ordered_from=None, ordered_to=None, store_id=None)
+
+    by_status = {r["contest_status"]: r for r in contest["by_contest_status"]}
+    assert set(by_status) == {"aprovado", "Não informado"}
+    assert by_status["aprovado"]["occurrences_count"] == 1
+    assert by_status["aprovado"]["cancelled_value_total"] == Decimal("40")
+    assert by_status["Não informado"]["occurrences_count"] == 2
+    assert by_status["Não informado"]["cancelled_value_total"] == Decimal("40")
+    assert sum(r["occurrences_count"] for r in contest["by_contest_status"]) == 3
+    assert all(r["contest_status"] is not None for r in contest["by_contest_status"])
+    assert all(isinstance(r["contest_status"], str) for r in contest["by_contest_status"])
+
+    # mesmo contrato do endpoint: validação Pydantic não deve falhar (evita 500)
+    parsed = IfoodPortalCancellationContestabilityResponse(**contest)
+    assert parsed.has_data is True
+    assert sum(int(r["occurrences_count"]) for r in parsed.by_contest_status) == 3
+
+    other = await svc.contestability(a2, ordered_from=None, ordered_to=None, store_id=None)
+    other_by = {r["contest_status"]: r for r in other["by_contest_status"]}
+    assert other_by["Não informado"]["occurrences_count"] == 1
+    assert other_by["Não informado"]["cancelled_value_total"] == Decimal("999")
+    assert sum(r["occurrences_count"] for r in other["by_contest_status"]) == 1
+    IfoodPortalCancellationContestabilityResponse(**other)
 
 
 @pytest.mark.asyncio
