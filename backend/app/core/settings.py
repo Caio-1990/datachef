@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+asyncpg://datachef_dev:datachef_dev@localhost:5432/datachef_dev"
     database_ssl: bool = False
 
-    jwt_secret_key: str = "9f3b7a6c1d2e4f5a8b0c7d9e1f2a3b4c6d8e0f1a2b3c4d5e"
+    jwt_secret_key: str = "CHAVE_ACESSO_API_KEY"
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 15
     jwt_refresh_token_expire_days: int = 7
